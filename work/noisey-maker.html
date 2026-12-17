@@ -1,0 +1,35 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SuperCollider patches — Motta Space</title><style>@font-face{font-family:Aeche;src:url(../aeche-family/web/Aeche-regular.woff2)}*{box-sizing:border-box}body{margin:0;color:#242b27;background:#eeeee7;font:16px/1.6 system-ui,sans-serif}main,header,footer{max-width:920px;margin:auto;padding:24px}header{display:flex;justify-content:space-between;border-bottom:1px solid #aeb3a7}a{color:inherit;text-underline-offset:4px}a:hover{color:#bd482b}h1,h2{font-family:Aeche,Arial,sans-serif;font-weight:400;line-height:1.04}h1{font-size:clamp(35px,6vw,65px);letter-spacing:-.05em;margin:28px 0}h2{font-size:clamp(24px,3vw,30px);margin-top:42px}p{max-width:64ch}small{font:13px monospace;color:#687168}.links{display:flex;gap:12px;flex-wrap:wrap;margin:20px 0}.links a{padding:10px 14px;border:1px solid #8e9b8e;text-decoration:none;background:#e4e6dc}.links a:hover{background:#dce1d2}pre{overflow:auto;background:#202923;color:#cfdfc9;padding:24px;font:13px/1.7 monospace;max-height:430px}footer{border-top:1px solid #aeb3a7;font-size:13px}.note{font-size:13px;color:#687168}</style></head><body><header><a href="../portfolio.html#work">Motta Space / projects</a><a href="../studio.html">studio</a></header><main><small>SUPERCOLLIDER / 2026</small><h1>SuperCollider patches<span style="color:#bd482b">.</span></h1><p>A selection of my work-in-progress SuperCollider patches. Experiments with spatial polyphony, chord gravity, sequencing and recorded movement led to constil8t0R.</p><div class="links"><a href="noisey_maker_4_17_1_motion_memory_gui_fix.scd" download>SuperCollider 4.17.1 (.scd)</a><a href="noisey_maker_4_2.scd" download>Earlier 4.2 (.scd)</a><a href="noisey_maker_constellation_studio_v4.html">Play early browser prototype</a></div><p class="note">Work in progress. Native audio and GUI have not been retested. Run the complete patch with monitoring turned down.</p><h2>Code</h2><pre>SynthDef(\nm3Voice, {
+    |out=0, gate=1, freq=300, ratio=1.3, direction=1,
+    glideTime=60, glideRun=1, pan=0, drift=0.12,
+    driftRate=0.01, driftPhase=0, motionRun=1,
+    pitchOffset=0, gravityTarget=60, gravityMix=0,
+    filterTime=120, filterEnd=500, filterShape=1,
+    brightness=1, release=15, amp=0.012, voiceID=0,
+    gravityTime=4, steerTime=1.6,
+    steerTarget=60, steerMix=0, tiltX=0, tiltY=0, tiltAmount=0,
+    pulseWidth=0.42, noiseAir=0, resonance=1,
+    masterPan=0, xyBright=1, xyLevel=1,
+    voiceGain=1, voiceTone=1, voiceWidth=0, voiceLag=5,
+    liveWidth=0, liveAir=0, liveTone=1, liveLevel=1, liveLag=5,
+    breathDepth=0, breathRate=0.012, spectralDepth=0,
+    spectralRate=0.008, ambientLag=8,
+    pwmDepth=0, pwmRate=0.08, vibCents=0, vibRate=0.12,
+    modFilterDepth=0, modFilterRate=0.06,
+    tremDepth=0, tremRate=0.08,
+    ringMix=0, ringFreq=75, modLag=6, highSoftAmount=0.40|
+
+    var pitchClock, motionClock, progress, rawFreq, pitch;
+    var position, cutoff, filterProgress, shift, env, sig;
+    var boardX, boardY, boardCorner, spectralBreath, amplitudeBreath;
+    var freeMidi, gMix, pulseMod, freqMod, filterMod, tremMod, ringAmt, modTime;
+    var highSoftGain;
+
+    pitchClock = Sweep.kr(0, Lag.kr(glideRun, 0.2));
+    motionClock = Sweep.kr(0, Lag.kr(motionRun, 0.2));
+    progress = (pitchClock / glideTime.max(0.01)).clip(0, 1);
+    rawFreq = freq * (ratio ** (direction * progress));
+    // Tilt contributes to the independent glissando BEFORE gravity.
+    // At strength 1.0 the selected note is an absolute anchor.
+    // A manual drag temporarily overrides that anchor; on mouse-up
+    // the drag target is reassigned, then the override fades away.
+    boardX = Lag2.kr(tiltX, 1.7) * Lag.kr(tiltAmount, 0.6);</pre><p>constil8t0R develops these ideas further with loop capture and granular morphing.</p><div class="links"><a href="https://sudgra.github.io/constil8t0r/">Play constil8t0R</a><a href="../studio.html">Explore modular studio</a></div></main><footer>marcinsky / Motta Space</footer></body></html>
