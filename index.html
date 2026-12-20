@@ -21,11 +21,7 @@ h1{line-height:.96;letter-spacing:-.07em}
 #work .project{padding-bottom:10px}
 #work .project summary{cursor:pointer;transition:color .2s,background-color .2s}
 #work .project[open] summary{color:var(--accent)}
-@supports selector(details::details-content){
-  #work .project{interpolate-size:allow-keywords}
-  #work .project::details-content{block-size:0;opacity:0;overflow:clip;transition:block-size .3s ease,opacity .22s ease,content-visibility .3s ease allow-discrete}
-  #work .project[open]::details-content{block-size:auto;opacity:1}
-}
+#work .project[open] > :not(summary){animation:project-reveal .18s ease-out}@keyframes project-reveal{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:620px){.artist-lockup{font-size:clamp(14px,4.2vw,24px);margin:0}.title-bottom{gap:5px}}
 @media(max-width:345px){h1{font-size:46px}.artist-lockup{font-size:13px}}
 @media(prefers-reduced-motion:reduce){#work .project,#work .project::details-content{transition:none!important}}
