@@ -25,12 +25,13 @@
     if(!bytes||bytes%4||bytes/4>maxFrames)throw Error('Invalid scene audio size');
     return {text,frames:bytes/4};
   }
+  // true retains legacy clipping; finite repairs NaN/Infinity without altering finite PCM.
   function fillChannel(plan,out,repair=false){
     const scratch=new Uint8Array(PCM_BYTES),dv=new DataView(scratch.buffer);let offset=0;
     for(let i=0;i<plan.text.length;i+=PCM_TEXT){
       const raw=atob(plan.text.slice(i,i+PCM_TEXT));
       for(let j=0;j<raw.length;j++)scratch[j]=raw.charCodeAt(j);
-      for(let j=0;j<raw.length;j+=4){let x=dv.getFloat32(j,true);if(!Number.isFinite(x)){if(!repair)throw Error('Invalid sample');x=0}out[offset++]=repair?Math.max(-1,Math.min(1,x)):x}
+      for(let j=0;j<raw.length;j+=4){let x=dv.getFloat32(j,true);if(!Number.isFinite(x)){if(!repair)throw Error('Invalid sample');x=0}out[offset++]=repair===true?Math.max(-1,Math.min(1,x)):x}
     }
   }
   function decodeChannels(ctx,rate,texts,maxFrames,maxText,repair=false){
@@ -59,6 +60,16 @@
     if(window.parent[name])try{window[name]=window.parent[name]}catch{}
   }
   window.AudioWorkletNode=function StudioWorklet(_context,name,options){return studio.workletFor(id,name,options)};
+  // Opt-in canvas performance: focus only the actual selected native field.
+  // Capture before the native keybed, including repeat events, but leave all
+  // other shortcuts, controls, modifiers and standalone modules unchanged.
+  if(id===1||id===2){
+    const field=()=>document.getElementById('field');
+    const active=e=>e.target===field()&&studio.canvasTapEnabled?.(id);
+    window.addEventListener('pointerdown',e=>{if(e.button!==0||e.isPrimary===false||!active(e))return;const c=field();if(!c.hasAttribute('tabindex'))c.tabIndex=-1;c.focus({preventScroll:true})},true);
+    for(const type of ['keydown','keyup'])window.addEventListener(type,e=>{if(e.key!==' '||e.altKey||e.ctrlKey||e.metaKey||e.isComposing||!active(e))return;e.preventDefault();e.stopImmediatePropagation();if(type==='keydown'&&!e.repeat)studio.canvasTap?.(id,e.shiftKey)},true);
+    document.addEventListener('focusout',e=>{if(e.target===field())studio.canvasTapBlur?.(id)},true);
+  }
   // Keep the selected instrument's keybed functional whether focus is in the host or frame.
   window.addEventListener('keydown',e=>{if(e.key==='Escape'){studio.closeMenu();if(e.shiftKey){e.preventDefault();studio.showOverview()}return}if(e.repeat||e.altKey||e.ctrlKey||e.metaKey||/INPUT|SELECT|TEXTAREA/.test(e.target?.tagName)||e.target?.isContentEditable)return;if(studio.moduleKey(id,e.key)){e.preventDefault();e.stopImmediatePropagation()}},true);
   let drag=null,ignoreUntil=0,replay=false;

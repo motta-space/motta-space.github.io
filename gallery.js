@@ -10,7 +10,7 @@ const data=[
  {name:'Morphology',sub:'Continuous state transformation',description:'Travel between three editable constellations. Blend spatial geometry, harmony and granular textures instead of switching abruptly between presets.',features:['Three-state morphing','Pitch locks','Granular memory'],accent:'#d4cda9'},
  {name:'Faultline',sub:'Fractured rhythm',description:'Shape four percussive materials with Euclidean patterns, probability, ratcheting and slow mutation. Play at an independent tempo or follow the modular studio clock.',features:['Rhythmic synthesis','Polyrhythmic patterns','Chance & ratchets'],accent:'#f4bd92'},
  {name:'Residue',sub:'Recursive impulse trains',description:'Shape clusters of decaying percussion impulses with spatial phase, jitter, density and feedback. Four independently repeating clocks can interlock or collide.',features:['Impulse trains','Resonant synthesis','Spatial polyrhythm'],accent:'#b4c7cd'}
-].map((d,i)=>({...d,n:String(i+1).padStart(2,'0'),file:'lab/constil8t0r-lab-'+String(i+1).padStart(2,'0')+'.html',play:'studio-modules/constil8t0r-lab-'+String(i+1).padStart(2,'0')+'.html?v=330'}));
+].map((d,i)=>({...d,n:String(i+1).padStart(2,'0'),file:'lab/constil8t0r-lab-'+String(i+1).padStart(2,'0')+'.html',play:'studio-modules/constil8t0r-lab-'+String(i+1).padStart(2,'0')+'.html?v=3643'}));
 const $=id=>document.getElementById(id);
 let selected=0,frame=null,playing=-1,animation=0;const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const list=$('experiment-list'),preview=$('preview'),study=$('study'),ctx=study.getContext('2d');

@@ -1,0 +1,17 @@
+/* Motta Space content, rendered as text rather than injected markup. */
+(()=>{'use strict';
+const d=window.MottaPortfolioContent;if(!d||typeof d!=='object')return;
+const q=s=>document.querySelector(s),text=(s,v)=>{const e=q(s);if(e&&typeof v==='string')e.textContent=v},node=(tag,value,cls)=>{const e=document.createElement(tag);if(value!==undefined)e.textContent=value;if(cls)e.className=cls;return e};
+function safeURL(raw){if(typeof raw!=='string'||!raw.trim())return null;if(/^[\w./#-]/.test(raw)&&!raw.includes(':')&&!raw.startsWith('//'))return raw;try{const u=new URL(raw,location.href);if(!/^(https?:|mailto:)$/.test(u.protocol)&&!(/^[\w./#-]/.test(raw)&&!raw.includes(':')))return null;if(/^[\w./#-]/.test(raw)&&!raw.includes(':'))return raw;return /^(https?:|mailto:)$/.test(u.protocol)?u.href:null}catch{return null}}
+if(!q('.motta-hero')){if(typeof d.word==='string'&&d.word.trim()&&q('.motta-mark')){const mark=q('.motta-mark');mark.replaceChildren(document.createTextNode(d.word),node('span','.'));mark.setAttribute('aria-label',(d.name||d.word)+' portfolio')}return}
+if(typeof d.name==='string'&&d.name.trim()){document.title=d.name;q('.motta-mark')?.setAttribute('aria-label',d.name+' portfolio')}
+if(typeof d.word==='string'&&d.word.trim()){
+ text('.motta-mark .motta-word',d.word);const h=q('.motta-hero h1'),w=node('span',d.word,'motta-word');w.setAttribute('aria-hidden','true');h.replaceChildren(w);if(typeof d.line==='string'&&d.line.trim()){h.append(document.createElement('br'));for(const char of d.line){const l=node('span',undefined,'motta-letter');l.setAttribute('aria-hidden','true');l.append(node('span',char===' '?'\u00a0':char,'motta-glyph'));h.append(l)}}h.append(node('span','.'));h.setAttribute('aria-label',[d.word,d.line].filter(Boolean).join(' '));
+ // Longer or single-line variants stay within their column without clipping.
+ if(Math.max(d.word.length,(d.line||'').length)>8)h.style.fontSize='clamp(24px,'+Math.min(9,63/Math.max(1,d.word.length,(d.line||'').length))+'vw,126px)';
+}
+if(typeof d.artist==='string'){const a=q('.motta-artist');a.hidden=!d.artist.trim();a.replaceChildren(node('b','×'),document.createTextNode(' '+d.artist))}
+text('#about p',d.about);text('footer span:first-child',d.footer);if(typeof d.name==='string')text('footer span:last-child',d.name+' / '+(d.year||'2026'));
+if(Array.isArray(d.journal)){const j=q('#journal');j.querySelectorAll('details').forEach(e=>e.remove());for(const entry of d.journal.slice(0,200)){if(!entry||typeof entry.title!=='string')continue;const detail=node('details'),head=node('summary',entry.title+' ');head.append(node('small',String(entry.date||'')));detail.append(head);const p=node('p',String(entry.body||''));for(const l of (Array.isArray(entry.links)?entry.links:[]).slice(0,12)){const href=safeURL(l?.href);if(!href)continue;const a=node('a',String(l.label||href));a.href=href;if(/^https?:/.test(href)){a.target='_blank';a.rel='noopener noreferrer'}p.append(document.createTextNode(' '),a,document.createTextNode('.'))}detail.append(p);j.append(detail)}}
+if(Array.isArray(d.projects)){for(const p of d.projects){if(typeof p?.id!=='string')continue;const e=document.getElementById(p.id);if(!e?.matches('details.project'))continue;e.hidden=p.visible===false;for(const [sel,key] of [['.entry-name b','title'],['.entry-name small','subtitle'],[':scope > p','body']])if(typeof p[key]==='string'){const child=e.querySelector(sel);if(child)child.textContent=p[key]}}}
+})();

@@ -22,12 +22,72 @@ window.invalidateMorph=()=>{stopDrag();base=null;undo=null;$('morph-undo').disab
 $('morph-undo').onclick=()=>{if(!undo||resetting)return;stopDrag();const previous=undo;undo=StudioCore.variation(state);state=StudioCore.morphVariation(state,[previous,previous,previous,previous],0,0,previous);base=null;updateTracks();updateTiles();syncEngine();alertStatus('Continuous mix restored · sequence and voices retained')};
 function setFilter(v){filter.value=v;const s=StudioCore.filterSpec(v,engine.context?.sampleRate||48000);engine.setPerformanceFilter(v);$('filter-readout').textContent=v===0?'Bypass':(v<0?'LP ':'HP ')+Math.round(v<0?s.low:s.high)+' Hz'}
 filter.oninput=()=>setFilter(+filter.value);filter.ondblclick=$('filter-reset').onclick=()=>setFilter(0);
-window.resetPerformance=()=>{window.invalidateMorph();xy={x:.5,y:.5};setFilter(0);showPoint()};
+window.resetPerformance=()=>{resetTap();window.invalidateMorph();xy={x:.5,y:.5};setFilter(0);showPoint()};
 $('performance-open').onclick=()=>{panel.open=!panel.open;if(panel.open)panel.scrollIntoView({block:'nearest',behavior:reducedMotion?'instant':'smooth'})};
 panel.addEventListener('toggle',()=>{if(panel.open)window.refreshMorphCorners()});new ResizeObserver(draw).observe(wrap);window.refreshMorphCorners();
+// Focus-scoped expressive input. Play the existing assigned native voices; do not
+// mutate a pattern, insert an oscillator, bypass mixer gates or queue late taps.
+const tapPad=$('expressive-pad'),tapTarget=$('expressive-target'),tapVoices=$('expressive-voices'),tapReadout=$('expressive-readout'),tapProfile=StudioCore.createTapProfile();
+// A take is staged, never written into the running score until Apply.
+const arm=$('tap-arm'),applyTake=$('tap-apply'),discard=$('tap-cancel'),undoTake=$('tap-undo'),captureStatus=$('tap-capture-status');
+let take=null,takeUndo=null;
+const scoreKey=t=>JSON.stringify(StudioCore.tapScoreSnapshot(t));
+// A transaction spans both expressive lanes, each using its own clock and snapshot.
+function sessionValid(q){return q&&q.state===state&&!resetting&&!restoreQueue.busy()&&!recallQueue.pending&&!arrangementChain.active&&!arrangementStarting;}
+function laneValid(q){return q.track===state.tracks[q.id]&&q.key===scoreKey(q.track)}
+function touched(q){return [...q.lanes.values()].filter(l=>l.hits.size)}
+function clockValid(q){return sessionValid(q)&&q.bpm===state.bpm&&q.clock===clockStats}
+function refreshTake(message){arm.disabled=!!take;applyTake.disabled=!take||!touched(take).length;discard.disabled=!take;undoTake.disabled=!!take||!takeUndo;if(message)captureStatus.textContent=message;}
+function cancelTake(message='Take discarded'){take=null;refreshTake(message)}
+function takeSummary(){const lanes=touched(take);return lanes.length?'Captured · '+lanes.map(l=>l.track.name+' '+[...l.hits.keys()].sort((a,b)=>a-b).map(j=>j+1).join(',')).join(' / ')+' · Apply or Discard':'Capturing · Suture / Orbital Tissue · switch target freely';}
+arm.onclick=()=>{const id=+tapTarget.value;if(!running||!modules[id]?.started||engine.context?.state!=='running'||resetting||restoreQueue.busy()||recallQueue.pending||arrangementChain.active||arrangementStarting)return refreshTake('Start the instrument and pattern; finish any recall or arrangement first.');take={state,bpm:state.bpm,clock:clockStats,lanes:new Map([1,2].map(id=>{const track=state.tracks[id];return [id,{id,track,key:scoreKey(track),hits:new Map()}]}))};refreshTake(takeSummary());tapPad.focus();};
+function captureTap(id,gesture,now,mask,explicit=false){if(!take)return;const l=take.lanes.get(id);if(!l||!clockValid(take)||!running||!laneValid(l)||!touched(take).every(laneValid)){cancelTake('Take discarded · clock, lane or session changed');return;}consumeClock(now);if(!clockValid(take)||!laneValid(l)||!touched(take).every(laneValid)){cancelTake('Take discarded · recall or score changed');return;}const event=playedGateEvent,t=event?.tracks[id];if(!t||t.cycle!==l.track.cycle||t.phase!==l.track.phase||t.division!==l.track.division)return;const j=StudioCore.tapLaneStep(t,event,now);if(j===null)return;l.hits.set(j,StudioCore.tapHit(l.hits.get(j),gesture.strength,mask,explicit));refreshTake(takeSummary());}
+applyTake.onclick=()=>{if(!clockValid(take)){cancelTake('Take discarded · score or clock changed');return;}const lanes=touched(take);if(!lanes.length)return;if(!lanes.every(l=>laneValid(l)&&modules[l.id]?.started)){cancelTake('Take discarded · score or instrument changed');return;}const changes=lanes.map(l=>({...l,before:StudioCore.tapScoreSnapshot(l.track),after:StudioCore.mergeTapScore(l.track,l.hits)}));for(const l of changes)Object.assign(l.track,l.after);takeUndo={state,lanes:changes.map(l=>({id:l.id,track:l.track,key:scoreKey(l.track),before:l.before}))};take=null;scoreLane=+tapTarget.value;updateTracks();persist();refreshTake('Applied · '+changes.length+' lane'+(changes.length===1?'':'s')+' · '+changes.reduce((n,l)=>n+l.hits.size,0)+' touched steps · next unscheduled tick');};
+discard.onclick=()=>cancelTake();
+undoTake.onclick=()=>{if(!sessionValid(takeUndo)||!takeUndo.lanes.every(laneValid)){takeUndo=null;refreshTake('Undo unavailable · lane or session changed');return;}for(const l of takeUndo.lanes)Object.assign(l.track,l.before);scoreLane=takeUndo.lanes[0].id;takeUndo=null;updateTracks();persist();refreshTake('Previous score restored');};
+function resetTap(){tapProfile.reset();tapReadout.textContent='Ready';tapPad.style.removeProperty('--tap-strength')}
+function selectionMask(id){try{const m=modules[id];return m?.started?StudioCore.noteMaskValue(m.frame.contentWindow.StudioModule.scoreSelectionMask?.()):0}catch{return 0}}
+// Update only the option label, not the focus, selection, or gesture history.
+function refreshSelectionTarget(){if(!panel.open)return;const opt=tapVoices.querySelector('[value="selection"]'),mask=selectionMask(+tapTarget.value),slots=[1,2,3,4].filter(i=>mask&(1<<(i-1)));const label='Canvas selection · '+(slots.length?slots.join(' + '):'no assigned slots');if(opt.textContent!==label)opt.textContent=label}
+setInterval(refreshSelectionTarget,250);panel.addEventListener('toggle',refreshSelectionTarget);tapTarget.addEventListener('change',refreshSelectionTarget);
+function playTap(accent=false){
+ if(resetting||restoreQueue.busy())return;
+ const id=Number(tapTarget.value),m=modules[id];if(!m||![1,2].includes(id))return;
+ if(!m.started){if(!m.opening&&!m.activating)openModule(id);resetTap();tapReadout.textContent='Opening instrument · tap again when active';return}
+ const ctx=engine.context;
+ if(!ctx||ctx.state!=='running'){startAudio();resetTap();tapReadout.textContent='Resuming audio · tap again';return}
+ const t=state.tracks[id];if(muted||state.master<=0||t.volume<=0||t.mute||(state.tracks.some(x=>x.solo)&&!t.solo)){resetTap();tapReadout.textContent='Instrument is muted in the mix';return}
+ const explicit=tapVoices.value==='selection',mask=explicit?selectionMask(id):StudioCore.noteMaskValue(Number(tapVoices.value));
+ if(!mask){resetTap();tapReadout.textContent='Select a voice with an assigned score slot';return}
+ const gesture=tapProfile.tap(performance.now(),accent);if(!gesture)return;
+ captureTap(id,gesture,ctx.currentTime,mask,explicit);
+ const at=ctx.currentTime+.012;
+ // A captured rest is still valuable; avoid allocating inaudible live sources.
+ // Read the same immutable queued gate snapshot used by the audio scheduler.
+ let period=gesture.period;
+ if(running){consumeClock(ctx.currentTime);let event=playedGateEvent;for(const e of queued){if(e.time>at)break;event=e}const lane=event?.tracks[id];if(!lane||StudioCore.stepGain(lane,StudioCore.gateTickAt(lane,event,at))===0){tapPad.style.setProperty('--tap-strength',String(gesture.strength));tapReadout.textContent=take?'Captured · score gate closed':'Score gate closed · tap on an active step';return}period=Math.min(period,event.duration*StudioCore.clockDivision(lane.division));}
+ let n=0;try{n=m.frame.contentWindow.StudioModule.scoreStroke(mask,at,gesture.strength,false,period,running)}catch(e){tapReadout.textContent='Native stroke unavailable';return}
+ tapPad.style.setProperty('--tap-strength',String(gesture.strength));
+ tapReadout.textContent=n?`${n} voice${n===1?'':'s'} · ${gesture.rate?gesture.rate.toFixed(1)+' taps/s':'first tap'} · ${Math.round(gesture.strength*100)}% accent${running?' · score gates apply':''}`:(running?'No live stroke · score has priority or slots/mute unavailable':'No stroke · check assigned slots, native mute or event limit');
+ if(n&&headroom.result)clearHeadroom('Performance changed · measure again');
+}
+// The native canvas owns Space only while explicitly targeting its selection.
+// This does not replace the instrument's other shortcuts or change focus globally.
+window.StudioAudio.canvasTapEnabled=id=>!resetting&&!restoreQueue.busy()&&panel.open&&!overview&&selected===id&&+tapTarget.value===id&&tapVoices.value==='selection'&&[1,2].includes(id)&&!!modules[id]?.started&&!!modules[id].frame?.contentWindow?.StudioModule?.getSelectionMode?.();
+window.StudioAudio.canvasTap=(id,accent)=>{if(!window.StudioAudio.canvasTapEnabled(id))return false;playTap(accent);return true};
+window.StudioAudio.canvasTapBlur=id=>{if(+tapTarget.value===id)resetTap()};
+tapPad.addEventListener('keydown',e=>{
+ if(e.isComposing||e.altKey||e.ctrlKey||e.metaKey||!(e.key.length===1||e.key==='Enter'))return;
+ e.preventDefault();e.stopPropagation();if(!e.repeat)playTap(e.shiftKey);
+});
+tapPad.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')e.preventDefault()});
+tapPad.addEventListener('click',e=>playTap(e.shiftKey));
+tapVoices.addEventListener('change',resetTap);tapPad.addEventListener('blur',resetTap);tapTarget.addEventListener('change',()=>{resetTap();if(take)refreshTake(takeSummary())});
+panel.addEventListener('toggle',()=>{if(!panel.open){resetTap();if(take)cancelTake('Take discarded · panel closed')}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)resetTap()});
 // Editing the active portion of a lane never erases hidden steps outside its own cycle.
 $('euclid').onclick=()=>{if(resetting)return;const t=state.tracks[scoreLane],n=t.cycle,k=Math.max(0,Math.min(n,Math.round(Number($('euclid-pulses').value)||0)));t.steps=StudioCore.euclid(t,k);$('euclid-pulses').value=k;updateTracks();alertStatus(t.name+' · '+k+' / '+n+' pulses')};
-$('rotate').onclick=()=>{if(resetting)return;const t=state.tracks[scoreLane];t.steps=StudioCore.rotateCycle(t);updateTracks();alertStatus(t.name+' · cycle rotated')};
+$('rotate').onclick=()=>{if(resetting)return;const t=state.tracks[scoreLane];t.accents=StudioCore.transformAccents(t,'right');t.panMotion=StudioCore.transformPanMotion(t,'right');if(t.noteMask)t.noteMask=StudioCore.transformNoteMask(t,'right');t.steps=StudioCore.rotateCycle(t);updateTracks();alertStatus(t.name+' · cycle rotated')};
 // Score view and active lane are independent of instrument focus.
 const seq=document.querySelector('.sequencer'), view=$('score-view'), page=$('score-page'), lane=$('score-lane');
 modules.forEach(m=>{const o=document.createElement('option');o.value=m.i;o.textContent=m.name;lane.append(o)});
@@ -36,15 +96,61 @@ const narrow=matchMedia('(max-width: 980px)'),phone=matchMedia('(max-width: 600p
 function setView(){seq.dataset.scoreView=view.value;seq.dataset.scorePage=page.value;$('score-page-control').hidden=view.value==='mixer'}
 function responsive(){if(!viewChosen)view.value=narrow.matches?'score':'both';if(!pageChosen)page.value=phone.matches?'first':'all';setView()}
 view.onchange=()=>{viewChosen=true;setView()};page.onchange=()=>{pageChosen=true;setView()};narrow.addEventListener('change',responsive);phone.addEventListener('change',responsive);responsive();
-for(const [id,kind] of [['score-invert','invert'],['score-reverse','reverse'],['score-rotate-back','left']])$(id).onclick=()=>{if(resetting)return;const t=state.tracks[scoreLane];t.steps=StudioCore.transformCycle(t,kind);updateTracks();persist();alertStatus(t.name+' · '+kind)};
+for(const [id,kind] of [['score-invert','invert'],['score-reverse','reverse'],['score-rotate-back','left']])$(id).onclick=()=>{if(resetting)return;const t=state.tracks[scoreLane];t.accents=StudioCore.transformAccents(t,kind);t.panMotion=StudioCore.transformPanMotion(t,kind);if(t.noteMask)t.noteMask=StudioCore.transformNoteMask(t,kind);t.steps=StudioCore.transformCycle(t,kind);updateTracks();persist();alertStatus(t.name+' · '+kind)};
 // Paint on/off states across the matrix. Preserve ordinary keyboard activation.
 const tracks=$('tracks');let brush=null,suppress=0;
+// Bounded score history: one entry per gesture or transformation.
+const scoreHistory=StudioCore.createScoreHistory(),scoreUndo=$('score-undo'),scoreRedo=$('score-redo');
+function historyBusy(){return resetting||restoreQueue.busy()||!!recallQueue.pending||arrangementChain.active||arrangementStarting;}
+window.refreshScoreHistory=()=>{const busy=historyBusy()||!!brush;scoreUndo.disabled=busy||!scoreHistory.canUndo(state);scoreRedo.disabled=busy||!scoreHistory.canRedo(state)};
+function commitScore(tx,label){scoreHistory.commit(tx,state,label);window.refreshScoreHistory();}
+window.performScoreEdit=(label,fn)=>{if(resetting||restoreQueue.busy())return;finishBrush();const tx=scoreHistory.begin(state);fn();commitScore(tx,label)};
+function historyMove(direction){if(historyBusy()||brush)return;const result=scoreHistory[direction](state);if(!result){window.refreshScoreHistory();return;}updateTracks();persist();alertStatus((direction==='undo'?'Undid ':'Redid ')+result.label+' · next unscheduled tick')}
+scoreUndo.onclick=()=>historyMove('undo');scoreRedo.onclick=()=>historyMove('redo');
+
 function cell(target){const b=target?.closest?.('.step');if(!b||!tracks.contains(b))return null;const i=Number(b.closest('.track').dataset.module),j=Number(b.dataset.step);return {b,i,j}}
-function paint(c){if(!c||!brush)return;const key=c.i+':'+c.j;if(brush.seen.has(key))return;brush.seen.add(key);state.tracks[c.i].steps[c.j]=brush.on;updateTracks()}
-tracks.addEventListener('pointerdown',e=>{if(e.button!==0||resetting)return;let c=cell(e.target);if(!c)return;e.preventDefault();scoreLane=c.i;const mode=$('score-brush').value;brush={id:e.pointerId,on:mode==='auto'?!state.tracks[c.i].steps[c.j]:mode==='on',seen:new Set()};tracks.setPointerCapture(e.pointerId);paint(c)},true);
-tracks.addEventListener('pointermove',e=>{if(brush?.id===e.pointerId)paint(cell(document.elementFromPoint(e.clientX,e.clientY)))});
-function end(e){if(brush?.id!==e.pointerId)return;brush=null;persist();suppress=performance.now()+350;try{tracks.releasePointerCapture(e.pointerId)}catch{}}
-for(const type of ['pointerup','pointercancel','lostpointercapture'])tracks.addEventListener(type,end);
+function paint(c){if(!c||!brush)return false;const key=c.i+':'+c.j;if(brush.seen.has(key))return false;brush.seen.add(key);StudioCore.brushStep(state.tracks[c.i],c.j,brush.mode);return true}
+const pointOf=e=>({x:e.clientX,y:e.clientY});
+const layoutKey=()=>seq.dataset.scoreView+':'+seq.dataset.scorePage;
+function brushValid(){return brush&&brush.state===state&&brush.layout===layoutKey()&&!resetting&&!restoreQueue.busy()}
+function sweep(e){
+ if(brush?.id!==e.pointerId)return;
+ if(!brushValid()){finishBrush();return}
+ const next=pointOf(e),a=brush.last;brush.last=next;
+ if(a.x===next.x&&a.y===next.y)return;
+ let changed=false;
+ // A fast diagonal or horizontal drag may skip entire buttons between
+ // delivered pointer events. Intersect the actual visible cell geometry,
+ // then hit-test to respect clipped scroll areas and overlays.
+ for(const [i,row] of trackEls.entries()){
+  if(!StudioCore.brushIntersection(a,next,row.row.getBoundingClientRect()))continue;
+  for(const [j,b] of row.cells.entries()){
+   if(brush.seen.has(i+':'+j))continue;
+   const q=StudioCore.brushIntersection(a,next,b.getBoundingClientRect());
+   if(q&&document.elementFromPoint(q.x,q.y)?.closest('.step')===b)changed=paint({b,i,j})||changed;
+  }
+ }
+ changed=paint(cell(document.elementFromPoint(next.x,next.y)))||changed;
+ if(changed)updateTracks();
+}
+function finishBrush(){if(!brush)return;const {id,tx}=brush;brush=null;commitScore(tx,'score stroke');persist();suppress=performance.now()+350;try{if(tracks.hasPointerCapture(id))tracks.releasePointerCapture(id)}catch{}}
+tracks.addEventListener('pointerdown',e=>{if(e.button!==0||resetting||restoreQueue.busy())return;const c=cell(e.target);if(!c)return;e.preventDefault();if(brush||e.isPrimary===false)return;scoreLane=c.i;const mode=$('score-brush').value;brush={id:e.pointerId,state,tx:scoreHistory.begin(state),layout:layoutKey(),last:pointOf(e),mode:mode==='auto'?(state.tracks[c.i].steps[c.j]?'off':'on'):mode,seen:new Set()};c.b.focus({preventScroll:true});try{tracks.setPointerCapture(e.pointerId)}catch{}paint(c);updateTracks()},true);
+function moveBrush(e){if(brush?.id!==e.pointerId)return;if(e.pointerType==='mouse'&&!(e.buttons&1)){finishBrush();return}const samples=e.getCoalescedEvents?.()||[];for(const sample of samples)sweep(sample);sweep(e)}
+function endBrush(e){if(brush?.id!==e.pointerId)return;if(e.type==='pointerup')sweep(e);finishBrush()}
+tracks.addEventListener('pointermove',moveBrush);
+for(const type of ['pointerup','pointercancel','lostpointercapture'])tracks.addEventListener(type,endBrush);
+// Keep ownership even when capture fails; a changed viewport must not draw
+// an unintended line through the newly scrolled or resized score.
+document.addEventListener('pointermove',e=>{if(!tracks.contains(e.target))moveBrush(e)},true);
+for(const type of ['pointerup','pointercancel'])document.addEventListener(type,e=>{if(!tracks.contains(e.target))endBrush(e)},true);
+window.addEventListener('blur',finishBrush);window.addEventListener('resize',finishBrush);document.addEventListener('scroll',finishBrush,true);document.addEventListener('visibilitychange',()=>{if(document.hidden)finishBrush()});
 tracks.addEventListener('keydown',e=>{const c=cell(e.target);if(!c)return;const move={ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[-1,0],ArrowDown:[1,0]}[e.key];if(!move)return;e.preventDefault();const i=Math.max(0,Math.min(trackEls.length-1,c.i+move[0])),j=Math.max(0,Math.min(15,c.j+move[1]));if(page.value==='first'&&j>=8){page.value='second';setView()}else if(page.value==='second'&&j<8){page.value='first';setView()}scoreLane=i;updateTracks();trackEls[i].cells[j].focus()});
 tracks.addEventListener('click',e=>{if(e.detail!==0&&cell(e.target)&&(brush||performance.now()<suppress)){e.preventDefault();e.stopImmediatePropagation()}},true);
+for(const [id,label] of [['fill','fill'],['clear','clear'],['random','scatter'],['euclid','Euclidean rhythm'],['rotate','right rotation'],['score-rotate-back','left rotation'],['score-reverse','mirror'],['score-invert','invert']]){
+ const b=$(id),fn=b.onclick;b.onclick=e=>window.performScoreEdit(label,()=>{fn.call(b,e);persist()});
+}
+for(const b of [...stepLabels,...trackEls.flatMap(t=>t.cells)]){const fn=b.onclick;b.onclick=e=>window.performScoreEdit('step edit',()=>fn.call(b,e))}
+seq.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey||e.isComposing||e.repeat||!e.target.closest('.step,.step-label,.score-toolbar button'))return;const key=e.key.toLowerCase(),direction=key==='z'?(e.shiftKey?'redo':'undo'):key==='y'?'redo':null;if(!direction)return;e.preventDefault();e.stopPropagation();historyMove(direction)});
+window.refreshScoreHistory();
+
 })();
