@@ -11,7 +11,9 @@ function glideTime(native,seconds,allowed=true){return allowed&&seconds>0?Math.m
 function sanitize(s){return {enabled:!!s?.enabled,root:clamp(Math.round(+s?.root||0),0,11),quality:Object.prototype.hasOwnProperty.call(qualities,s?.quality)?s.quality:defaults.quality,voicing:['Close','Open','Drop 2'].includes(s?.voicing)?s.voicing:'Close',inversion:clamp(Math.round(+s?.inversion||0),0,5),shift:clamp(Math.round(+s?.shift||0),-24,24),glideMs:sanitizeGlide(s?.glideMs),leadMode:['nearest','spread'].includes(s?.leadMode)?s.leadMode:'field'}}
 function voiced(s){let notes=qualities[s.quality].slice();for(let i=0;i<Math.min(s.inversion,notes.length-1);i++)notes.push(notes.shift()+12);if(s.voicing==='Open')notes=notes.map((n,i)=>n+(i%2?12:0));if(s.voicing==='Drop 2'&&notes.length>2)notes[notes.length-2]-=12;return notes.sort((a,b)=>a-b)}
 function current(){try{return root.parent!==root&&root.parent.StudioAudio?.harmonyState?.()||state}catch{return state}}
-function fieldPitch(y,lo,span,s){const notes=voiced(s),count=Math.max(2,Math.round(span/12*notes.length)),i=clamp(Math.round((1-y)*(count-1)),0,count-1);const base=12*Math.floor(lo/12)+s.root;return clamp(base+notes[i%notes.length]+12*Math.floor(i/notes.length)+s.shift,12,108)}
+let fieldVoicingKey='',fieldVoicingNotes=[];
+function fieldNotes(s){const key=s.quality+'|'+s.voicing+'|'+s.inversion;if(key!==fieldVoicingKey){fieldVoicingNotes=voiced(s);fieldVoicingKey=key}return fieldVoicingNotes}
+function fieldPitch(y,lo,span,s){const notes=fieldNotes(s),count=Math.max(2,Math.round(span/12*notes.length)),i=clamp(Math.round((1-y)*(count-1)),0,count-1);const base=12*Math.floor(lo/12)+s.root;return clamp(base+notes[i%notes.length]+12*Math.floor(i/notes.length)+s.shift,12,108)}
 // A voice's note target is runtime-only; never add hidden state to saved scenes.
 const voiceMemory=new WeakMap();
 const pc=n=>((n%12)+12)%12;

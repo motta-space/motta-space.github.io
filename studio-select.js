@@ -20,6 +20,9 @@ function install(api,o){
  const style=doc.createElement('style');style.textContent='.c4-select-local[aria-pressed=true]{color:#eac18a!important;border-color:#eac18a!important}html.studio-embedded .c4-select-local{display:none}.c4-selection-ring,.c4-marquee{position:fixed;z-index:90;pointer-events:none;border:1px dashed #e2a353}.c4-selection-ring{width:30px;height:30px;border-radius:50%;transform:translate(-50%,-50%)}.c4-marquee{background:#e2a35318}.c4-selection-ring[hidden],.c4-marquee[hidden]{display:none}';doc.head.append(style);box.className='c4-marquee';box.hidden=true;doc.body.append(box);
  const key=v=>o.key?o.key(v):v, includes=(list,v)=>list.some(x=>key(x)===key(v)), pos=v=>o.pos?o.pos(v):v;
  const set=on=>{enabled=!!on;button.setAttribute('aria-pressed',String(enabled));canvas.dataset.selection=String(enabled);canvas.style.cursor=enabled?'crosshair':'';if(!enabled){finish();chosen=[];box.hidden=true}o.onMode?.(enabled);redraw();try{if(parent!==window)parent.StudioAudio?.selectionChanged?.()}catch{}};
+ // Expose temporary gesture ownership, not persistent selection or pin state.
+ api.isSelectionDragging=v=>!!(drag&&!drag.marquee&&drag.objects.some(item=>item.v===v));
+ api.cancelSelectionGesture=finish;
  api.setSelectionMode=set;api.getSelectionMode=()=>enabled;api.getSelectedItems=()=>enabled?chosen.filter(o.valid):[];button.onclick=()=>set(!enabled);
  for(const id of o.modes||[])doc.getElementById(id)?.addEventListener('click',()=>set(false));
  const coords=e=>{let r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height,r}};

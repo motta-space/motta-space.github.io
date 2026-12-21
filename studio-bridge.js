@@ -67,8 +67,11 @@
     const field=()=>document.getElementById('field');
     const active=e=>e.target===field()&&studio.canvasTapEnabled?.(id);
     window.addEventListener('pointerdown',e=>{if(e.button!==0||e.isPrimary===false||!active(e))return;const c=field();if(!c.hasAttribute('tabindex'))c.tabIndex=-1;c.focus({preventScroll:true})},true);
-    for(const type of ['keydown','keyup'])window.addEventListener(type,e=>{if(e.key!==' '||e.altKey||e.ctrlKey||e.metaKey||e.isComposing||!active(e))return;e.preventDefault();e.stopImmediatePropagation();if(type==='keydown'&&!e.repeat)studio.canvasTap?.(id,e.shiftKey)},true);
-    document.addEventListener('focusout',e=>{if(e.target===field())studio.canvasTapBlur?.(id)},true);
+    let canvasHold=false;
+    window.addEventListener('keydown',e=>{if(e.key!==' '||e.altKey||e.ctrlKey||e.metaKey||e.isComposing||!active(e))return;e.preventDefault();e.stopImmediatePropagation();if(!e.repeat){canvasHold=true;studio.canvasTap?.(id,e.shiftKey)}},true);
+    window.addEventListener('keyup',e=>{if(e.key!==' '||(!canvasHold&&!active(e)))return;e.preventDefault();e.stopImmediatePropagation();if(canvasHold){canvasHold=false;studio.canvasTapRelease?.(id)}},true);
+    document.addEventListener('focusout',e=>{if(e.target===field()){canvasHold=false;studio.canvasTapBlur?.(id)}},true);
+    window.addEventListener('blur',()=>{if(canvasHold){canvasHold=false;studio.canvasTapBlur?.(id)}});
   }
   // Keep the selected instrument's keybed functional whether focus is in the host or frame.
   window.addEventListener('keydown',e=>{if(e.key==='Escape'){studio.closeMenu();if(e.shiftKey){e.preventDefault();studio.showOverview()}return}if(e.repeat||e.altKey||e.ctrlKey||e.metaKey||/INPUT|SELECT|TEXTAREA/.test(e.target?.tagName)||e.target?.isContentEditable)return;if(studio.moduleKey(id,e.key)){e.preventDefault();e.stopImmediatePropagation()}},true);
