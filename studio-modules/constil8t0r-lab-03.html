@@ -154,7 +154,7 @@ window.StudioModule={
  const n=document.getElementById('main-tempo');if(!n)return
  n.title='Drag vertically · Shift for fine adjustment · Type BPM'
  let d
- n.addEventListener('pointerdown',e=>{if(e.button!==0||n.disabled)return;d={id:e.pointerId,y:e.clientY,v:Number.isFinite(n.valueAsNumber)?n.valueAsNumber:+document.getElementById('tempo').value};n.setPointerCapture(e.pointerId)})
+ n.addEventListener('pointerdown',e=>{if(d||e.button!==0||n.disabled||e.isPrimary===false)return;d={id:e.pointerId,y:e.clientY,v:Number.isFinite(n.valueAsNumber)?n.valueAsNumber:+document.getElementById('tempo').value};n.setPointerCapture(e.pointerId)})
  n.addEventListener('pointermove',e=>{
   if(!d||e.pointerId!==d.id)return
   const dy=d.y-e.clientY
@@ -163,16 +163,18 @@ window.StudioModule={
   const v=Math.max(+n.min,Math.min(+n.max,d.v+Math.round(dy/(e.shiftKey?10:2))))
   if(v!==n.valueAsNumber){n.value=v;n.dispatchEvent(new Event('change',{bubbles:true}))}
  })
- function cancelDrag(){
+ function cancelDrag(e){
+  if(e?.pointerId!=null&&e.pointerId!==d?.id)return
   if(d?.drag){n.value=d.v;n.dispatchEvent(new Event('change',{bubbles:true}))}
   d=null
  }
  n.addEventListener('pointercancel',cancelDrag)
- n.addEventListener('pointerup',()=>{d=null})
+ n.addEventListener('pointerup',e=>{if(e?.pointerId===d?.id||e?.pointerId==null)d=null})
+ n.addEventListener('keydown',e=>{if(d&&e.key==='Escape'){e.preventDefault();e.stopPropagation();cancelDrag()}})
  n.addEventListener('lostpointercapture',cancelDrag)
  window.addEventListener('blur',cancelDrag)
  n.addEventListener('wheel',e=>{
-  if(n.disabled||!e.deltaY)return
+  if(d||n.disabled||!e.deltaY)return
   e.preventDefault()
   const base=Number.isFinite(n.valueAsNumber)?n.valueAsNumber:+document.getElementById('tempo').value
   n.value=Math.max(+n.min,Math.min(+n.max,base-Math.sign(e.deltaY)))
