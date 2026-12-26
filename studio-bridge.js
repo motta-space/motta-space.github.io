@@ -1,3 +1,22 @@
+// A single pulse source per document. Drop delayed pulses instead of replaying a backlog.
+const musicClock=(()=>{
+ const jobs=new Set();let worker,interval;
+ function tick(){for(const job of jobs)try{job()}catch(e){console.error(e)}}
+ function sync(){
+  clearInterval(interval);worker?.terminate();worker=null;
+  if(!jobs.size)return;
+  if(document.hidden)try{
+   const url=URL.createObjectURL(new Blob(['let busy=false;onmessage=()=>busy=false;setInterval(()=>{if(!busy){busy=true;postMessage(0)}},25)'],{type:'text/javascript'}));
+   try{worker=new Worker(url)}finally{URL.revokeObjectURL(url)}
+   worker.onmessage=()=>{if(worker&&document.hidden){worker.postMessage(0);tick()}};
+   worker.onerror=()=>{worker?.terminate();worker=null;clearInterval(interval);interval=setInterval(tick,25)};
+   return;
+  }catch{}
+  interval=setInterval(tick,25)
+ }
+ document.addEventListener?.('visibilitychange',sync);
+ return {add(fn){jobs.add(fn);if(jobs.size===1)sync();return fn},remove(fn){jobs.delete(fn);if(!jobs.size)sync()}}
+})();
 'use strict';
 (function(){
   const id=Number(document.currentScript.dataset.module);
@@ -74,7 +93,7 @@
     window.addEventListener('blur',()=>{if(canvasHold){canvasHold=false;studio.canvasTapBlur?.(id)}});
   }
   // Keep the selected instrument's keybed functional whether focus is in the host or frame.
-  window.addEventListener('keydown',e=>{if(e.key==='Escape'){studio.closeMenu();if(e.shiftKey){e.preventDefault();studio.showOverview()}return}if(e.repeat||e.altKey||e.ctrlKey||e.metaKey||/INPUT|SELECT|TEXTAREA/.test(e.target?.tagName)||e.target?.isContentEditable)return;if(studio.moduleKey(id,e.key)){e.preventDefault();e.stopImmediatePropagation()}},true);
+  window.addEventListener('keydown',e=>{if(e.key==='Escape'){studio.closeMenu();if(e.shiftKey){e.preventDefault();studio.showOverview()}else if(studio.moduleKey(id,'escape'))e.preventDefault();return}if(e.repeat||e.altKey||/INPUT|SELECT|TEXTAREA/.test(e.target?.tagName)||e.target?.isContentEditable)return;if(e.ctrlKey||e.metaKey){if(!e.shiftKey&&e.key.toLowerCase()==='d'&&studio.moduleKey(id,'duplicate-selection')){e.preventDefault();e.stopImmediatePropagation()}else if(!e.shiftKey&&e.key.toLowerCase()==='z'&&studio.moduleKey(id,'undo-selection')){e.preventDefault();e.stopImmediatePropagation()}return}if(studio.moduleKey(id,e.key)){e.preventDefault();e.stopImmediatePropagation()}},true);
   let drag=null,ignoreUntil=0,replay=false;
   window.addEventListener('pointerdown',e=>{if(e.button===0)studio.closeMenu();if(e.button!==2)return;drag={x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,moved:false};try{e.target.setPointerCapture(e.pointerId)}catch{}e.preventDefault();e.stopImmediatePropagation()},true);
   window.addEventListener('pointermove',e=>{if(!drag||!(e.buttons&2))return;if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<7)return;drag.moved=true;studio.closeMenu();studio.gesture(id,e.clientX-drag.lastX,e.clientY-drag.lastY);drag.lastX=e.clientX;drag.lastY=e.clientY;ignoreUntil=performance.now()+400;e.preventDefault();e.stopImmediatePropagation()},true);

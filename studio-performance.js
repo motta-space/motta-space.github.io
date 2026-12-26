@@ -7,24 +7,37 @@ const clamp=v=>Math.max(0,Math.min(1,v));
 function draw(){const r=surface.getBoundingClientRect();if(!r.width||!r.height)return;const d=Math.min(2,window.devicePixelRatio||1);surface.width=Math.round(r.width*d);surface.height=Math.round(r.height*d);const g=surface.getContext('2d');g.scale(d,d);const w=r.width,h=r.height;g.strokeStyle='#7b9b9b25';g.lineWidth=.8;for(let i=1;i<8;i++){g.beginPath();g.moveTo(w*i/8,0);g.lineTo(w*i/8,h);g.stroke();g.beginPath();g.moveTo(0,h*i/8);g.lineTo(w,h*i/8);g.stroke()}const x=xy.x*w,y=xy.y*h;const corners=[[0,0],[w,0],[0,h],[w,h]];corners.forEach(([cx,cy],i)=>{if(!variations[i])return;g.beginPath();g.moveTo(x,y);g.lineTo(cx,cy);g.strokeStyle='#db9d7966';g.stroke()});for(let i=1;i<=3;i++){g.beginPath();g.arc(x,y,10*i,0,Math.PI*2);g.strokeStyle='#d9ad9040';g.stroke()}}
 function showPoint(){cursor.style.left=xy.x*100+'%';cursor.style.top=xy.y*100+'%';xInput.value=xy.x;yInput.value=xy.y;draw()}
 window.refreshMorphCorners=()=>{wrap.querySelectorAll('.corner').forEach((el,i)=>el.classList.toggle('ready',!!variations[i]));draw()};
-function stopDrag(){if(pointer!==null){try{surface.releasePointerCapture(pointer)}catch{}pointer=null}if(raf){cancelAnimationFrame(raf);raf=0}}
-function begin(){if(raf){cancelAnimationFrame(raf);raf=0;apply()}if(resetting||modules.some(m=>m.opening||m.activating)){alertStatus('Wait for instruments to finish opening');return false}if(!variations.some(Boolean)){alertStatus('Store a mix in Performance variations first');return false}base=StudioCore.variation(state);undo=base;$('morph-undo').disabled=false;return true}
-function apply(){raf=0;if(!base||resetting)return;state=StudioCore.morphVariation(state,variations,xy.x,xy.y,base);variationLast=-1;updateTracks();updateTiles();syncEngine();refreshVariations();showPoint()}
+function releaseOwner(){const id=pointer;pointer=null;if(id!==null)try{surface.releasePointerCapture(id)}catch{}}
+function stopDrag(){releaseOwner();if(raf){cancelAnimationFrame(raf);raf=0}}
+function flushMorph(){if(raf){cancelAnimationFrame(raf);raf=0;apply()}}
+function finishMorph(){releaseOwner();flushMorph();base=null}
+function begin(){flushMorph();if(resetting||modules.some(m=>m.opening||m.activating)){alertStatus('Wait for instruments to finish opening');return false}if(!variations.some(Boolean)){alertStatus('Store a mix in Performance variations first');return false}base=StudioCore.variation(state);undo=base;$('morph-undo').disabled=false;return true}
+function apply(){raf=0;if(!base||resetting)return;state=StudioCore.morphVariation(state,variations,xy.x,xy.y,base);
+// Keep the full audio update and safety/undo invalidation. Do not rebuild unrelated score,
+// arrangement, restore or module controls; their own event paths already refresh them.
+if(variationLast!==-1){variationLast=-1;variationEls.forEach(({recall})=>recall.setAttribute('aria-pressed','false'))}
+syncEngine();updateContinuousMix();showPoint()}
 function move(x,y){xy={x:clamp(x),y:clamp(y)};if(!raf)raf=requestAnimationFrame(apply)}
 function point(e){let r=surface.getBoundingClientRect();move((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)}
-surface.addEventListener('pointerdown',e=>{if(e.button!==0||pointer!==null||!begin())return;e.preventDefault();pointer=e.pointerId;surface.setPointerCapture(pointer);point(e)});
+surface.addEventListener('pointerdown',e=>{if(e.button!==0||pointer!==null||!begin())return;e.preventDefault();pointer=e.pointerId;try{surface.setPointerCapture(pointer)}catch{}point(e)});
 surface.addEventListener('pointermove',e=>{if(e.pointerId===pointer)point(e)});
-for(const type of ['pointerup','pointercancel','lostpointercapture'])surface.addEventListener(type,e=>{if(pointer===e.pointerId)pointer=null});
-for(const input of [xInput,yInput]){input.addEventListener('pointerdown',()=>{base=null});input.addEventListener('input',()=>{const x=+xInput.value,y=+yInput.value;if(!base&&!begin()){showPoint();return}move(x,y)});input.addEventListener('change',()=>{if(raf){cancelAnimationFrame(raf);apply()}base=null});input.addEventListener('blur',()=>{if(raf){cancelAnimationFrame(raf);apply()}base=null})}
-surface.addEventListener('keydown',e=>{const delta={ArrowLeft:[-.03,0],ArrowRight:[.03,0],ArrowUp:[0,-.03],ArrowDown:[0,.03]}[e.key];if(!delta)return;e.preventDefault();if(!base&&!begin())return;move(xy.x+delta[0],xy.y+delta[1])});
-surface.addEventListener('blur',()=>{if(raf){cancelAnimationFrame(raf);apply()}base=null});
+surface.addEventListener('pointerup',e=>{if(pointer!==e.pointerId)return;point(e);finishMorph()});
+for(const type of ['pointercancel','lostpointercapture'])surface.addEventListener(type,e=>{if(pointer===e.pointerId)finishMorph()});
+// Capture fallback and interruption: never let a queued frame outlive its gesture.
+window.addEventListener('pointerup',e=>{if(pointer===e.pointerId){point(e);finishMorph()}});
+window.addEventListener('pointercancel',e=>{if(pointer===e.pointerId)finishMorph()});
+window.addEventListener('blur',finishMorph);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)finishMorph()});
+for(const input of [xInput,yInput]){input.addEventListener('pointerdown',()=>{if(pointer===null)finishMorph()});input.addEventListener('input',()=>{if(pointer!==null){showPoint();return}const x=+xInput.value,y=+yInput.value;if(!base&&!begin()){showPoint();return}move(x,y)});for(const type of ['change','blur'])input.addEventListener(type,()=>{if(pointer===null)finishMorph()})}
+surface.addEventListener('keydown',e=>{const delta={ArrowLeft:[-.03,0],ArrowRight:[.03,0],ArrowUp:[0,-.03],ArrowDown:[0,.03]}[e.key];if(!delta)return;e.preventDefault();if(pointer!==null||(!base&&!begin()))return;move(xy.x+delta[0],xy.y+delta[1])});
+surface.addEventListener('blur',finishMorph);
 window.invalidateMorph=()=>{stopDrag();base=null;undo=null;$('morph-undo').disabled=true};
-$('morph-undo').onclick=()=>{if(!undo||resetting)return;stopDrag();const previous=undo;undo=StudioCore.variation(state);state=StudioCore.morphVariation(state,[previous,previous,previous,previous],0,0,previous);base=null;updateTracks();updateTiles();syncEngine();alertStatus('Continuous mix restored · sequence and voices retained')};
+$('morph-undo').onclick=()=>{if(!undo||resetting)return;finishMorph();const previous=undo;undo=StudioCore.variation(state);state=StudioCore.morphVariation(state,[previous,previous,previous,previous],0,0,previous);base=null;updateTracks();updateTiles();syncEngine();alertStatus('Continuous mix restored · sequence and voices retained')};
 function setFilter(v){filter.value=v;const s=StudioCore.filterSpec(v,engine.context?.sampleRate||48000);engine.setPerformanceFilter(v);$('filter-readout').textContent=v===0?'Bypass':(v<0?'LP ':'HP ')+Math.round(v<0?s.low:s.high)+' Hz'}
 filter.oninput=()=>setFilter(+filter.value);filter.ondblclick=$('filter-reset').onclick=()=>setFilter(0);
 window.resetPerformance=()=>{resetTap();window.invalidateMorph();xy={x:.5,y:.5};setFilter(0);showPoint()};
 $('performance-open').onclick=()=>{panel.open=!panel.open;if(panel.open)panel.scrollIntoView({block:'nearest',behavior:reducedMotion?'instant':'smooth'})};
-panel.addEventListener('toggle',()=>{if(panel.open)window.refreshMorphCorners()});new ResizeObserver(draw).observe(wrap);window.refreshMorphCorners();
+panel.addEventListener('toggle',()=>{if(panel.open)window.refreshMorphCorners();else finishMorph()});new ResizeObserver(draw).observe(wrap);window.refreshMorphCorners();
 // Focus-scoped expressive input. Play the existing assigned native voices; do not
 // mutate a pattern, insert an oscillator, bypass mixer gates or queue late taps.
 const tapPad=$('expressive-pad'),tapTarget=$('expressive-target'),tapVoices=$('expressive-voices'),tapDecay=$('expressive-decay'),tapReadout=$('expressive-readout'),tapProfile=StudioCore.createTapProfile();
@@ -116,50 +129,181 @@ tapDecay.addEventListener('change',resetTap);tapVoices.addEventListener('change'
 panel.addEventListener('toggle',()=>{if(!panel.open){resetTap();if(take)cancelTake('Take discarded · panel closed')}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)resetTap()});
 // Editing the active portion of a lane never erases hidden steps outside its own cycle.
-const euclidTarget=$('euclid-target'),euclidPulses=$('euclid-pulses'),euclidButton=$('euclid');
+const euclidTarget=$('euclid-target'),euclidPulses=$('euclid-pulses'),euclidPhase=$('euclid-phase'),euclidButton=$('euclid');
 function refreshEuclidTarget(){
  const t=state.tracks[scoreLane],native=Array.isArray(t.noteMask);
  $('euclid-target-control').hidden=!native;
  if(!native)euclidTarget.value='gates';
  const voice=euclidTarget.value!=='gates',n=voice?t.steps.slice(0,t.cycle).filter(Boolean).length:t.cycle;
  euclidPulses.max=String(n);
+ $('euclid-phase-control').hidden=!voice;
+ euclidPhase.max=String(Math.max(0,n-1));
+ euclidPhase.disabled=n<=1;
+ if(voice&&Number(euclidPhase.value)>n-1)euclidPhase.value=String(Math.max(0,n-1));
  euclidButton.textContent=voice?'Voice Euclid':'Euclid';
  euclidButton.title=voice?'Distribute Voice '+euclidTarget.value+' across '+n+' enabled gates; other marks unchanged':'Distribute lane gates across the active cycle';
  euclidButton.setAttribute('aria-label',voice?'Generate Euclidean rhythm for Voice '+euclidTarget.value:'Generate Euclidean lane gates');
 }
 euclidTarget.onchange=refreshEuclidTarget;
 euclidButton.onclick=()=>{
- if(historyBusy())return alertStatus('Finish the active arrangement or recall before generating rhythm');
  const t=state.tracks[scoreLane],slot=Number(euclidTarget.value),voice=Array.isArray(t.noteMask)&&slot>=1&&slot<=4;
+ if(historyBusy()&&!(voice&&liveVoiceEditable()))return alertStatus('Finish the active arrangement or recall before generating rhythm');
  const n=voice?t.steps.slice(0,t.cycle).filter(Boolean).length:t.cycle,k=Math.max(0,Math.min(n,Math.round(Number(euclidPulses.value)||0)));
  if(voice&&!n)return alertStatus(t.name+' · enable gates before generating voice strokes');
- if(voice)t.noteMask=StudioCore.euclidVoice(t,slot,k);else t.steps=StudioCore.euclid(t,k);
- euclidPulses.value=k;updateTracks();alertStatus(t.name+' · '+(voice?'Voice '+slot+' · ':'')+k+' / '+n+' pulses');
+ const phase=voice?Math.max(0,Math.min(n-1,Math.round(Number(euclidPhase.value)||0))):0;
+ if(voice){t.noteMask=StudioCore.euclidVoice(t,slot,k,phase);euclidPhase.value=String(phase)}else t.steps=StudioCore.euclid(t,k);
+ euclidPulses.value=k;updateTracks();alertStatus(t.name+' · '+(voice?'Voice '+slot+' · offset '+phase+' · ':'')+k+' / '+n+' pulses'+(liveVoiceEditable()&&voice?' · current cue only':''));
 };
 const rotationScope=$('score-rotate-scope');
+const voiceScopes=['voice-1','voice-2','voice-3','voice-4'];
+const voiceScopeSlot=()=>voiceScopes.indexOf(rotationScope.value)+1;
+const carryVoiceButton=$('score-carry-voice'),voicePulseControl=$('voice-pulse-control'),voicePulse=$('voice-pulse'),voicePulsePhaseControl=$('voice-pulse-phase-control'),voicePulsePhase=$('voice-pulse-phase');
+function refreshVoicePulse(){
+ const t=state.tracks[scoreLane],slot=voiceScopeSlot(),visible=!!slot&&Array.isArray(t?.voicePulse);
+ voicePulseControl.hidden=!visible;voicePulse.disabled=!visible||scoreTransitionBlocked();
+ const divider=StudioCore.voicePulseValue(t?.voicePulse?.[slot-1]);
+ voicePulse.value=String(divider);
+ voicePulsePhaseControl.hidden=!visible||divider===1;voicePulsePhase.disabled=voicePulse.disabled||divider===1;
+ for(const opt of voicePulsePhase.options)opt.disabled=Number(opt.value)>=divider;
+ voicePulsePhase.value=String(StudioCore.voicePulsePhaseValue(t?.voicePulsePhase?.[slot-1],divider));
+}
+voicePulse.onchange=()=>{
+ const t=state.tracks[scoreLane],slot=voiceScopeSlot(),n=StudioCore.voicePulseValue(Number(voicePulse.value));
+ if(!slot||!Array.isArray(t?.voicePulse)||scoreTransitionBlocked()||(historyBusy()&&!liveVoiceEditable())){refreshVoicePulse();return;}
+ window.performScoreEdit('Voice '+slot+' pulse',()=>{
+  t.voicePulse=t.voicePulse.map((v,i)=>i===slot-1?n:v);t.voicePulsePhase=t.voicePulsePhase.map((p,i)=>i===slot-1?StudioCore.voicePulsePhaseValue(p,n):p);updateTracks();persist();
+  alertStatus(t.name+' · Voice '+slot+' · '+(n===1?'every step':'every '+n+' lane steps')+' · next unscheduled tick');
+ });
+};
+voicePulsePhase.onchange=()=>{
+ const t=state.tracks[scoreLane],slot=voiceScopeSlot(),divider=StudioCore.voicePulseValue(t?.voicePulse?.[slot-1]),p=Number(voicePulsePhase.value);
+ if(!slot||!Array.isArray(t?.voicePulsePhase)||divider===1||p!==StudioCore.voicePulsePhaseValue(p,divider)||scoreTransitionBlocked()||(historyBusy()&&!liveVoiceEditable())){refreshVoicePulse();return;}
+ window.performScoreEdit('Voice '+slot+' pulse offset',()=>{t.voicePulsePhase=t.voicePulsePhase.map((v,i)=>i===slot-1?p:v);updateTracks();persist();alertStatus(t.name+' · Voice '+slot+' · offset '+p+' · next unscheduled tick');});
+};
+// Carry is transient performance state, not part of a stored score or variation.
+const carryScopeLabels={accents:'Accents',motion:'Motion',decay:'Decay','voice-1':'Voice 1 rhythm','voice-2':'Voice 2 rhythm','voice-3':'Voice 3 rhythm','voice-4':'Voice 4 rhythm'};
+function heldCarryScopes(i){
+ if(!arrangementChain.active)return [];
+ const keys=[];
+ if(carriedAccents[i])keys.push('accents');
+ if(carriedMotion[i])keys.push('motion');
+ if(Array.isArray(state.tracks[i]?.noteMask)){
+  if(carriedDecay[i])keys.push('decay');
+  for(let j=0;j<4;j++)if(carriedVoices[i]&(1<<j))keys.push(voiceScopes[j]);
+ }
+ return keys;
+}
+function refreshCarryOverview(){
+ const laneSelect=$('score-lane');let selectedKeys=[];
+ for(const m of modules){
+  const keys=heldCarryScopes(m.i),count=keys.length,description=keys.map(k=>carryScopeLabels[k]).join(', ');
+  if(m.i===scoreLane)selectedKeys=keys;
+  const option=laneSelect.options[m.i],badge=trackEls[m.i]?.carryBadge;
+  if(option){const label=m.name+(count?' · '+count+' held':'');if(option.textContent!==label)option.textContent=label;}
+  if(badge){const label=count?'C'+count:'',title=count?'Carried across cues: '+description:'';if(badge.textContent!==label)badge.textContent=label;if(badge.title!==title)badge.title=title;if(badge.hidden===!!count)badge.hidden=!count;}
+ }
+ for(const [key,base] of Object.entries(carryScopeLabels)){
+  const option=rotationScope.querySelector('option[value="'+key+'"]'),label=base+(selectedKeys.includes(key)?' · held':'');
+  if(option.textContent!==label)option.textContent=label;
+ }
+}
+function refreshCarryVoice(){
+ refreshCarryOverview();refreshVoicePulse();
+ const accents=rotationScope.value==='accents',motion=rotationScope.value==='motion',decay=rotationScope.value==='decay',slot=voiceScopeSlot(),bit=slot?1<<(slot-1):0,held=accents?carriedAccents[scoreLane]:motion?carriedMotion[scoreLane]:decay?carriedDecay[scoreLane]:!!(carriedVoices[scoreLane]&bit);
+ const visible=(accents||motion||((decay||!!bit)&&Array.isArray(state.tracks[scoreLane]?.noteMask)))&&arrangementChain.active;
+ carryVoiceButton.hidden=!visible;carryVoiceButton.disabled=!visible||!liveVoiceEditable();
+ carryVoiceButton.setAttribute('aria-pressed',String(held));
+ carryVoiceButton.textContent=held?'Release carry':accents?'Carry accents':motion?'Carry motion':decay?'Carry decay':'Carry voice';
+ carryVoiceButton.title=accents?(held?'Release accents at next cue; current dynamics stay':'Carry grid dynamics across cues; destination gates and clocks still apply'):motion?(held?'Release stereo motion at next cue; current motion stays':'Carry stereo motion across cues; destination base pan and clocks still apply'):decay?(held?'Release decay at next cue; current articulation stays':'Carry grid decay across cues; destination gates, masks and clocks still apply'):(held?'Release Voice '+slot+' at the next cue; current rhythm stays':'Carry Voice '+slot+' grid rhythm across cues; destination gates, clocks and pulse dividers still apply');
+}
+carryVoiceButton.onclick=()=>{
+ if(!liveVoiceEditable())return;
+ if(rotationScope.value==='accents'){
+  carriedAccents[scoreLane]=!carriedAccents[scoreLane];refreshCarryVoice();
+  return alertStatus(state.tracks[scoreLane].name+' · accents '+(carriedAccents[scoreLane]?'carried across cues':'released · next cue restores saved dynamics'));
+ }
+ if(rotationScope.value==='motion'){
+  carriedMotion[scoreLane]=!carriedMotion[scoreLane];refreshCarryVoice();
+  return alertStatus(state.tracks[scoreLane].name+' · stereo motion '+(carriedMotion[scoreLane]?'carried across cues':'released · next cue restores saved motion'));
+ }
+ if(!Array.isArray(state.tracks[scoreLane]?.noteMask))return;
+ if(rotationScope.value==='decay'){
+  carriedDecay[scoreLane]=!carriedDecay[scoreLane];refreshCarryVoice();
+  return alertStatus(state.tracks[scoreLane].name+' · decay '+(carriedDecay[scoreLane]?'carried across cues':'released · next cue restores saved decay'));
+ }
+ const slot=voiceScopeSlot();if(!slot)return;
+ const bit=1<<(slot-1);carriedVoices[scoreLane]^=bit;refreshCarryVoice();
+ alertStatus(state.tracks[scoreLane].name+' · Voice '+slot+((carriedVoices[scoreLane]&bit)?' carried across cues':' released · next cue restores saved rhythm'));
+};
 function refreshRotationScope(){
  refreshEuclidTarget();
  const native=Array.isArray(state.tracks[scoreLane]?.noteMask);
- rotationScope.querySelector('option[value="voices"]').disabled=!native;
- if(!native&&rotationScope.value==='voices')rotationScope.value='phrase';
+ for(const key of ['voices','decay',...voiceScopes])rotationScope.querySelector('option[value="'+key+'"]').disabled=!native;
+ if(!native&&['voices','decay',...voiceScopes].includes(rotationScope.value))rotationScope.value='phrase';
  const scope=rotationScope.value;
- for(const [id,direction] of [['score-rotate-back','left'],['rotate','right']]){const b=$(id);b.title=scope==='voices'?'Rotate assigned chords '+direction:scope==='accents'?'Rotate enabled hit accents '+direction:'Rotate cycle '+direction;b.setAttribute('aria-label',b.title)}
+ refreshCarryVoice();
+ // Density tools are lane-wide except when a single native voice is targeted.
+ for(const [id,verb] of [['fill','Fill'],['clear','Clear'],['random','Scatter'],['score-invert','Invert']]){
+  const b=$(id),decay=scope==='decay',accents=scope==='accents',action=decay?{fill:'Long',clear:'Natural',random:'Scatter','score-invert':'Invert'}[id]:accents?{fill:'Full',clear:'Soft',random:'Scatter','score-invert':'Invert'}[id]:verb;
+  const label=decay?action+' note decay':accents?action+' hit accents':voiceScopeSlot()?verb+' Voice '+voiceScopeSlot()+' rhythm':verb+' lane gates';b.textContent=action;b.title=label;b.setAttribute('aria-label',label);
+ }
+ const mirror=$('score-reverse'),mirrorLabel=voiceScopeSlot()?'Mirror Voice '+voiceScopeSlot()+' rhythm':{phrase:'Mirror phrase',accents:'Mirror enabled hit accents',voices:'Mirror assigned chords',decay:'Mirror note decay',motion:'Mirror stereo motion'}[scope];mirror.title=mirrorLabel;mirror.setAttribute('aria-label',mirrorLabel);
+ for(const [id,direction] of [['score-rotate-back','left'],['rotate','right']]){const b=$(id);b.title=voiceScopeSlot()?'Rotate Voice '+voiceScopeSlot()+' rhythm '+direction:scope==='decay'?'Rotate note decay '+direction:scope==='voices'?'Rotate assigned chords '+direction:scope==='accents'?'Rotate enabled hit accents '+direction:scope==='motion'?'Rotate stereo motion '+direction:'Rotate cycle '+direction;b.setAttribute('aria-label',b.title)}
 }
 window.refreshRotationScope=refreshRotationScope;
 rotationScope.onchange=refreshRotationScope;refreshRotationScope();
 function rotateAccents(direction){
- if(historyBusy())return alertStatus('Finish the active arrangement or recall before shifting accents');
+ if(historyBusy()&&!liveVoiceEditable())return alertStatus('Wait for the cue transition or recall before shifting accents');
  const t=state.tracks[scoreLane],next=StudioCore.rotateHitAccents(t,direction);
  if(next.every((v,i)=>v===t.accents[i]))return alertStatus(t.name+' · no distinct hit accents to shift');
- t.accents=next;updateTracks();alertStatus(t.name+' · hit accents shifted '+direction+' · next unscheduled tick');
+ t.accents=next;updateTracks();alertStatus(t.name+' · hit accents '+(direction==='reverse'?'mirrored':'shifted '+direction)+' · next unscheduled tick');
+}
+function editAccents(kind){
+ if(historyBusy()&&!liveVoiceEditable())return alertStatus('Wait for the cue transition or recall before editing accents');
+ const t=state.tracks[scoreLane],next=StudioCore.editHitAccents(t,kind);
+ if(next.every((v,i)=>v===t.accents[i]))return alertStatus(t.name+' · no accent change');
+ t.accents=next;updateTracks();alertStatus(t.name+' · hit accents '+{fill:'full',clear:'soft',invert:'inverted',random:'scattered'}[kind]+' · next unscheduled tick'+(liveVoiceEditable()?(carriedAccents[scoreLane]?' · carried across cues':' · current cue only'):''));
 }
 function rotateVoices(direction){
  if(historyBusy())return alertStatus('Finish the active arrangement or recall before shifting voices');
  const t=state.tracks[scoreLane],next=StudioCore.rotateHitVoices(t,direction);
  if(!next||next.every((v,i)=>v===t.noteMask[i]))return alertStatus(t.name+' · no distinct assigned chords to shift');
- t.noteMask=next;updateTracks();alertStatus(t.name+' · assigned chords shifted '+direction+' · next unscheduled tick');
+ t.noteMask=next;updateTracks();alertStatus(t.name+' · assigned chords '+(direction==='reverse'?'mirrored':'shifted '+direction)+' · next unscheduled tick');
 }
-$('rotate').onclick=()=>{if(resetting)return;if(rotationScope.value==='voices')return rotateVoices('right');if(rotationScope.value==='accents')return rotateAccents('right');const t=state.tracks[scoreLane];t.accents=StudioCore.transformAccents(t,'right');t.panMotion=StudioCore.transformPanMotion(t,'right');if(t.noteMask){t.noteMask=StudioCore.transformNoteMask(t,'right');t.noteDecay=StudioCore.transformNoteDecay(t,'right');}t.steps=StudioCore.rotateCycle(t);updateTracks();alertStatus(t.name+' · cycle rotated')};
+function editVoiceRhythm(kind){
+ if(historyBusy()&&!liveVoiceEditable())return alertStatus('Wait for the cue transition or recall before editing voice rhythm');
+ const t=state.tracks[scoreLane],slot=voiceScopeSlot(),next=StudioCore.editVoiceRhythm(t,slot,kind);
+ if(!next||next.every((v,i)=>v===t.noteMask[i]))return alertStatus(t.name+' · Voice '+slot+' · no rhythm change');
+ t.noteMask=next;updateTracks();alertStatus(t.name+' · Voice '+slot+' rhythm '+{fill:'filled',clear:'cleared',invert:'inverted',random:'scattered'}[kind]+' · next unscheduled tick'+(liveVoiceEditable()?' · current cue only':''));
+}
+function editDecay(kind){
+ if(historyBusy()&&!liveVoiceEditable())return alertStatus('Wait for the cue transition or recall before editing note decay');
+ const t=state.tracks[scoreLane],next=StudioCore.editHitDecay(t,kind);
+ if(!next||next.every((v,i)=>v===t.noteDecay[i]))return alertStatus(t.name+' · no note decay change');
+ t.noteDecay=next;updateTracks();alertStatus(t.name+' · note decay '+{fill:'long',clear:'natural',invert:'inverted',random:'scattered'}[kind]+' · next unscheduled tick'+(liveVoiceEditable()?(carriedDecay[scoreLane]?' · carried across cues':' · current cue only'):''));
+}
+for(const [id,kind] of [['fill','fill'],['clear','clear'],['random','random']]){
+ const b=$(id),original=b.onclick;b.onclick=e=>rotationScope.value==='decay'?editDecay(kind):rotationScope.value==='accents'?editAccents(kind):voiceScopeSlot()?editVoiceRhythm(kind):original.call(b,e);
+}
+function rotateVoiceRhythm(direction){
+ if(historyBusy()&&!liveVoiceEditable())return alertStatus('Wait for the cue transition or recall before shifting voice rhythm');
+ const t=state.tracks[scoreLane],slot=voiceScopeSlot(),next=StudioCore.rotateVoiceRhythm(t,slot,direction);
+ if(!next||next.every((v,i)=>v===t.noteMask[i]))return alertStatus(t.name+' · Voice '+slot+' · no distinct rhythm to shift');
+ t.noteMask=next;updateTracks();alertStatus(t.name+' · Voice '+slot+' rhythm '+(direction==='reverse'?'mirrored':'shifted '+direction)+' · next unscheduled tick'+(liveVoiceEditable()?' · current cue only':''));
+}
+function rotateDecay(direction){
+ if(historyBusy()&&!liveVoiceEditable())return alertStatus('Wait for the cue transition or recall before shifting note decay');
+ const t=state.tracks[scoreLane],next=StudioCore.rotateHitDecay(t,direction);
+ if(!next||next.every((v,i)=>v===t.noteDecay[i]))return alertStatus(t.name+' · no distinct note decays to shift');
+ t.noteDecay=next;updateTracks();alertStatus(t.name+' · note decay '+(direction==='reverse'?'mirrored':'shifted '+direction)+' · next unscheduled tick');
+}
+function rotateMotion(direction){
+ if(historyBusy()&&!liveVoiceEditable())return alertStatus('Wait for the cue transition or recall before shifting stereo motion');
+ const t=state.tracks[scoreLane],next=StudioCore.transformPanMotion(t,direction);
+ if(next.every((v,i)=>v===t.panMotion[i]))return alertStatus(t.name+' · no distinct stereo motion to shift');
+ t.panMotion=next;updateTracks();alertStatus(t.name+' · stereo motion '+(direction==='reverse'?'mirrored':'shifted '+direction)+' · next unscheduled tick'+(liveVoiceEditable()?(carriedMotion[scoreLane]?' · carried across cues':' · current cue only'):''));
+}
+$('rotate').onclick=()=>{if(resetting)return;if(voiceScopeSlot())return rotateVoiceRhythm('right');if(rotationScope.value==='decay')return rotateDecay('right');if(rotationScope.value==='voices')return rotateVoices('right');if(rotationScope.value==='accents')return rotateAccents('right');if(rotationScope.value==='motion')return rotateMotion('right');const t=state.tracks[scoreLane];t.accents=StudioCore.transformAccents(t,'right');t.panMotion=StudioCore.transformPanMotion(t,'right');if(t.noteMask){t.noteMask=StudioCore.transformNoteMask(t,'right');t.noteDecay=StudioCore.transformNoteDecay(t,'right');}t.steps=StudioCore.rotateCycle(t);updateTracks();alertStatus(t.name+' · cycle rotated')};
 // Score view and active lane are independent of instrument focus.
 const seq=document.querySelector('.sequencer'), view=$('score-view'), page=$('score-page'), lane=$('score-lane');
 modules.forEach(m=>{const o=document.createElement('option');o.value=m.i;o.textContent=m.name;lane.append(o)});
@@ -168,23 +312,29 @@ const narrow=matchMedia('(max-width: 980px)'),phone=matchMedia('(max-width: 600p
 function setView(){seq.dataset.scoreView=view.value;seq.dataset.scorePage=page.value;$('score-page-control').hidden=view.value==='mixer'}
 function responsive(){if(!viewChosen)view.value=narrow.matches?'score':'both';if(!pageChosen)page.value=phone.matches?'first':'all';setView()}
 view.onchange=()=>{viewChosen=true;setView()};page.onchange=()=>{pageChosen=true;setView()};narrow.addEventListener('change',responsive);phone.addEventListener('change',responsive);responsive();
-for(const [id,kind] of [['score-invert','invert'],['score-reverse','reverse'],['score-rotate-back','left']])$(id).onclick=()=>{if(resetting)return;if(kind==='left'&&rotationScope.value==='voices')return rotateVoices('left');if(kind==='left'&&rotationScope.value==='accents')return rotateAccents('left');const t=state.tracks[scoreLane];t.accents=StudioCore.transformAccents(t,kind);t.panMotion=StudioCore.transformPanMotion(t,kind);if(t.noteMask){t.noteMask=StudioCore.transformNoteMask(t,kind);t.noteDecay=StudioCore.transformNoteDecay(t,kind);}t.steps=StudioCore.transformCycle(t,kind);updateTracks();persist();alertStatus(t.name+' · '+kind)};
+for(const [id,kind] of [['score-invert','invert'],['score-reverse','reverse'],['score-rotate-back','left']])$(id).onclick=()=>{if(resetting)return;if(kind==='invert'&&rotationScope.value==='decay')return editDecay(kind);if(kind==='invert'&&rotationScope.value==='accents')return editAccents(kind);if(kind==='invert'&&voiceScopeSlot())return editVoiceRhythm(kind);if((kind==='left'||kind==='reverse')&&voiceScopeSlot())return rotateVoiceRhythm(kind);if((kind==='left'||kind==='reverse')&&rotationScope.value==='decay')return rotateDecay(kind);if((kind==='left'||kind==='reverse')&&rotationScope.value==='voices')return rotateVoices(kind);if((kind==='left'||kind==='reverse')&&rotationScope.value==='accents')return rotateAccents(kind);if((kind==='left'||kind==='reverse')&&rotationScope.value==='motion')return rotateMotion(kind);const t=state.tracks[scoreLane];t.accents=StudioCore.transformAccents(t,kind);t.panMotion=StudioCore.transformPanMotion(t,kind);if(t.noteMask){t.noteMask=StudioCore.transformNoteMask(t,kind);t.noteDecay=StudioCore.transformNoteDecay(t,kind);}t.steps=StudioCore.transformCycle(t,kind);updateTracks();persist();alertStatus(t.name+' · '+kind)};
 // Paint on/off states across the matrix. Preserve ordinary keyboard activation.
 const tracks=$('tracks');let brush=null,suppress=0;
 // Bounded score history: one entry per gesture or transformation.
 const scoreHistory=StudioCore.createScoreHistory(),scoreUndo=$('score-undo'),scoreRedo=$('score-redo');
-function historyBusy(){return resetting||restoreQueue.busy()||!!recallQueue.pending||arrangementChain.active||arrangementStarting;}
-window.refreshScoreHistory=()=>{const busy=historyBusy()||!!brush;scoreUndo.disabled=busy||!scoreHistory.canUndo(state);scoreRedo.disabled=busy||!scoreHistory.canRedo(state);undoTake.disabled=busy||!!take||!scoreHistory.canUndo(state,takeLabel)};
+// A queued variation owns the next score; never edit a departing grid after recall is armed.
+function scoreTransitionBlocked(){return resetting||restoreQueue.busy()||!!recallQueue.pending||arrangementStarting;}
+function historyBusy(){return scoreTransitionBlocked()||arrangementChain.active;}
+// A live voice edit is allowed only after the cue has committed and before the next recall is armed.
+// Live and ordinary edits share a chronological history for the current score.
+// A new cue replaces state; the history core rejects all stale entries.
+function liveVoiceEditable(){return running&&arrangementChain.active&&!!arrangementCurrent&&!resetting&&!restoreQueue.busy()&&!recallQueue.pending&&!arrangementStarting;}
+window.refreshScoreHistory=()=>{if(brush&&(!brushValid())){finishBrush();return;}refreshCarryVoice();const live=liveVoiceEditable(),history=scoreHistory,busy=(historyBusy()&&!live)||!!brush;scoreUndo.disabled=busy||!history.canUndo(state);scoreRedo.disabled=busy||!history.canRedo(state);undoTake.disabled=historyBusy()||!!brush||!!take||!scoreHistory.canUndo(state,takeLabel);};
 function commitScore(tx,label){const changed=scoreHistory.commit(tx,state,label);window.refreshScoreHistory();return changed;}
-window.performScoreEdit=(label,fn)=>{if(resetting||restoreQueue.busy())return;finishBrush();const tx=scoreHistory.begin(state);fn();commitScore(tx,label)};
-function historyMove(direction){if(historyBusy()||brush)return;const result=scoreHistory[direction](state);if(!result){window.refreshScoreHistory();return;}updateTracks();persist();alertStatus((direction==='undo'?'Undid ':'Redid ')+result.label+' · next unscheduled tick');if(take&&!touched(take).every(laneValid))cancelTake('Take discarded · score changed by history');else if(!take&&result.label===takeLabel)refreshTake(direction==='undo'?'Take undone · redo in Score':'Take restored · next unscheduled tick');}
+window.performScoreEdit=(label,fn)=>{if(scoreTransitionBlocked())return alertStatus('Wait for the cue transition or recall before editing the score');finishBrush();const tx=scoreHistory.begin(state);fn();commitScore(tx,label)};
+function historyMove(direction){const live=liveVoiceEditable();if((historyBusy()&&!live)||brush)return;const result=scoreHistory[direction](state);if(!result){window.refreshScoreHistory();return;}updateTracks();persist();alertStatus((direction==='undo'?'Undid ':'Redid ')+result.label+' · next unscheduled tick');if(take&&!touched(take).every(laneValid))cancelTake('Take discarded · score changed by history');else if(!take&&result.label===takeLabel)refreshTake(direction==='undo'?'Take undone · redo in Score':'Take restored · next unscheduled tick');}
 scoreUndo.onclick=()=>historyMove('undo');scoreRedo.onclick=()=>historyMove('redo');
 
 function cell(target){const b=target?.closest?.('.step');if(!b||!tracks.contains(b))return null;const i=Number(b.closest('.track').dataset.module),j=Number(b.dataset.step);return {b,i,j}}
 function paint(c){if(!c||!brush)return false;const key=c.i+':'+c.j;if(brush.seen.has(key))return false;brush.seen.add(key);StudioCore.brushStep(state.tracks[c.i],c.j,brush.mode);return true}
 const pointOf=e=>({x:e.clientX,y:e.clientY});
 const layoutKey=()=>seq.dataset.scoreView+':'+seq.dataset.scorePage;
-function brushValid(){return brush&&brush.state===state&&brush.layout===layoutKey()&&!resetting&&!restoreQueue.busy()}
+function brushValid(){return brush&&brush.state===state&&brush.layout===layoutKey()&&!scoreTransitionBlocked()}
 function sweep(e){
  if(brush?.id!==e.pointerId)return;
  if(!brushValid()){finishBrush();return}
@@ -206,7 +356,7 @@ function sweep(e){
  if(changed)updateTracks();
 }
 function finishBrush(){if(!brush)return;const {id,tx}=brush;brush=null;commitScore(tx,'score stroke');persist();suppress=performance.now()+350;try{if(tracks.hasPointerCapture(id))tracks.releasePointerCapture(id)}catch{}}
-tracks.addEventListener('pointerdown',e=>{if(e.button!==0||resetting||restoreQueue.busy())return;const c=cell(e.target);if(!c)return;e.preventDefault();if(brush||e.isPrimary===false)return;scoreLane=c.i;const mode=$('score-brush').value;brush={id:e.pointerId,state,tx:scoreHistory.begin(state),layout:layoutKey(),last:pointOf(e),mode:mode==='auto'?(state.tracks[c.i].steps[c.j]?'off':'on'):mode,seen:new Set()};c.b.focus({preventScroll:true});try{tracks.setPointerCapture(e.pointerId)}catch{}paint(c);updateTracks()},true);
+tracks.addEventListener('pointerdown',e=>{if(e.button!==0)return;const c=cell(e.target);if(!c)return;e.preventDefault();if(scoreTransitionBlocked()){finishBrush();suppress=performance.now()+350;alertStatus('Wait for the cue transition or recall before editing the score');return;}if(brush||e.isPrimary===false)return;const mode=StudioCore.scoreStrokeMode(state.tracks[c.i],c.j,$('score-brush').value);if(mode===null){suppress=performance.now()+350;return;}scoreLane=c.i;brush={id:e.pointerId,state,tx:scoreHistory.begin(state),layout:layoutKey(),last:pointOf(e),mode,seen:new Set()};c.b.focus({preventScroll:true});try{tracks.setPointerCapture(e.pointerId)}catch{}paint(c);updateTracks()},true);
 function moveBrush(e){if(brush?.id!==e.pointerId)return;if(e.pointerType==='mouse'&&!(e.buttons&1)){finishBrush();return}const samples=e.getCoalescedEvents?.()||[];for(const sample of samples)sweep(sample);sweep(e)}
 function endBrush(e){if(brush?.id!==e.pointerId)return;if(e.type==='pointerup')sweep(e);finishBrush()}
 tracks.addEventListener('pointermove',moveBrush);
@@ -219,7 +369,7 @@ window.addEventListener('blur',finishBrush);window.addEventListener('resize',fin
 tracks.addEventListener('keydown',e=>{const c=cell(e.target);if(!c)return;const move={ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[-1,0],ArrowDown:[1,0]}[e.key];if(!move)return;e.preventDefault();const i=Math.max(0,Math.min(trackEls.length-1,c.i+move[0])),j=Math.max(0,Math.min(15,c.j+move[1]));if(page.value==='first'&&j>=8){page.value='second';setView()}else if(page.value==='second'&&j<8){page.value='first';setView()}scoreLane=i;updateTracks();trackEls[i].cells[j].focus()});
 tracks.addEventListener('click',e=>{if(e.detail!==0&&cell(e.target)&&(brush||performance.now()<suppress)){e.preventDefault();e.stopImmediatePropagation()}},true);
 for(const [id,label] of [['fill','fill'],['clear','clear'],['random','scatter'],['euclid','Euclidean rhythm'],['rotate','right rotation'],['score-rotate-back','left rotation'],['score-reverse','mirror'],['score-invert','invert']]){
- const b=$(id),fn=b.onclick;b.onclick=e=>window.performScoreEdit(['rotate','score-rotate-back'].includes(id)&&rotationScope.value!=='phrase'?(rotationScope.value==='voices'?'assigned chord shift':'hit accent shift'):id==='euclid'&&euclidTarget.value!=='gates'?'Voice '+euclidTarget.value+' Euclidean rhythm':label,()=>{fn.call(b,e);persist()});
+ const b=$(id),fn=b.onclick;b.onclick=e=>{const motionAction=rotationScope.value==='motion'&&['rotate','score-rotate-back','score-reverse'].includes(id);if(motionAction&&liveVoiceEditable()){finishBrush();const tx=scoreHistory.begin(state);fn.call(b,e);commitScore(tx,'live stereo motion '+label);return;}const voiceAction=id==='euclid'?Array.isArray(state.tracks[scoreLane]?.noteMask)&&euclidTarget.value!=='gates':!!voiceScopeSlot();const decayAction=id!=='euclid'&&rotationScope.value==='decay',accentAction=id!=='euclid'&&rotationScope.value==='accents';if((decayAction||accentAction)&&liveVoiceEditable()){finishBrush();const tx=scoreHistory.begin(state);fn.call(b,e);commitScore(tx,(accentAction?'live hit accents ':'live note decay ')+label);return;}if(voiceAction&&liveVoiceEditable()){finishBrush();const tx=scoreHistory.begin(state);fn.call(b,e);commitScore(tx,'live voice '+label);const slot=id==='euclid'?Number(euclidTarget.value):voiceScopeSlot();if(carriedVoices[scoreLane]&(1<<(slot-1)))alertStatus(state.tracks[scoreLane].name+' · Voice '+slot+' rhythm carried across cues');return;}window.performScoreEdit(accentAction?'hit accents '+label:decayAction?'note decay '+label:voiceScopeSlot()&&['fill','clear','random','score-invert'].includes(id)?'Voice '+voiceScopeSlot()+' rhythm '+label:['rotate','score-rotate-back','score-reverse'].includes(id)&&rotationScope.value!=='phrase'?((voiceScopeSlot()?'Voice '+voiceScopeSlot()+' rhythm':{decay:'note decay',voices:'assigned chord',motion:'stereo motion',accents:'hit accent'}[rotationScope.value])+(id==='score-reverse'?' mirror':' shift')):id==='euclid'&&euclidTarget.value!=='gates'?'Voice '+euclidTarget.value+' Euclidean rhythm':label,()=>{fn.call(b,e);persist()});};
 }
 for(const b of [...stepLabels,...trackEls.flatMap(t=>t.cells)]){const fn=b.onclick;b.onclick=e=>window.performScoreEdit('step edit',()=>fn.call(b,e))}
 seq.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey||e.isComposing||e.repeat||!e.target.closest('.step,.step-label,.score-toolbar button'))return;const key=e.key.toLowerCase(),direction=key==='z'?(e.shiftKey?'redo':'undo'):key==='y'?'redo':null;if(!direction)return;e.preventDefault();e.stopPropagation();historyMove(direction)});

@@ -6,8 +6,8 @@ const names=['Palimpsest','Orbital Tissue','Suture','Strata','Archipelago','Trac
 const short=['Score','Clocks','Threads','Memory','Islands','Gestures','Counterpoint','Morphing','Rhythm','Impulse'];
 const colors=['#e6c8a9','#d9c46f','#efab97','#bfa9db','#8acbc8','#d7abc7','#9fbde5','#e8dcb9','#f4bd92','#b4c7cd'];
 const defaultFX=()=>[{level:.76,character:.58},{level:.73,character:.48},{level:.71,character:.38}];
-const defaultTracks=()=>names.map((name,i)=>({name,kind:short[i],color:colors[i],volume:.8,pan:0,mute:false,solo:false,sends:[0,0,0],steps:Array(16).fill(true),accents:Array(16).fill(1),panMotion:Array(16).fill(0),chance:100,...((i===1||i===2)?{noteMask:Array(16).fill(0),noteDecay:Array(16).fill(1)}:{}),cycle:16,phase:0,division:1}));
-function sanitize(raw){let result=defaultTracks(),fx=defaultFX();if(!raw||!Array.isArray(raw.tracks))return {bpm:92,master:.78,tracks:result,fx};result.forEach((v,i)=>{const a=raw.tracks[i];if(!a)return;v.volume=clamp(finite(a.volume,.8),0,1);v.pan=clamp(finite(a.pan,0),-1,1);v.mute=!!a.mute;v.solo=!!a.solo;if(Array.isArray(a.sends))v.sends=v.sends.map((_,j)=>clamp(finite(a.sends[j],0),0,1));if(Array.isArray(a.steps)&&a.steps.length===16)v.steps=a.steps.map(Boolean);if(Array.isArray(a.accents)&&a.accents.length===16)v.accents=a.accents.map(accentValue);if(Array.isArray(a.panMotion)&&a.panMotion.length===16)v.panMotion=a.panMotion.map(panMotionValue);if(v.noteMask&&Array.isArray(a.noteMask)&&a.noteMask.length===16)v.noteMask=a.noteMask.map(noteMaskValue);if(v.noteDecay&&Array.isArray(a.noteDecay)&&a.noteDecay.length===16)v.noteDecay=a.noteDecay.map(noteDecayValue);v.chance=chanceValue(a.chance);v.cycle=clamp(Math.round(finite(a.cycle,16)),1,16);v.phase=clamp(Math.round(finite(a.phase,0)),0,v.cycle-1);v.division=clockDivision(a.division)});if(Array.isArray(raw.fx))fx.forEach((f,i)=>{f.level=clamp(finite(raw.fx[i]?.level,f.level),0,1);f.character=clamp(finite(raw.fx[i]?.character,f.character),0,1)});return{bpm:clamp(Math.round(finite(raw.bpm,92)),8,360),master:clamp(finite(raw.master,.78),0,1),tracks:result,fx}}
+const defaultTracks=()=>names.map((name,i)=>({name,kind:short[i],color:colors[i],volume:.8,pan:0,mute:false,solo:false,sends:[0,0,0],steps:Array(16).fill(true),accents:Array(16).fill(1),panMotion:Array(16).fill(0),chance:100,...((i===1||i===2)?{noteMask:Array(16).fill(0),noteDecay:Array(16).fill(1),voicePulse:Array(4).fill(1),voicePulsePhase:Array(4).fill(0)}:{}),cycle:16,phase:0,division:1}));
+function sanitize(raw){let result=defaultTracks(),fx=defaultFX();if(!raw||!Array.isArray(raw.tracks))return {bpm:92,master:.78,tracks:result,fx};result.forEach((v,i)=>{const a=raw.tracks[i];if(!a)return;v.volume=clamp(finite(a.volume,.8),0,1);v.pan=clamp(finite(a.pan,0),-1,1);v.mute=!!a.mute;v.solo=!!a.solo;if(Array.isArray(a.sends))v.sends=v.sends.map((_,j)=>clamp(finite(a.sends[j],0),0,1));if(Array.isArray(a.steps)&&a.steps.length===16)v.steps=a.steps.map(Boolean);if(Array.isArray(a.accents)&&a.accents.length===16)v.accents=a.accents.map(accentValue);if(Array.isArray(a.panMotion)&&a.panMotion.length===16)v.panMotion=a.panMotion.map(panMotionValue);if(v.noteMask&&Array.isArray(a.noteMask)&&a.noteMask.length===16)v.noteMask=a.noteMask.map(noteMaskValue);if(v.noteDecay&&Array.isArray(a.noteDecay)&&a.noteDecay.length===16)v.noteDecay=a.noteDecay.map(noteDecayValue);if(v.voicePulse&&Array.isArray(a.voicePulse)&&a.voicePulse.length===4)v.voicePulse=a.voicePulse.map(voicePulseValue);if(v.voicePulsePhase&&Array.isArray(a.voicePulsePhase)&&a.voicePulsePhase.length===4)v.voicePulsePhase=a.voicePulsePhase.map((p,j)=>voicePulsePhaseValue(p,v.voicePulse[j]));v.chance=chanceValue(a.chance);v.cycle=clamp(Math.round(finite(a.cycle,16)),1,16);v.phase=clamp(Math.round(finite(a.phase,0)),0,v.cycle-1);v.division=clockDivision(a.division)});if(Array.isArray(raw.fx))fx.forEach((f,i)=>{f.level=clamp(finite(raw.fx[i]?.level,f.level),0,1);f.character=clamp(finite(raw.fx[i]?.character,f.character),0,1)});return{bpm:clamp(Math.round(finite(raw.bpm,92)),8,360),master:clamp(finite(raw.master,.78),0,1),tracks:result,fx}}
 // Optional transport behavior, portable without changing the existing session schema.
 function transportPreferences(raw){return {keepLanePhase:raw?.keepLanePhase===true,recallMode:raw?.recallMode==='bar'?'bar':'now'}}
 const sceneFormats=['palimpsest-1','orbital-tissue-02','suture-1','strata-1','archipelago-1','archipelago-1','archipelago-1','Morphology08','IntInt Faultline','residue-1'];
@@ -32,6 +32,24 @@ function variation(raw){
  for(const t of raw.tracks){if(!t||!unit(t.volume,0,1)||!unit(t.pan,-1,1)||typeof t.mute!=='boolean'||typeof t.solo!=='boolean'||!Array.isArray(t.sends)||t.sends.length!==3||!t.sends.every(x=>unit(x,0,1))||!Array.isArray(t.steps)||t.steps.length!==16||!t.steps.every(x=>typeof x==='boolean')||!Number.isInteger(t.cycle)||!unit(t.cycle,1,16)||!Number.isInteger(t.phase)||!unit(t.phase,0,t.cycle-1))throw Error('Invalid variation lane');}
  for(const f of raw.fx)if(!f||!unit(f.level,0,1)||!unit(f.character,0,1))throw Error('Invalid variation effect');
  const s=sanitize(raw);return {tracks:s.tracks,fx:s.fx};
+}
+// Live score carry overlays only selected fields, never the frozen bank.
+// Absolute grid positions are retained; the destination cue still owns gates and clocks.
+function carryVoiceRhythms(snapshot,current,held,heldDecay,heldAccents,heldMotion){
+ const result=variation(snapshot);
+ for(const [i,t] of result.tracks.entries()){
+  const accents=current?.tracks?.[i]?.accents,motion=current?.tracks?.[i]?.panMotion;
+  if(heldMotion?.[i]===true&&Array.isArray(motion)&&motion.length===16)t.panMotion=motion.map(panMotionValue);
+  if(heldAccents?.[i]===true&&Array.isArray(accents)&&accents.length===16)t.accents=Array.from(accents,accentValue);
+ }
+ for(const i of [1,2]){
+  const t=result.tracks[i],decays=current?.tracks?.[i]?.noteDecay;
+  if(heldDecay?.[i]===true&&Array.isArray(decays)&&decays.length===16)t.noteDecay=decays.map(noteDecayValue);
+  const bits=noteMaskValue(held?.[i]);if(!bits)continue;
+  const source=current?.tracks?.[i]?.noteMask;if(!Array.isArray(source)||source.length!==16)continue;
+  t.noteMask=t.noteMask.map((v,j)=>(v&~bits)|(noteMaskValue(source[j])&bits));
+ }
+ return result;
 }
 function variationBank(raw){if(!Array.isArray(raw)||raw.length!==bankSize)throw Error('Invalid performance bank');return raw.map(v=>v===null?null:variation(v))}
 // A single replaceable recall. The audio scheduler locks it at the next unscheduled bar.
@@ -74,10 +92,12 @@ function cueScore(snapshot,offset,mode){
 // A bounded gain glide reaches its exact target at the chosen musical duration.
 function cueGlide(value){if(value==null)return 0;if(![0,.5,1].includes(value))throw Error('Invalid cue glide');return value}
 function cueGlideDuration(bars,bpm){return cueGlide(bars)*240/clamp(bpm,8,360)}
+// Whole-cue is an optional extension: retain glide:1 as a legacy fallback.
+function cueMixGlide(cue,bpm){return cue?.glideFull===true&&cue.glide===1&&[1,2,4,8,16].includes(cue.bars)?cue.bars*cueGlideDuration(1,bpm):cueGlideDuration(cue?.glide,bpm)}
 function arrangement(raw){
  if(raw==null)return {loop:true,cues:Array(arrangementSize).fill(null)};
  if(typeof raw.loop!=='boolean'||!Array.isArray(raw.cues)||raw.cues.length<arrangementSize||raw.cues.length>arrangementMaxSize||raw.cues.length%arrangementSize!==0)throw Error('Invalid arrangement');
- return {loop:raw.loop,cues:raw.cues.map(c=>{if(c===null)return null;if(!c||!Number.isInteger(c.variation)||c.variation<0||c.variation>=bankSize||![1,2,4,8,16].includes(c.bars))throw Error('Invalid arrangement cue');const harmony=cueHarmony(c.harmony);const bpm=c.bpm;if(bpm!=null&&(!Number.isInteger(bpm)||bpm<8||bpm>360))throw Error('Invalid cue tempo');const rotation=cueRotation(c.rotation),rotationMode=cueRotationMode(c.rotationMode),glide=cueGlide(c.glide);return {variation:c.variation,bars:c.bars,...(harmony?{harmony}:{}),...(bpm!=null?{bpm}:{}),...(rotation?{rotation}:{}),...(rotation&&rotationMode!=='phrase'?{rotationMode}:{}),...(glide?{glide}:{})}})};
+ return {loop:raw.loop,cues:raw.cues.map(c=>{if(c===null)return null;if(!c||!Number.isInteger(c.variation)||c.variation<0||c.variation>=bankSize||![1,2,4,8,16].includes(c.bars))throw Error('Invalid arrangement cue');const harmony=cueHarmony(c.harmony);const bpm=c.bpm;if(bpm!=null&&(!Number.isInteger(bpm)||bpm<8||bpm>360))throw Error('Invalid cue tempo');const rotation=cueRotation(c.rotation),rotationMode=cueRotationMode(c.rotationMode),glide=cueGlide(c.glide);if(c.glideFull!=null&&typeof c.glideFull!=='boolean'||c.glideFull===true&&glide!==1)throw Error('Invalid whole-cue glide');if(c.glideLinear!=null&&typeof c.glideLinear!=='boolean'||c.glideLinear===true&&c.glideFull!==true)throw Error('Invalid linear cue glide');if(c.glideEase!=null&&typeof c.glideEase!=='boolean'||c.glideEase===true&&(c.glideFull!==true||c.glideLinear===true))throw Error('Invalid eased cue glide');if(c.carryPhase!=null&&typeof c.carryPhase!=='boolean')throw Error('Invalid cue clock phase');return {variation:c.variation,bars:c.bars,...(c.carryPhase===true?{carryPhase:true}:{}),...(harmony?{harmony}:{}),...(bpm!=null?{bpm}:{}),...(rotation?{rotation}:{}),...(rotation&&rotationMode!=='phrase'?{rotationMode}:{}),...(glide?{glide}:{}),...(c.glideFull===true?{glideFull:true}:{}),...(c.glideLinear===true?{glideLinear:true}:{}),...(c.glideEase===true?{glideEase:true}:{})}})};
 }
 // Resize only in whole pages. Never truncate occupied cues.
 function resizeArrangement(plan,delta){
@@ -128,7 +148,7 @@ function duplicateCue(plan,slot){
 }
 function compileCue(c,slot,bank){
  if(!c||!bank[c.variation])return null;
- return {slot,index:c.variation,bars:c.bars,harmony:cueHarmony(c.harmony),...(c.bpm!=null?{bpm:c.bpm}:{}),...(c.rotation?{rotation:c.rotation}:{}),...(c.rotationMode?{rotationMode:c.rotationMode}:{}),...(c.glide?{glide:c.glide}:{}),snapshot:cueScore(bank[c.variation],c.rotation,c.rotationMode)};
+ return {slot,index:c.variation,bars:c.bars,...(c.carryPhase===true?{carryPhase:true}:{}),harmony:cueHarmony(c.harmony),...(c.bpm!=null?{bpm:c.bpm}:{}),...(c.rotation?{rotation:c.rotation}:{}),...(c.rotationMode?{rotationMode:c.rotationMode}:{}),...(c.glide?{glide:c.glide}:{}),...(c.glideFull?{glideFull:true}:{}),...(c.glideLinear?{glideLinear:true}:{}),...(c.glideEase?{glideEase:true}:{}),snapshot:cueScore(bank[c.variation],c.rotation,c.rotationMode)};
 }
 function previewCue(plan,bank,slot){
  const p=arrangement(plan);if(!Number.isInteger(slot)||slot<0||slot>=p.cues.length)return null;
@@ -154,17 +174,31 @@ function arrangementPreflight(plan,bank,modules,scenes){
  return {cues,missing,lanes};
 }
 function createArrangement(){
- let cues=[],cursor=0,next=0,active=false,current=null,cycle=false,complete=false,generation=0;
+ let cues=[],cursor=0,next=0,active=false,current=null,cycle=false,complete=false,generation=0,jump=null;
  return {
-  get active(){return active},get current(){return current},get nextStep(){return next},get complete(){return complete},
-  get generation(){return generation},
+  get active(){return active},get current(){return current},get nextStep(){return jump?.step??next},get complete(){return complete},
+  get generation(){return generation},get queuedJump(){return jump?{slot:jump.slot,step:jump.step}:null},
   hasCue(slot){return active&&cues.some(c=>c.slot===slot)},
   preview(slot){const c=active&&cues.find(c=>c.slot===slot);return c?{...c,harmony:cueHarmony(c.harmony),snapshot:variation(c.snapshot)}:null},
-  start(plan,bank,step){const p=arrangement(plan);cues=p.cues.map((c,slot)=>compileCue(c,slot,bank)).filter(Boolean);if(!cues.length)return false;
-   generation++;cycle=p.loop;cursor=0;current=null;complete=false;active=true;next=Math.ceil(Math.max(0,step)/16)*16;return true},
-  stop(){active=false;complete=false;current=null;cues=[]},
-  advance(step){if(!active||step%16!==0||step<next)return null;if(cursor===cues.length){if(!cycle){active=false;complete=true;return null}cursor=0}
-   const cue=cues[cursor++];current={...cue,startStep:step,endStep:step+cue.bars*16};next=current.endStep;return current}
+  start(plan,bank,step,startSlot=null){const p=arrangement(plan),compiled=p.cues.map((c,slot)=>compileCue(c,slot,bank)).filter(Boolean);
+   // An explicit cue must exist. Do not silently jump to a different cue or mutate an active chain on failure.
+   const start=startSlot===null?0:compiled.findIndex(c=>c.slot===startSlot);if(!compiled.length||start<0)return false;
+   cues=compiled;generation++;jump=null;cycle=p.loop;cursor=start;current=null;complete=false;active=true;next=Math.ceil(Math.max(0,step)/16)*16;return true},
+  // Redirect the frozen chain, never the recall queue or already dispatched ticks.
+  // A protected cue (even one armed but not yet dispatched) owns its bar.
+  requestJump(slot,step,protectedStep=null){
+   if(!active||!Number.isInteger(step)||step<0||!Number.isInteger(slot)||
+      (protectedStep!==null&&(!Number.isInteger(protectedStep)||protectedStep<0)))return null;
+   const index=cues.findIndex(c=>c.slot===slot);if(index<0)return null;
+   const target=Math.ceil(Math.max(step,protectedStep===null?0:protectedStep+1)/16)*16;
+   jump={slot,step:target,index};return {slot,step:target};
+  },
+  // An unarmed redirect is only an overlay on the original chain. A stale
+  // cancellation cannot undo a different request or a committed cue.
+  cancelJump(slot,step){if(!active||!jump||jump.slot!==slot||jump.step!==step)return false;jump=null;return true},
+  stop(){active=false;complete=false;current=null;cues=[];jump=null},
+  advance(step){if(!active||step%16!==0||step<(jump?.step??next))return null;if(jump)cursor=jump.index;if(cursor===cues.length){if(!cycle){active=false;complete=true;return null}cursor=0}
+   const cue=cues[cursor++];jump=null;current={...cue,startStep:step,endStep:step+cue.bars*16};next=current.endStep;return current}
  };
 }
 function applyVariation(current,snapshot){const v=variation(snapshot);return {...current,tracks:v.tracks,fx:v.fx};}
@@ -178,13 +212,14 @@ function euclid(track,pulses){const n=clamp(Math.round(track.cycle),1,16),k=clam
 function transformCycle(track,kind){const n=clamp(Math.round(track.cycle),1,16);return track.steps.map((v,i)=>i>=n?v:kind==="invert"?!v:kind==="reverse"?track.steps[n-1-i]:kind==="left"?track.steps[(i+1)%n]:v)}
 // Distribute one native voice over the enabled gate lattice, without touching
 // gate timing, dormant marks, other voice bits or articulation. Stagger origins.
-function euclidVoice(track,slot,pulses){
+function euclidVoice(track,slot,pulses,phase=0){
  if(!Array.isArray(track.noteMask)||!Number.isInteger(slot)||slot<1||slot>4)return null;
  const result=track.noteMask.slice(),n=clamp(Math.round(finite(track.cycle,16)),1,16),hits=[];
  for(let j=0;j<n;j++)if(track.steps[j])hits.push(j);
  const count=hits.length,k=clamp(Math.round(finite(pulses,0)),0,count),bit=1<<(slot-1);
  if(!count)return result;
- const origin=Math.floor((slot-1)*count/4);
+ // Phase is a signed offset on the enabled-gate lattice, not a lane clock offset.
+ const origin=((Math.floor((slot-1)*count/4)+Math.round(finite(phase,0)))%count+count)%count;
  hits.forEach((j,i)=>{const pos=(i-origin+count)%count;result[j]=(noteMaskValue(result[j])&~bit)|((k>0&&(pos*k)%count<k)?bit:0)});
  return result;
 }
@@ -236,12 +271,12 @@ function gateOffsets(track,tick){
 // Maintain the fractional lane position at the next unscheduled base boundary.
 function createLaneClock(){
  let previous=[];
- return {reset(){previous=[]},prepare(tracks,tick,enabled,reset=false){
-  if(reset||!enabled){previous=tracks.map(t=>({period:Math.round(clockDivision(t.division)*6),offset:0}));return tracks}
+ return {reset(){previous=[]},prepare(tracks,tick,enabled,reset=false,preserve=false){
+  if(reset||(!enabled&&!preserve)){previous=tracks.map(t=>({period:Math.round(clockDivision(t.division)*6),offset:0}));return tracks}
   const units=tick*6;
   return tracks.map((track,i)=>{
    const period=Math.round(clockDivision(track.division)*6),prior=previous[i];let offset=prior?.offset||0;
-   if(prior&&prior.period!==period)offset=(units+offset)/prior.period*period-units;
+   if(prior&&prior.period!==period)offset=enabled?(units+offset)/prior.period*period-units:0;
    if(Math.abs(offset)<1e-8)offset=0;
    previous[i]={period,offset};return offset?{...track,clockOffset:offset}:track;
   });
@@ -284,18 +319,78 @@ function rotateHitVoices(track,direction){
  if(!Array.isArray(track.noteMask))return null;
  const result=track.noteMask.slice(),n=clamp(Math.round(finite(track.cycle,16)),1,16),hits=[];
  for(let j=0;j<n;j++)if(track.steps[j]&&noteMaskValue(track.noteMask[j]))hits.push(j);
- if(hits.length<2||!['left','right'].includes(direction))return result;
+ if(hits.length<2||!['left','right','reverse'].includes(direction))return result;
  const shift=direction==='right'?-1:1;
- hits.forEach((j,i)=>{result[j]=track.noteMask[hits[(i+shift+hits.length)%hits.length]]});
+ hits.forEach((j,i)=>{result[j]=track.noteMask[hits[direction==='reverse'?hits.length-1-i:(i+shift+hits.length)%hits.length]]});
+ return result;
+}
+// Shift a single voice's membership across enabled gates, including empty chords.
+// The other three voices, disabled/dormant marks and positional automation stay fixed.
+function rotateVoiceRhythm(track,slot,direction){
+ if(!Array.isArray(track.noteMask))return null;
+ const result=track.noteMask.slice();
+ if(!Number.isInteger(slot)||slot<1||slot>4||!['left','right','reverse'].includes(direction))return result;
+ const bit=1<<(slot-1),n=clamp(Math.round(finite(track.cycle,16)),1,16),hits=[];
+ for(let j=0;j<n;j++)if(track.steps[j])hits.push(j);
+ if(hits.length<2)return result;
+ const shift=direction==='right'?-1:1;
+ hits.forEach((j,i)=>{const src=hits[direction==='reverse'?hits.length-1-i:(i+shift+hits.length)%hits.length];result[j]=(noteMaskValue(track.noteMask[j])&~bit)|(noteMaskValue(track.noteMask[src])&bit)});
+ return result;
+}
+// Edit a single voice's density against the existing gate lattice. Disabled
+// and dormant marks are deliberately preserved, as are all other chord bits.
+function editVoiceRhythm(track,slot,kind,random=Math.random){
+ if(!Array.isArray(track.noteMask))return null;
+ const result=track.noteMask.slice();
+ if(!Number.isInteger(slot)||slot<1||slot>4||!['fill','clear','invert','random'].includes(kind))return result;
+ const bit=1<<(slot-1),n=clamp(Math.round(finite(track.cycle,16)),1,16);
+ for(let j=0;j<n;j++)if(track.steps[j]){
+  const mask=noteMaskValue(track.noteMask[j]);
+  const on=kind==='fill'||(kind==='invert'&&!(mask&bit))||(kind==='random'&&random()<.54);
+  result[j]=(mask&~bit)|(on?bit:0);
+ }
+ return result;
+}
+// Rotate envelope articulation only among enabled, assigned native note onsets.
+// Rest/gate-only and dormant step marks remain untouched for later editing.
+// Set articulation only at existing native onsets, preserving rests and other score marks.
+function editHitDecay(track,kind,random=Math.random){
+ if(!Array.isArray(track.noteMask)||!Array.isArray(track.noteDecay))return null;
+ const result=track.noteDecay.slice(),n=clamp(Math.round(finite(track.cycle,16)),1,16);
+ if(!['fill','clear','invert','random'].includes(kind))return result;
+ for(let j=0;j<n;j++)if(track.steps[j]&&noteMaskValue(track.noteMask[j])){
+  const d=stepNoteDecay(track,j);
+  result[j]=kind==='fill'?1.5:kind==='clear'?1:kind==='invert'?2-d:[.5,1,1.5][Math.min(2,Math.floor(random()*3))];
+ }
+ return result;
+}
+function rotateHitDecay(track,direction){
+ if(!Array.isArray(track.noteMask)||!Array.isArray(track.noteDecay))return null;
+ const result=track.noteDecay.slice(),n=clamp(Math.round(finite(track.cycle,16)),1,16),hits=[];
+ for(let j=0;j<n;j++)if(track.steps[j]&&noteMaskValue(track.noteMask[j]))hits.push(j);
+ if(hits.length<2||!['left','right','reverse'].includes(direction))return result;
+ const shift=direction==='right'?-1:1;
+ hits.forEach((j,i)=>{result[j]=stepNoteDecay(track,hits[direction==='reverse'?hits.length-1-i:(i+shift+hits.length)%hits.length])});
  return result;
 }
 function transformNoteMask(track,kind){const n=clamp(Math.round(finite(track.cycle,16)),1,16);return Array.from({length:16},(_,i)=>noteMaskValue(track.noteMask?.[i>=n?i:kind==='reverse'?n-1-i:kind==='left'?(i+1)%n:kind==='right'?(i+n-1)%n:i]))}
+// Independent, deterministic voice pulse dividers. All four voices default to
+// the existing lane clock. Count actual lane boundaries, not only enabled hits.
+function voicePulseValue(v){return Number.isInteger(v)&&v>=1&&v<=8?v:1}
+// Pulse phase is a zero-based delay in actual lane boundaries, independent of grid phase.
+function voicePulsePhaseValue(v,divider){return Number.isInteger(v)&&v>=0&&v<voicePulseValue(divider)?v:0}
+function pulseMask(track,mask,tick){
+ if(!track.voicePulse)return mask;
+ const ordinal=laneOrdinal(track,tick);
+ for(let i=0;i<4;i++)if((mask&(1<<i))&&(ordinal-voicePulsePhaseValue(track.voicePulsePhase?.[i],track.voicePulse[i]))%voicePulseValue(track.voicePulse[i])!==0)mask&=~(1<<i);
+ return mask;
+}
 function noteEvents(track,tick,time,duration){
  if(!track.noteMask||!track.noteMask.some(Boolean))return [];
  const period=Math.round(clockDivision(track.division)*6),units=tick*6+(track.clockOffset||0),eps=1e-8,events=[];
  // Only true lane boundaries: slow gates repeat values each base tick but notes must not retrigger there.
  const first=Math.ceil((units-eps)/period)*period-units;
- for(let offset=Math.max(0,first);offset<6-eps;offset+=period){const j=laneStep(track,tick+offset/6),mask=noteMaskValue(track.noteMask[j]);if(mask&&track.steps[j]&&chancePass(track,tick+offset/6)){const decay=stepNoteDecay(track,j);events.push({time:time+offset/6*duration,mask,...(decay===1?{}:{decay})})}}
+ for(let offset=Math.max(0,first);offset<6-eps;offset+=period){const j=laneStep(track,tick+offset/6),mask=pulseMask(track,noteMaskValue(track.noteMask[j]),tick+offset/6);if(mask&&track.steps[j]&&chancePass(track,tick+offset/6)){const decay=stepNoteDecay(track,j);events.push({time:time+offset/6*duration,mask,...(decay===1?{}:{decay})})}}
  return events;
 }
 // Quantize to the nearest native lane boundary, using the audio-clock snapshot.
@@ -324,7 +419,7 @@ function tapHoldSteps(events,id,start,end){
   }
  }return [...out];
 }
-function tapScoreSnapshot(track){return {steps:track.steps.slice(),accents:track.accents.slice(),noteMask:track.noteMask.slice(),noteDecay:Array.from({length:16},(_,j)=>stepNoteDecay(track,j)),cycle:track.cycle,phase:track.phase,division:track.division};}
+function tapScoreSnapshot(track){return {steps:track.steps.slice(),accents:track.accents.slice(),noteMask:track.noteMask.slice(),noteDecay:Array.from({length:16},(_,j)=>stepNoteDecay(track,j)),voicePulse:Array.from({length:4},(_,j)=>voicePulseValue(track.voicePulse?.[j])),voicePulsePhase:Array.from({length:4},(_,j)=>voicePulsePhaseValue(track.voicePulsePhase?.[j],track.voicePulse?.[j])),cycle:track.cycle,phase:track.phase,division:track.division};}
 // All-assigned mode retains the original overdub behavior. Explicit subsets
 // accumulate independently of velocity, so repeated taps can build a chord.
 function tapHit(previous,gain,mask,explicit=false,decay){
@@ -358,7 +453,7 @@ function brushIntersection(a,b,r){
 // Track identity and clock geometry prevent restoring a stale scene or cycle.
 function createScoreHistory(limit=24){
  const past=[],future=[];
- const fields=['steps','accents','panMotion','noteMask','noteDecay'];
+ const fields=['steps','accents','panMotion','noteMask','noteDecay','voicePulse','voicePulsePhase'];
  const snap=t=>Object.fromEntries(fields.filter(k=>Array.isArray(t[k])).map(k=>[k,t[k].slice()]));
  const same=(a,b)=>fields.every(k=>a[k]===undefined?b[k]===undefined:Array.isArray(b[k])&&a[k].length===b[k].length&&a[k].every((v,i)=>v===b[k][i]));
  const clock=t=>[t.cycle,t.phase,t.division];
@@ -381,14 +476,33 @@ function createScoreHistory(limit=24){
  }
  return {begin,commit,clear,canUndo:(state,label)=>valid(past.at(-1),state,'after')&&(label===undefined||past.at(-1).label===label),canRedo:state=>valid(future.at(-1),state,'before'),undo:state=>move(state,past,future,'after','before'),redo:state=>move(state,future,past,'before','after')};
 }
-function brushStep(track,j,mode){if(!Number.isInteger(j)||j<0||j>=16)return;if(mode.startsWith('decay-')){if(!track.noteMask)return;const d={'decay-short':.5,'decay-natural':1,'decay-long':1.5}[mode];if(d===undefined)return;track.noteDecay??=Array(16).fill(1);track.noteDecay[j]=d;return}if(mode.startsWith('note-')){if(!track.noteMask)return;const slot=Number(mode.slice(5));if(mode==='note-clear')track.noteMask[j]=0;else if(Number.isInteger(slot)&&slot>=1&&slot<=4)track.noteMask[j]=noteMaskValue(track.noteMask[j])^(1<<(slot-1));return}const motion={'pan-left':-.65,'pan-base':0,'pan-right':.65}[mode];if(typeof motion==='number'){if(!track.panMotion)track.panMotion=Array(16).fill(0);track.panMotion[j]=motion;return}const gain={soft:.35,medium:.65,full:1}[mode];if(typeof gain==='number'){if(!track.accents)track.accents=Array(16).fill(1);track.accents[j]=gain;track.steps[j]=true}else track.steps[j]=mode==='auto'?!track.steps[j]:mode==='on'}
+// A native voice stroke chooses a single paint polarity at its first cell.
+// Direct keyboard/click toggles still use the original note-N brush.
+function scoreStrokeMode(track,j,mode){
+ if(mode==='auto')return track.steps[j]?'off':'on';
+ const match=/^note-([1-4])$/.exec(mode);
+ if(!match)return mode;
+ if(!Array.isArray(track.noteMask))return null;
+ const bit=1<<(Number(match[1])-1);
+ return 'note-'+((noteMaskValue(track.noteMask[j])&bit)?'remove-':'add-')+match[1];
+}
+function brushStep(track,j,mode){if(!Number.isInteger(j)||j<0||j>=16)return;if(mode.startsWith('decay-')){if(!track.noteMask)return;const d={'decay-short':.5,'decay-natural':1,'decay-long':1.5}[mode];if(d===undefined)return;track.noteDecay??=Array(16).fill(1);track.noteDecay[j]=d;return}if(mode.startsWith('note-')){if(!track.noteMask)return;const paint=/^note-(add|remove)-([1-4])$/.exec(mode);if(paint){const bit=1<<(Number(paint[2])-1),mask=noteMaskValue(track.noteMask[j]);track.noteMask[j]=paint[1]==='add'?mask|bit:mask&~bit;return}const slot=Number(mode.slice(5));if(mode==='note-clear')track.noteMask[j]=0;else if(Number.isInteger(slot)&&slot>=1&&slot<=4)track.noteMask[j]=noteMaskValue(track.noteMask[j])^(1<<(slot-1));return}const motion={'pan-left':-.65,'pan-base':0,'pan-right':.65}[mode];if(typeof motion==='number'){if(!track.panMotion)track.panMotion=Array(16).fill(0);track.panMotion[j]=motion;return}const gain={soft:.35,medium:.65,full:1}[mode];if(typeof gain==='number'){if(!track.accents)track.accents=Array(16).fill(1);track.accents[j]=gain;track.steps[j]=true}else track.steps[j]=mode==='auto'?!track.steps[j]:mode==='on'}
 // Cyclic accent permutation across enabled hits only, independent of all other score data.
+// Change dynamics only at enabled hits; never open a gate or alter note articulation.
+function editHitAccents(track,kind,random=Math.random){
+ const result=track.accents.slice(),n=clamp(Math.round(track.cycle),1,16);
+ if(!['fill','clear','invert','random'].includes(kind))return result;
+ for(let j=0;j<n;j++)if(track.steps[j]){
+  result[j]=kind==='fill'?1:kind==='clear'?.35:kind==='invert'?accentValue(1.35-stepAccent(track,j)):[.35,.65,1][Math.min(2,Math.floor(random()*3))];
+ }
+ return result;
+}
 function rotateHitAccents(track,direction){
  const result=track.accents.slice(),n=clamp(Math.round(track.cycle),1,16),hits=[];
  for(let j=0;j<n;j++)if(track.steps[j])hits.push(j);
- if(hits.length<2||!['left','right'].includes(direction))return result;
+ if(hits.length<2||!['left','right','reverse'].includes(direction))return result;
  const shift=direction==='right'?-1:1;
- hits.forEach((j,i)=>{result[j]=track.accents[hits[(i+shift+hits.length)%hits.length]]});
+ hits.forEach((j,i)=>{result[j]=track.accents[hits[direction==='reverse'?hits.length-1-i:(i+shift+hits.length)%hits.length]]});
  return result;
 }
 function transformAccents(track,kind){const n=clamp(Math.round(track.cycle),1,16);return Array.from({length:16},(_,i)=>stepAccent(track,i>=n?i:kind==='reverse'?n-1-i:kind==='left'?(i+1)%n:kind==='right'?(i+n-1)%n:i))}
@@ -433,7 +547,7 @@ function createHeadroomCheck(){
 }
 function createEngine(AudioCtor,{onChannel=()=>{},createFX=null,onFXStatus=()=>{}}={}){
  let ctx=null,master=null,masterMeter=null,recordDest=null,compressorInput=null,compressor=null,outputSafety=null,stereoMeters=[],inputTap=null,performanceFilter=null,performanceValue=0,fx=null,fxConfig=defaultFX(),tempo=92;
- const channels=new Map(),mixAutomation=new WeakMap();
+ const channels=new Map(),mixAutomation=new WeakMap(),trackMixHistory=new Map();
  function ensure(){if(ctx)return ctx;if(!AudioCtor)throw Error('Web Audio is not available in this browser');ctx=new AudioCtor({latencyHint:'interactive'});master=ctx.createGain();master.gain.value=0;compressorInput=ctx.createGain();compressorInput.gain.value=1;compressor=ctx.createDynamicsCompressor();compressorInput.connect(compressor);compressor.threshold.value=-14;compressor.knee.value=18;compressor.ratio.value=8;compressor.attack.value=.007;compressor.release.value=.24;masterMeter=ctx.createAnalyser();masterMeter.fftSize=256;masterMeter.smoothingTimeConstant=.72;if(typeof ctx.createBiquadFilter==='function'){
   const dry=ctx.createGain(),wet=ctx.createGain(),high=ctx.createBiquadFilter(),low=ctx.createBiquadFilter();
   high.type='highpass';low.type='lowpass';high.Q.value=low.Q.value=.55;
@@ -450,29 +564,72 @@ function createEngine(AudioCtor,{onChannel=()=>{},createFX=null,onFXStatus=()=>{
  // Three native linear segments approximate a decelerating transition, without
  // exponential residue. Track the scheduled envelope analytically so interruption
  // is continuous even where cancelAndHoldAtTime is unavailable.
- const glidePoints=[[.25,.5],[.6,.85],[1,1]];
+ const glidePoints=[[.25,.5],[.6,.85],[1,1]],linearPoints=[[1,1]];
+ // A symmetric smoothstep approximation: eight finite native ramps, no JS timer.
+ const easePoints=Array.from({length:8},(_,i)=>{const x=(i+1)/8;return [x,x*x*(3-2*x)]});
+ const points=mode=>mode==='ease'?easePoints:mode===true?linearPoints:glidePoints;
  function mixAt(a,now){
   const elapsed=Math.max(0,now-a.start);
   if(!a.duration)return a.target+(a.from-a.target)*Math.exp(-elapsed/a.tc);
   const x=elapsed/a.duration;if(x>=1)return a.target;
-  let px=0,py=0;for(const [ex,ey] of glidePoints){if(x<=ex)return a.from+(a.target-a.from)*(py+(ey-py)*(x-px)/(ex-px));px=ex;py=ey}return a.target
+  let px=0,py=0;for(const [ex,ey] of points(a.linear)){if(x<=ex)return a.from+(a.target-a.from)*(py+(ey-py)*(x-px)/(ex-px));px=ex;py=ey}return a.target
  }
- function smoothMix(param,target,tc,duration){
+ function smoothMix(param,target,tc,duration,linear=false){
   const previous=mixAutomation.get(param);if(previous?.target===target)return;
   const now=ctx.currentTime,from=previous?mixAt(previous,now):param.value;
-  if(duration||previous?.duration){param.cancelScheduledValues(now);param.setValueAtTime(from,now)}
-  if(duration){for(const [x,y] of glidePoints)param.linearRampToValueAtTime(y===1?target:from+(target-from)*y,now+x*duration)}
+  if(duration||previous?.duration){
+   // Cancel an active ramp without deleting the segment leading into this instant.
+   // cancelScheduledValues + setValueAtTime alone can flatten that segment back
+   // to its previous breakpoint (audible discontinuity in rapid cue changes).
+   const activeRamp=previous?.duration>0&&now>previous.start&&now<previous.start+previous.duration;
+   if(activeRamp&&typeof param.cancelAndHoldAtTime==='function')param.cancelAndHoldAtTime(now);
+   else{param.cancelScheduledValues(now);if(activeRamp)param.linearRampToValueAtTime(from,now)}
+   param.setValueAtTime(from,now)
+  }
+  if(duration){for(const [x,y] of points(linear))param.linearRampToValueAtTime(y===1?target:from+(target-from)*y,now+x*duration)}
   else param.setTargetAtTime(target,now,tc);
-  mixAutomation.set(param,{start:now,from,target,tc,duration})
+  mixAutomation.set(param,{start:now,from,target,tc,duration,linear})
+ }
+ // Keep a logical envelope for an unopened track so a performer can bring a
+ // voice into a cue already in progress. Do not restart or shorten its curve.
+ function rememberMix(previous,target,tc,duration,linear,now,initial){
+  if(previous?.target===target)return previous;
+  const from=previous?mixAt(previous,now):initial;
+  if(!duration&&!previous)return {start:now,from:target,target,tc,duration:0,linear:false};
+  return {start:now,from,target,tc,duration,linear};
+ }
+ function joinMix(param,envelope){
+  if(!envelope?.duration)return;
+  const now=ctx.currentTime;
+  if(now>=envelope.start+envelope.duration)return;
+  param.cancelScheduledValues(now);param.setValueAtTime(mixAt(envelope,now),now);
+  for(const [x,y] of points(envelope.linear)){
+   const time=envelope.start+x*envelope.duration;
+   if(time>now)param.linearRampToValueAtTime(y===1?envelope.target:envelope.from+(envelope.target-envelope.from)*y,time);
+  }
+  mixAutomation.set(param,envelope);
  }
  function trackNode(id,node){const ch=channels.get(id);if(!ch||!node||typeof node.disconnect!=='function')return node;
   if(typeof WeakRef==='function'){ch.nodes.push(new WeakRef(node));if(ch.nodes.length>4096)ch.nodes=ch.nodes.filter(x=>x.deref())}
   else {ch.nodes.push({deref:()=>node});const disconnect=node.disconnect.bind(node);try{node.disconnect=function(...args){const result=disconnect(...args);if(!args.length)ch.nodes=ch.nodes.filter(x=>x.deref()!==node);return result}}catch{}}
   return node
  }
- function channel(id){ensure();if(channels.has(id))return channels.get(id);const input=ctx.createGain(),trim=ctx.createGain(),fade=ctx.createGain(),seq=ctx.createGain(),pan=ctx.createStereoPanner(),meter=ctx.createAnalyser();trim.gain.value=.8*.8;fade.gain.value=0;seq.gain.value=1;pan.pan.value=0;meter.fftSize=256;meter.smoothingTimeConstant=.65;input.connect(trim).connect(fade).connect(seq).connect(pan).connect(meter).connect(master);const sends=[];const effects=ensureFX();if(effects)for(const u of effects.units){const send=ctx.createGain();send.gain.value=0;meter.connect(send).connect(u.input);sends.push(send)}const ch={input,trim,fade,seq,pan,meter,sends,nodes:[],facade:null,basePan:0,panSequenced:false};channels.set(id,ch);onChannel(id,ch);return ch}
+ function channel(id){ensure();if(channels.has(id))return channels.get(id);const input=ctx.createGain(),trim=ctx.createGain(),fade=ctx.createGain(),seq=ctx.createGain(),pan=ctx.createStereoPanner(),meter=ctx.createAnalyser();trim.gain.value=.8*.8;fade.gain.value=0;seq.gain.value=1;pan.pan.value=0;meter.fftSize=256;meter.smoothingTimeConstant=.65;input.connect(trim).connect(fade).connect(seq).connect(pan).connect(meter).connect(master);const sends=[];const effects=ensureFX();if(effects)for(const u of effects.units){const send=ctx.createGain();send.gain.value=0;meter.connect(send).connect(u.input);sends.push(send)}const ch={input,trim,fade,seq,pan,meter,sends,nodes:[],facade:null,basePan:0,panSequenced:false};channels.set(id,ch);const history=trackMixHistory.get(id);if(history){joinMix(trim.gain,history[0]);sends.forEach((send,i)=>joinMix(send.gain,history[i+1]))}onChannel(id,ch);return ch}
  function facade(id){const ch=channel(id);if(ch.facade)return ch.facade;ch.facade=new Proxy(ctx,{get(target,key){if(key==='destination')return ch.input;if(key==='constructor')return AudioCtor;if(key==='close'||key==='suspend')return()=>Promise.resolve();const value=Reflect.get(target,key,target);if(typeof value!=='function')return value;if(typeof key==='string'&&key.startsWith('create'))return (...args)=>trackNode(id,value.apply(target,args));return value.bind(target)},set(target,key,value){return Reflect.set(target,key,value,target)}});return ch.facade}
- function setMix(tracks,glide=0){if(!ctx)return;let any=tracks.some(x=>x.solo);for(const[id,ch]of channels){const t=tracks[id];if(!t)continue;smoothMix(ch.trim.gain,t.volume*t.volume,.07,glide);smooth(ch.fade.gain,t.mute||(any&&!t.solo)?0:1,t.mute||(any&&!t.solo)?.22:.16);ch.basePan=t.pan;if(!ch.panSequenced)smooth(ch.pan.pan,t.pan,.065);ch.sends.forEach((send,i)=>smoothMix(send.gain,(t.sends?.[i]||0)**1.5*.85,.09,glide))}}
+ function setMix(tracks,glide=0,linear=false){
+  if(!ctx)return;const any=tracks.some(x=>x.solo),now=ctx.currentTime;
+  tracks.forEach((t,id)=>{if(!t)return;const ch=channels.get(id);let history=trackMixHistory.get(id);
+   if(!history){history=[];trackMixHistory.set(id,history)}
+   const trim=t.volume*t.volume;
+   if(ch){smoothMix(ch.trim.gain,trim,.07,glide,linear);history[0]=mixAutomation.get(ch.trim.gain);
+    smooth(ch.fade.gain,t.mute||(any&&!t.solo)?0:1,t.mute||(any&&!t.solo)?.22:.16);ch.basePan=t.pan;if(!ch.panSequenced)smooth(ch.pan.pan,t.pan,.065);
+   }else history[0]=rememberMix(history[0],trim,.07,glide,linear,now,.8*.8);
+   for(let i=0;i<3;i++){const target=(t.sends?.[i]||0)**1.5*.85,send=ch?.sends[i];
+    if(send){smoothMix(send.gain,target,.09,glide,linear);history[i+1]=mixAutomation.get(send.gain)}
+    else history[i+1]=rememberMix(history[i+1],target,.09,glide,linear,now,0);
+   }
+  })
+ }
  function outputStats(){let peak=0;const peaks=stereoMeters.map(({a,data})=>{a.getFloatTimeDomainData(data);let p=0;for(let i=0;i<data.length;i++){const v=Math.abs(data[i]);if(v>p)p=v}peak=Math.max(peak,p);return p});return {peak,peaks,db:amplitudeDb(peak),reduction:Math.max(0,-(Number(compressor?.reduction)||0))}}
  // Passive stereo tap after the performance filter, at the exact compressor input.
  // Allocate only while the explicit check runs; leave the speaker and recorder paths untouched.
@@ -487,7 +644,7 @@ function createEngine(AudioCtor,{onChannel=()=>{},createFX=null,onFXStatus=()=>{
  function setFX(config,bpm){fxConfig=config;tempo=bpm;if(fx)fx.configure(config,bpm)}
  function fadeChannel(id){let ch=channels.get(id);if(ch)smooth(ch.fade.gain,0,.18)}
  function fadeAll(){for(const id of channels.keys())fadeChannel(id);fx?.fade()}
- function clearEffects(){if(fx){fx.dispose();fx=null}if(channels.size)throw Error('Clear effects only after releasing channels')}
+ function clearEffects(){if(fx){fx.dispose();fx=null}if(channels.size)throw Error('Clear effects only after releasing channels');trackMixHistory.clear()}
  function destroy(id){const ch=channels.get(id);if(!ch)return;channels.delete(id);for(const ref of ch.nodes){let n=ref.deref();if(!n)continue;try{if(typeof n.stop==='function')n.stop()}catch{}try{if(n.port)n.port.close()}catch{}try{if('onaudioprocess'in n)n.onaudioprocess=null}catch{}try{n.disconnect()}catch{}}for(const n of [ch.input,ch.trim,ch.fade,ch.seq,ch.pan,ch.meter,...ch.sends])try{n.disconnect()}catch{}}
  function resetGates(){if(!ctx)return;for(const ch of channels.values()){ch.seq.gain.cancelScheduledValues(ctx.currentTime);ch.seq.gain.setTargetAtTime(1,ctx.currentTime,.012);if(ch.panSequenced){const p=ch.pan.pan;if(typeof p.cancelAndHoldAtTime==='function')p.cancelAndHoldAtTime(ctx.currentTime);else p.cancelScheduledValues(ctx.currentTime);ch.panSequenced=false;p._studioTarget=undefined;smooth(p,ch.basePan,.065)}}}
  function scheduleChannelPan(ch,track,step,when,duration,after=-Infinity){
@@ -503,5 +660,30 @@ function createEngine(AudioCtor,{onChannel=()=>{},createFX=null,onFXStatus=()=>{
  function worklet(id,name,options,NativeWorklet){if(!NativeWorklet)throw Error('AudioWorklet unavailable');ensure();return trackNode(id,new NativeWorklet(ctx,name,options))}
  return {ensure,facade,worklet,channel,channels,destroy,setMix,setMaster,outputStats,startInputMeter,stopInputMeter,inputPeak,inputPeaks,setPerformanceFilter,setFX,fadeChannel,fadeAll,clearEffects,resetGates,schedule,joinPan,get performanceFilterValue(){return performanceValue},get fxMeters(){return fx?.meters||[]},get context(){return ctx},get analyser(){return masterMeter},get recorder(){return recordDest}};
 }
-return{createScoreHistory,tapHoldSteps,tapLaneStep,tapScoreSnapshot,tapHit,mergeTapScore,createTapProfile,arrangementSize,arrangementMaxSize,resizeArrangement,cueHarmony,cueGlideDuration,arrangement,createArrangementHistory,moveCue,duplicateCue,previewCue,arrangementPreflight,createArrangement,createRecallQueue,morphVariation,euclidVoice,euclid,rotateCycle,transformCycle,filterSpec,bankSize,variation,variationBank,applyVariation,sceneFormats,sceneLimit,sessionScenes,recoveryScene,transportPreferences,names,short,colors,defaultTracks,defaultFX,sanitize,mixValue,nextBeat,clockRates,clockDivision,clockLabel,createLaneClock,gateOffsets,gateTickAt,gateTimeConstant,scheduleGate,laneStep,chanceValue,chancePass,stepGain,stepAccent,stepPanMotion,panMotionActive,stepPan,schedulePan,transformPanMotion,noteMaskValue,transformNoteMask,rotateHitVoices,noteDecayValue,stepNoteDecay,transformNoteDecay,noteEvents,brushIntersection,brushStep,transformAccents,rotateHitAccents,safetySample,safetyCurve,amplitudeDb,balanceStep,balanceUndoValid,headroomTrim,createHeadroomCheck,createEngine};
+// Bounded, opt-in scheduler diagnostics. No samples or audio content stored.
+// The shared audio clock supplies elapsed callback time, including browser
+// scheduling jitter. Learn a small reserve from recent ordinary stalls; do not
+// extrapolate a background-tab suspension into a huge scheduling horizon.
+function createClockLookahead(){
+ let previous=null,reserve=.12;
+ return {reset(){previous=null;reserve=.12},update(now){
+  if(!Number.isFinite(now))return reserve;
+  if(previous!==null){const gap=now-previous;
+   if(gap<0||gap>.25)reserve=.12;
+   else if(gap>0)reserve=Math.max(.12,reserve-gap*.008,Math.min(.2,gap+.04));
+  }
+  previous=now;return reserve;
+ }};
+}
+function createClockProfile(){
+ const edges=[.25,.5,1,2,4,8,16,25,40,60,100,200,500];
+ const names=['callback','timerGap','deadlineLead','lookahead','recoveryLate','recall','gate','prepare','orbital','suture','faultline','residue'];
+ const fresh=()=>Object.fromEntries(names.map(k=>[k,{count:0,sum:0,min:Infinity,max:-Infinity,bins:Array(edges.length+1).fill(0)}]));
+ let active=false,stats=fresh(),previous=null;
+ function add(key,value){if(!active||!Number.isFinite(value)||!Object.hasOwn(stats,key))return;const x=stats[key];x.count++;x.sum+=value;x.min=Math.min(x.min,value);x.max=Math.max(x.max,value);let j=0;while(j<edges.length&&value>edges[j])j++;x.bins[j]++}
+ function begin(now,lead){if(previous!==null)add('timerGap',now-previous);previous=now;add('deadlineLead',lead)}
+ function read(){return Object.fromEntries(names.map(k=>{const x=stats[k];return [k,{count:x.count,mean:x.count?x.sum/x.count:null,min:x.count?x.min:null,max:x.count?x.max:null,bins:x.bins.slice()}]}))}
+ return {get enabled(){return active},start(){stats=fresh();previous=null;active=true},stop(){active=false;previous=null;return this.snapshot()},add,begin,snapshot(){return {active,upperBoundsMs:edges.slice(),metrics:read()}}};
+}
+return{createClockLookahead,voicePulseValue,voicePulsePhaseValue,createClockProfile,carryVoiceRhythms,createScoreHistory,tapHoldSteps,tapLaneStep,tapScoreSnapshot,tapHit,mergeTapScore,createTapProfile,arrangementSize,arrangementMaxSize,resizeArrangement,cueHarmony,cueGlideDuration,cueMixGlide,arrangement,createArrangementHistory,moveCue,duplicateCue,previewCue,arrangementPreflight,createArrangement,createRecallQueue,morphVariation,euclidVoice,euclid,rotateCycle,transformCycle,filterSpec,bankSize,variation,variationBank,applyVariation,sceneFormats,sceneLimit,sessionScenes,recoveryScene,transportPreferences,names,short,colors,defaultTracks,defaultFX,sanitize,mixValue,nextBeat,clockRates,clockDivision,clockLabel,createLaneClock,gateOffsets,gateTickAt,gateTimeConstant,scheduleGate,laneStep,chanceValue,chancePass,stepGain,stepAccent,stepPanMotion,panMotionActive,stepPan,schedulePan,transformPanMotion,noteMaskValue,transformNoteMask,rotateHitVoices,rotateVoiceRhythm,editVoiceRhythm,editHitDecay,rotateHitDecay,noteDecayValue,stepNoteDecay,transformNoteDecay,noteEvents,brushIntersection,scoreStrokeMode,brushStep,transformAccents,rotateHitAccents,editHitAccents,safetySample,safetyCurve,amplitudeDb,balanceStep,balanceUndoValid,headroomTrim,createHeadroomCheck,createEngine};
 });
