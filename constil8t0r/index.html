@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><title>constil8t0R v6.233 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.233', donationURL:''});
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><title>constil8t0R v6.236 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.236', donationURL:''});
 </script>
 <script id="v6161-platform-gate">
 (()=>{
@@ -12270,7 +12270,7 @@ body.constil-started.living-preview #betaCommunity{display:flex}
 #mcPanel :disabled{opacity:.38}
 #mcPanel button,#mcPanel select{flex:1}
 #mcPanel header button{flex:0 0 30px}
-#mcPanel button:hover,#mcPanel button[aria-pressed=true],#mcPanel #mcApply,#mcField .picked{background:#a4e1d4;color:#102629}
+#mcPanel button:hover,#mcPanel button[aria-pressed=true],#mcField .picked{background:#a4e1d4;color:#102629}
 #mcPanel output{color:#a4e1d4;font-size:11px}
 #mcPanel small{color:#95a9ba;line-height:1.45}
 #mcField{pointer-events:none}
@@ -12324,7 +12324,7 @@ body #mcPanel{z-index:720}
 body .mcLaunch{position:relative}
 body .mcLaunch:before,body .mcLaunch:after{display:none!important}
 body .mcLaunch .mcMark{display:inline-flex!important;align-items:center;gap:3px;font:600 11px system-ui!important;color:#b2ded7!important}
-body.spatialOn .mcMark:after{content:'';width:6px;height:6px;border-radius:50%;background:#7ff2ab;box-shadow:0 0 6px #71ffad88}
+
 #mcPanel .mcBody{gap:9px}
 #mcPanel details{font:11px system-ui;color:#a5bdbf;cursor:pointer}
 #mcPanel label,#mcPanel select{min-width:0;max-width:100%}
@@ -12345,6 +12345,19 @@ html body #livingNav button.mcLaunch::before,html body #livingInspector .quick-l
 #mcPanel #mcStrip button{min-width:0}
 #mcPanel :is(input,select,button){box-sizing:border-box}
 #mcPanel .mcBody{grid-template-columns:minmax(0,1fr)}
+
+html body.constil-started:not(.living-preview) #livingNav [data-living-action=toggle]{position:relative!important;inset:auto!important;order:-1}
+html body.constil-started:not(.living-preview) #livingNav{display:flex!important;gap:6px!important;align-items:center}
+body.spatialOn .mcLaunch .mcMark{color:#89ebc0!important}
+#mcPanel #mcClose{flex:0 0 46px}
+#mcPanel .mcBody{padding:10px;gap:8px}
+#mcPanel details:not([open]) small{display:none!important}
+#mcField.passive button{pointer-events:none!important;min-height:0;width:17px;height:17px;padding:0;font:10px system-ui;opacity:.42;background:transparent;border:1px solid #a9dcd577;color:#b6e7de;box-shadow:none}
+#mcField.passive .lit{opacity:.68}
+#mcField.passive :is(#mcPivot,#mcRadiusHandle),#mcField.linear button:before{display:none!important}
+#mcField.passive button:before{background:none;opacity:.5}
+#mcField.linear button{cursor:pointer}
+html body:not(.living-preview) #livingNav button.mcLaunch{display:none!important}
 </style><script>// This function is serialized into a dedicated AudioWorklet scope.
 function spatialProcessor(){
  const N=1024,mask=N-1,pi=Math.PI,win=Float32Array.from({length:N},(_,i)=>.5-.5*Math.cos(2*pi*i/N))
@@ -12574,9 +12587,9 @@ document.body.append(field,panel)
 const el=id=>panel.querySelector('#mc'+id)
 const options=xs=>xs.map(x=>'<option>'+x+'</option>').join('')
 const num=(id,min,max,step)=>'<input type="number" id="mc'+id+'" min="'+min+'" max="'+max+'" step="'+step+'">'
-panel.innerHTML=`<header><strong>MC · Spatial <output id="mcState"></output></strong><button id="mcFold" aria-label="Fold spatial controls" aria-expanded="true" title="Fold">−</button><button id="mcClose" title="Close">×</button></header>
-<div class="mcBody"><div class="mcLine"><select aria-label="Output mode" id="mcRoute">${options(['Stereo','Preview','Discrete'])}</select><button id="mcTest">Test</button><button id="mcApply">Apply</button></div>
-<details><summary>Output help</summary><small>Stereo turns MC off. Preview mixes the virtual outputs to stereo. Discrete sends each output to its own device channel. Choose Apply to switch. Recording stays stereo.<br>Looper L/R adds playback directly to outputs, bypassing speaker effects. Leave both off when using Loop inputs.</small><small id="mcHint"></small><small id="mcSourceNote"></small></details>
+panel.innerHTML=`<header><strong>Multichannel</strong><button id="mcFold" aria-label="Fold spatial controls" aria-expanded="true" title="Fold">−</button><button id="mcClose" title="Finish editing and keep output">Done</button></header>
+<div class="mcBody"><div class="mcLine"><select aria-label="Output mode" id="mcRoute"><option value="Stereo">Stereo</option><option value="Preview">Preview · L/R</option><option value="Discrete">Discrete · device</option></select><button id="mcTest">Test</button></div>
+<details><summary>Output help</summary><small>Stereo turns MC off. Preview mixes the virtual outputs to stereo. Discrete sends each output to its own device channel. Changes are immediate. WAV captures the original stereo mix.<br>Looper L/R adds playback directly to outputs, bypassing speaker effects. Leave both off when using Loop inputs.</small><small id="mcHint"></small><small id="mcSourceNote"></small></details>
 <div class="mcLine"><label>Layout<select id="mcMode">${options(modes)}</select></label><label>Speakers<select id="mcCount">${options([2,3,4,5,6,7,8])}</select></label></div>
 <label id="mcRate"><span>Orbit Speed (Hz) <output id="mcSpeed"></output></span><input type="range" id="mcHz" min="-2" max="2" step=".01" title="Left reverses · double-click to stop"></label>
 <div class="mcLine" id="mcStation"><label>Center X %${num('CenterX',10,90,1)}</label><label>Center Y %${num('CenterY',10,90,1)}</label><label>Orbit size %${num('Size',10,100,1)}</label><button id="mcHome" title="Recenter and restore orbit size">Center</button></div>
@@ -12607,12 +12620,20 @@ function arrange(){
  angle=0;sync()
 }
 const keys=['Fx','Source','Out','Level','R','X','Y']
+const launchers=[]
 function sync(){
  const on=route!=='Stereo'
  field.hidden=panel.hidden&&!on
  document.body.classList.toggle('spatialOn',on)
- document.body.classList.toggle('spatialXY',on&&mode!=='Linear')
- el('State').textContent=on?'● '+route:'Off'
+ document.body.classList.toggle('spatialXY',on)
+ field.inert=panel.hidden
+ field.classList.toggle('passive',panel.hidden)
+ field.classList.toggle('linear',mode==='Linear')
+ for(const b of launchers){
+  b.title='Edit MC · '+(on?route+' · '+count+' speakers':'Off · Stereo')
+  b.setAttribute('aria-label',b.title)
+  b.setAttribute('aria-expanded',String(!panel.hidden))
+ }
  el('Selected').textContent='Speaker '+(selected+1)+' → Out '+receivers[selected].out
  el('Speed').textContent=(hz>0?'↻ +':hz<0?'↺ ':'')+hz.toFixed(2)
  el('Hz').style.setProperty('--edge',(50+hz*25)+'%')
@@ -12656,6 +12677,24 @@ function paint(){
  const dx=sky.width>60?30*bounds.width/sky.width:0,dy=sky.height>50?25*bounds.height/sky.height:0
  const box={left:bounds.left+dx,top:bounds.top+dy,width:bounds.width-2*dx,height:bounds.height-2*dy}
  Object.assign(field.style,{left:box.left+'px',top:box.top+'px',width:box.width+'px',height:box.height+'px'})
+ let baseline=box.height-34
+ // Mask the draggable toolbar even across separate stacking contexts.
+ const bar=document.querySelector('.xy-performance-bar')?.getBoundingClientRect()
+ let clip=''
+ if(bar?.width && bar.height && !document.body.classList.contains('living-preview')){
+  const x=bar.left-box.left-2,y=bar.top-box.top-2,w=bar.width+4,h=bar.height+4
+  const W=box.width+56,H=box.height+44
+  if(x<box.width+28 && x+w>-28 && y<box.height+22 && y+h>-22){
+   const l=Math.max(-28,x),t=Math.max(-22,y),r=Math.min(W-28,x+w),b=Math.min(H-22,y+h)
+   clip="path(evenodd, 'M-28 -22h"+W+"v"+H+"h-"+W+"Z M"+l+" "+t+"H"+r+"V"+b+"H"+l+"Z')"
+   if(y<baseline+18 && y+h>baseline-18 && y>36)baseline=y-20
+  }
+ }
+ if(field.style.clipPath!==clip)field.style.clipPath=clip
+ if(mode==='Linear'){
+  const nav=$('livingNav').getBoundingClientRect()
+  if(nav.height&&nav.top>box.top+box.height*.5)baseline=Math.min(baseline,nav.top-box.top-22)
+ }
  if(mode==='Orbit'){pivot.style.left=station.x+'%';pivot.style.top=station.y+'%'}
  for(let i=0;i<count;i++){
   const b=field.children[i],[x,y]=layout(i)
@@ -12668,7 +12707,7 @@ function paint(){
    radiusHandle.style.left=(x+ux*radius)*box.width+'px'
    radiusHandle.style.top=(y+uy*radius)*box.height+'px'
   }
-  b.style.left=x*box.width+'px';b.style.top=y*box.height+'px';b.style.setProperty('--diam',mode==='Linear'?'32px':receivers[i].r*200+'%')
+  b.style.left=x*box.width+'px';b.style.top=(mode==='Linear'?Math.max(0,baseline):y*box.height)+'px';b.style.setProperty('--diam',mode==='Linear'?'32px':receivers[i].r*200+'%')
   b.style.setProperty('--w',mode==='Linear'?'32px':receivers[i].r*2*box.width+'px')
   b.style.setProperty('--h',mode==='Linear'?'32px':receivers[i].r*2*box.height+'px')
   b.classList.toggle('picked',selected===i);b.classList.toggle('lit',!!lastActive[i])
@@ -12728,6 +12767,8 @@ function detach(){
 async function apply(target){
  if(busy)return
  busy=true
+ const controls=['Count','Mode','Route','Test']
+ for(const k of controls)el(k).disabled=true
  try{
   if(target!=='Stereo'&&(!state.audio||!state.running))await startAudio()
   a=state.audio;if(!a)throw Error('Start audio first')
@@ -12736,16 +12777,33 @@ async function apply(target){
    status('Device exposes '+a.destination.maxChannelCount+' channels. '+(route==='Preview'?'Preview stays active.':'Choose Preview. · '+route))
    return
   }
-  if(target!=='Stereo')await a.resume()
+  if(target!=='Stereo'){
+   await a.resume()
+   if(loaded!==a){
+    if(!a.audioWorklet){status('MC needs a supported browser on HTTPS.');return}
+    const code='('+spatialProcessor.toString()+')()'
+    const inline='data:text/javascript;charset=utf-8,'+encodeURIComponent(code)
+    let blob
+    const local=typeof location!=='undefined'&&location.origin==='null'
+    const loadBlob=()=>{
+     blob=URL.createObjectURL(new Blob([code],{type:'text/javascript'}))
+     return a.audioWorklet.addModule(blob)
+    }
+    const loadInline=()=>a.audioWorklet.addModule(inline)
+    try{
+     try{await (local?loadInline:loadBlob)()}
+     catch{await (local?loadBlob:loadInline)()}
+     loaded=a
+    }catch{
+     status('MC unavailable · '+route+' retained. Try the HTTPS version.')
+     return
+    }finally{if(blob)URL.revokeObjectURL(blob)}
+   }
+  }
   if(volume&&a.state==='running'){volume.gain.setTargetAtTime(0,a.currentTime,.005);await new Promise(r=>setTimeout(r,32))}
   detach()
   const dest=a.destination
   if(target!=='Stereo'){
-   if(!a.audioWorklet)throw Error('Use HTTPS or localhost for spatial audio.')
-   if(!loaded){
-    const url=URL.createObjectURL(new Blob(['('+spatialProcessor.toString()+')()'],{type:'text/javascript'}))
-    try{await a.audioWorklet.addModule(url);loaded=true}finally{URL.revokeObjectURL(url)}
-   }
    original=dest.channelCount;oldInterpretation=dest.channelInterpretation
    dest.channelCount=target==='Discrete'?count:2;dest.channelInterpretation='discrete'
    if(!gate){gate=a.createGain();const out=state.performance.output.out;out.disconnect(dest);out.connect(gate).connect(dest)}
@@ -12781,7 +12839,7 @@ async function apply(target){
   }
   status(route+' · '+dest.maxChannelCount+' device channels available')
  }catch(e){detach();status(e.message+' · Stereo')}
- finally{busy=false;el('Route').value=route;sync()}
+ finally{busy=false;for(const k of controls)el(k).disabled=false;el('Route').value=route;sync()}
 }
 function finishSpatialDrag(cancel=false){
  if(!drag)return
@@ -12876,7 +12934,7 @@ function commit(n){
  else if(k==='Mode')switchLayout(v)
  else if(k==='Count'){
   if(route==='Discrete'&&v>a.destination.maxChannelCount){
-   status('Only '+a.destination.maxChannelCount+' outputs available · still using '+count);sync();return
+   status('Only '+a.destination.maxChannelCount+' outputs · use Preview for '+v+' speakers');sync();return
   }
   if(count!==v){
    const ring=receivers.slice(0,count).every((r,i)=>
@@ -12912,14 +12970,14 @@ el('Hz').oninput=()=>commit(el('Hz'))
 el('Hz').ondblclick=()=>{hz=0;sync()}
 ;['Left','Right'].forEach((key,i)=>el(key).onchange=e=>{
  loopOut[i]=+e.target.value
- status(route==='Stereo'?'Apply Preview or Discrete to hear loops':route+' · Looper '+loopOut.map(v=>v||'off').join(' / '))
+ status(route==='Stereo'?'Choose Preview or Discrete to hear loops':route+' · Looper '+loopOut.map(v=>v||'off').join(' / '))
 })
-el('Apply').onclick=()=>{
+el('Route').onchange=()=>{
  const target=el('Route').value
- if(node&&target===route){status(route+' · already active');return}
+ if(target===route){status(route+' · already active');return}
  return apply(target)
 }
-el('Test').onclick=()=>{if(!node||busy)return status('Apply Preview or Discrete first');node.port.postMessage({test:selected});status('Test · output '+receivers[selected].out)}
+el('Test').onclick=()=>{if(!node||busy)return status('Choose Preview or Discrete first');node.port.postMessage({test:selected});status('Test · output '+receivers[selected].out)}
 el('Reset').onclick=arrange
 el('Save').onclick=()=>{
  const link=document.createElement('a')
@@ -12941,7 +12999,7 @@ el('File').onchange=async e=>{
  if(route!=='Stereo')await apply('Stereo')
  for(const key of modes)delete inputMaps[key]
  finishSpatialDrag();loopOut=outs;station={x:center.x,y:center.y,size:center.size};Object.assign(inputMaps,maps);
- ({count,mode,hz,receivers}=p);el('Route').value='Stereo';selected=0;angle=p.phase??0;sync();status('Patch loaded · choose output and apply')
+ ({count,mode,hz,receivers}=p);el('Route').value='Stereo';selected=0;angle=p.phase??0;sync();status('Patch loaded · choose output')
  }catch{status('Invalid or busy · patch unchanged')}finally{e.target.value=''}
 }
 panel.querySelector('details').ontoggle=()=>{if(!panel.hidden)place(panel.offsetLeft,panel.offsetTop)}
@@ -12954,7 +13012,7 @@ header.onlostpointercapture=e=>{if(move?.[2]===e.pointerId)move=null}
 el('Fold').onclick=()=>{const body=panel.querySelector('.mcBody');body.hidden=!body.hidden;const b=el('Fold');b.textContent=body.hidden?'+':'−';b.title=body.hidden?'Expand':'Fold';b.setAttribute('aria-label',b.title+' spatial controls');b.setAttribute('aria-expanded',String(!body.hidden));place(panel.offsetLeft,panel.offsetTop)}
 function toggle(){
  finishSpatialDrag(true);move=null;panel.hidden=!panel.hidden;sync()
- if(!panel.hidden){sync();place(panel.offsetLeft,panel.offsetTop);status(route+' · '+(state.audio?.destination.maxChannelCount??'Start audio for')+' device channels')}
+ if(!panel.hidden){panel.querySelector('details').open=false;sync();place(panel.offsetLeft,panel.offsetTop);status(route+' · '+(state.audio?.destination.maxChannelCount??'Start audio for')+' device channels')}
 }
 el('Close').onclick=toggle
 window.addEventListener('keydown',e=>{if(drag&&e.key==='Escape'){e.stopImmediatePropagation();e.preventDefault();finishSpatialDrag(true)}},true)
@@ -12964,8 +13022,8 @@ window.addEventListener('blur',()=>{finishSpatialDrag(true);move=null})
 window.addEventListener('resize',()=>{if(!panel.hidden)place(panel.offsetLeft,panel.offsetTop)})
 for(const parent of [document.querySelector('.quick-links'),$('livingNav'),$('consoleHelp')]){
  if(!parent)continue
- const button=document.createElement('button');button.type='button';button.title='Multichannel settings and patches';button.setAttribute('aria-label','Multichannel settings');button.innerHTML='<span class="mcMark">MC</span>';button.dataset.uiGlyph='MC';button.className='mcLaunch deskIcon';button.onclick=e=>{e.stopPropagation();toggle()};if(parent.id==='consoleHelp'){button.className='console-help mcLaunch';parent.after(button)}else parent.append(button)
+ const button=document.createElement('button');launchers.push(button);button.type='button';button.title='Multichannel settings and patches';button.setAttribute('aria-label','Multichannel settings');button.innerHTML='<span class="mcMark">MC</span>';button.dataset.uiGlyph='MC';button.className='mcLaunch deskIcon';button.onclick=e=>{e.stopPropagation();toggle()};if(parent.id==='consoleHelp'){button.className='console-help mcLaunch';parent.after(button)}else parent.append(button)
 }
-musicClock.add(tick)
+sync();musicClock.add(tick)
 })()
 </script></body></html>
