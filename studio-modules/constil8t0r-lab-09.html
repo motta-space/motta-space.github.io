@@ -16,7 +16,7 @@ body{height:100vh;min-height:0;background:#171b20;overflow:auto}header{flex-shri
 @media(max-width:620px){main,.studio-embedded main{padding:7px;gap:6px}.panel,.studio-embedded .panel{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px 10px}.controls{gap:4px}.controls button{font-size:11px}.footer{font-size:9px}.step-view[open] .tablewrap{max-height:125px}}
 </style><style>body,canvas,button,label,output,.gridrow,.cell,.step,.center-tools,.track{-webkit-user-select:none;user-select:none}input,textarea,[contenteditable=true]{-webkit-user-select:text;user-select:text}#main-tempo{touch-action:none;cursor:ns-resize}</style></head><body><header><div><h1>Faultline</h1><small>Rhythm / fracture</small></div><div class="row"><button id="run" aria-pressed="false">Play</button><input id="localBpm" type="number" min="8" max="360" value="92" aria-label="Local tempo" title="Independent BPM; retained while following studio"><select id="clockMode" aria-label="Clock source" title="Follow studio when playing, or use independent local tempo"><option value="follow">Follow studio</option><option value="free">Independent</option></select><button id="mute" aria-pressed="false">Mute</button><button id="save">Save</button><button id="load">Load</button></div></header>
 <main><div class="controls"><div class="row"><button id="select-mode" aria-pressed="false">Select</button><button id="preset">New rhythm</button><button id="mutate">Fracture</button><button id="clear">Clear lane</button><button id="fill">Euclidean</button></div><span class="mini" id="clock">Free clock · 92 BPM</span></div><canvas id="fracture" tabindex="0" aria-label="Faultline rhythm score. Click or paint pulses, Shift to select, Alt-drag for velocity. Arrow keys select, Enter toggles."></canvas><details class="step-view"><summary>Step editor</summary><div class="tablewrap"><div class="table" id="grid" aria-label="Four rhythm lanes"></div></div></details><div class="selectlabel" id="selection">Sub · step 01</div><div class="panel" id="panel"></div></main><div class="footer"><span id="status" role="status">Paint the score · Shift selects · Alt-drag changes velocity</span><span>Four materials · 16 steps</span></div><div id="intro"><button id="begin">Begin</button></div><input id="file" type="file" accept=".json,application/json" hidden>
-<script src="../studio-slider.js?v=2"></script><script src="../studio-bridge.js?v=3742" data-module="8"></script><script src="../faultline-core.js?v=2"></script><script>
+<script src="../studio-slider.js?v=2"></script><script src="../studio-bridge.js?v=3746" data-module="8"></script><script src="../faultline-core.js?v=2"></script><script>
 'use strict';
 const $=id=>document.getElementById(id),{clamp,euclidean,events,mutate}=Faultline,cv=$('fracture'),g=cv.getContext('2d');
 let lanes=Faultline.fresh(),A,bus,noise,started=false,playing=false,muted=false,next=0,position=0,head=-1,selected=0,selectedStep=0,selectMode=false,swing=.12,scatter=.16,variation=.13,master=.74,scheduled=[],paint=null,lastMutate=-1,timer=null,activeNodes=0;
@@ -61,12 +61,12 @@ for(const type of ['pointerup','pointercancel','lostpointercapture'])window.addE
 window.addEventListener('blur',finishGesture);document.addEventListener('visibilitychange',()=>{if(document.hidden)finishGesture()});
 let cellEditUndo=[],batch=new Set()
 function focusStep(i,j){selected=i;selectedStep=j}
-function choose(i,j){
+function choose(i,j){endPulseEdit();
  focusStep(i,j);batch.clear()
  if(selectMode)batch.add(i*16+j)
  paintGrid();updateControls()
 }
-function toggleStep(i,j){
+function toggleStep(i,j){endPulseEdit();
  const id=i*16+j
  if(batch.has(id))batch.delete(id);else batch.add(id)
  if(batch.has(id))focusStep(i,j)
@@ -75,8 +75,25 @@ function toggleStep(i,j){
 }
 function isChosen(i,j){return selectMode?batch.has(i*16+j):i===selected&&j===selectedStep}
 function selectedPulses(){return [...batch].filter(id=>lanes[id>>4].cells[id%16].on)}
-function resetSteps(){batch.clear();cellEditUndo=[]}
-function editSteps(copy){
+// One undo entry per pulse-control gesture. Keep unrelated edits and evolution intact.
+let pulseGesture=null
+function endPulseEdit(){pulseGesture=null}
+function resetSteps(){endPulseEdit();batch.clear();cellEditUndo=[]}
+function pulseValue(id){return lanes[id>>4].cells[id%16]}
+function setPulse(key,value){
+ if(!selectMode){lanes[selected].cells[selectedStep][key]=value;paintGrid();return}
+ if(!batch.size)return
+ const ids=[...batch]
+ if(!ids.some(id=>pulseValue(id)[key]!==value))return
+ if(pulseGesture?.key!==key||pulseGesture.ids.length!==ids.length||ids.some((id,n)=>id!==pulseGesture.ids[n])){
+  pulseGesture={key,ids}
+  cellEditUndo.push({key,before:ids.map(id=>[id,pulseValue(id)[key]]),selection:ids,i:selected,j:selectedStep})
+  if(cellEditUndo.length>24)cellEditUndo.shift()
+ }
+ for(const id of ids)pulseValue(id)[key]=value
+ paintGrid()
+}
+function editSteps(copy){endPulseEdit();
  if(!selectMode)return false
  const ids=selectedPulses()
  if(!ids.length)return false
@@ -94,16 +111,25 @@ function editSteps(copy){
  if(copy){targets.forEach(id=>batch.add(id));focusStep(targets[0]>>4,targets[0]%16)}
  paintGrid();updateControls();return true
 }
-function undoCell(){
+function undoCell(){endPulseEdit();
  const x=cellEditUndo.pop();if(!x)return false
- for(const [id,cell] of x.before)lanes[id>>4].cells[id%16]=cell
+ for(const [id,cell] of x.before){if(x.key)pulseValue(id)[x.key]=cell;else lanes[id>>4].cells[id%16]=cell}
  batch=new Set(x.selection);focusStep(x.i,x.j);paintGrid();updateControls();return true
 }
 function paintHead(){if(paintedHead===head)return;for(const [j,on] of [[paintedHead,false],[head,true]]){if(j<0)continue;labels[j]?.classList.toggle('now',on);for(const row of cells)row[j]?.classList.toggle('now',on)}paintedHead=head}
 function paintGrid(){gridDirty=false;paintedHead=head;labels.forEach((l,j)=>l.classList.toggle('now',j===head));rowEls.forEach((r,i)=>{r.classList.toggle('selected',selected===i);cells[i].forEach((el,j)=>{let c=lanes[i].cells[j];el.classList.toggle('on',c.on);el.classList.toggle('chosen',isChosen(i,j));el.classList.toggle('now',j===head);el.setAttribute('aria-pressed',String(c.on));el.style.setProperty('--vel',c.vel);el.title=lanes[i].name+' '+(j+1)+' · '+Math.round(c.chance*100)+'% chance · '+c.ratchet+' pulses';el.firstChild.textContent=c.ratchet>1?'×'+c.ratchet:c.chance<.99?'·':''})});$('selection').textContent=selectMode&&batch.size!==1?batch.size+' selected':lanes[selected].name+' · step '+String(selectedStep+1).padStart(2,'0')}
-const specs=[['density','Density',0,16,1,()=>lanes[selected].density,v=>{let l=lanes[selected];l.density=v;l.cells.forEach((c,j)=>c.on=euclidean(v,l.rotation)[j]);paintGrid()}],['rotation','Rotate',0,15,1,()=>lanes[selected].rotation,v=>{let l=lanes[selected],diff=v-l.rotation;l.rotation=v;l.cells=l.cells.map((_,j)=>({...l.cells[(j-diff+32)%16]}));paintGrid()}],['tone','Material',0,1,.01,()=>lanes[selected].tone,v=>lanes[selected].tone=v],['decay','Decay',0,1,.01,()=>lanes[selected].decay,v=>lanes[selected].decay=v],['level','Lane level',0,1,.01,()=>lanes[selected].level,v=>lanes[selected].level=v],['vel','Pulse level',.05,1,.01,()=>lanes[selected].cells[selectedStep].vel,v=>{lanes[selected].cells[selectedStep].vel=v;paintGrid()}],['chance','Probability',0,1,.01,()=>lanes[selected].cells[selectedStep].chance,v=>{lanes[selected].cells[selectedStep].chance=v;paintGrid()}],['ratchet','Ratchet',1,4,1,()=>lanes[selected].cells[selectedStep].ratchet,v=>{lanes[selected].cells[selectedStep].ratchet=v;paintGrid()}],['swing','Swing',0,.7,.01,()=>swing,v=>swing=v],['scatter','Glitch',0,1,.01,()=>scatter,v=>scatter=v],['variation','Evolution',0,1,.01,()=>variation,v=>variation=v],['master','Level',0,1,.01,()=>master,v=>{master=v;syncMaster()}]];
-function makeControls(){for(const [id,title,min,max,step,get,set] of specs){let label=document.createElement('label'),name=document.createElement('span'),out=document.createElement('output'),input=document.createElement('input');name.textContent=title;input.type='range';input.min=min;input.max=max;input.step=step;input.setAttribute('aria-label',title);input.oninput=()=>{set(+input.value);out.textContent=step===1?input.value:Math.round(+input.value*100)+'%'};label.append(name,out,input);$('panel').append(label);params[id]={input,out,get,step}}}
-function updateControls(){for(const p of Object.values(params)){let v=p.get();p.input.value=v;p.out.textContent=p.step===1?v:Math.round(v*100)+'%'}}
+const specs=[['density','Density',0,16,1,()=>lanes[selected].density,v=>{let l=lanes[selected];l.density=v;l.cells.forEach((c,j)=>c.on=euclidean(v,l.rotation)[j]);paintGrid()}],['rotation','Rotate',0,15,1,()=>lanes[selected].rotation,v=>{let l=lanes[selected],diff=v-l.rotation;l.rotation=v;l.cells=l.cells.map((_,j)=>({...l.cells[(j-diff+32)%16]}));paintGrid()}],['tone','Material',0,1,.01,()=>lanes[selected].tone,v=>lanes[selected].tone=v],['decay','Decay',0,1,.01,()=>lanes[selected].decay,v=>lanes[selected].decay=v],['level','Lane level',0,1,.01,()=>lanes[selected].level,v=>lanes[selected].level=v],['vel','Pulse level',.05,1,.01,()=>lanes[selected].cells[selectedStep].vel,v=>setPulse('vel',v)],['chance','Probability',0,1,.01,()=>lanes[selected].cells[selectedStep].chance,v=>setPulse('chance',v)],['ratchet','Ratchet',1,4,1,()=>lanes[selected].cells[selectedStep].ratchet,v=>setPulse('ratchet',v)],['swing','Swing',0,.7,.01,()=>swing,v=>swing=v],['scatter','Glitch',0,1,.01,()=>scatter,v=>scatter=v],['variation','Evolution',0,1,.01,()=>variation,v=>variation=v],['master','Level',0,1,.01,()=>master,v=>{master=v;syncMaster()}]];
+function makeControls(){for(const [id,title,min,max,step,get,set] of specs){let label=document.createElement('label'),name=document.createElement('span'),out=document.createElement('output'),input=document.createElement('input');name.textContent=title;input.type='range';input.min=min;input.max=max;input.step=step;input.setAttribute('aria-label',title);input.onchange=input.onblur=input.onpointercancel=endPulseEdit;input.oninput=()=>{if(input.disabled)return;set(+input.value);out.textContent=step===1?input.value:Math.round(+input.value*100)+'%'};label.append(name,out,input);$('panel').append(label);params[id]={input,out,get,step}}}
+function updateControls(){
+ for(const [key,p] of Object.entries(params)){
+  const group=selectMode&&['vel','chance','ratchet'].includes(key)
+  p.input.disabled=group&&!batch.size
+  const v=group&&batch.size?pulseValue(batch.values().next().value)[key]:p.get()
+  const mixed=group&&[...batch].some(id=>pulseValue(id)[key]!==v)
+  p.input.value=v
+  p.out.textContent=p.input.disabled?'—':mixed?'Mixed':p.step===1?v:Math.round(v*100)+'%'
+ }
+}
 // A continuous fault score: each material has a distinct topographic trace.
 const lastPulse=[-99,-99,-99,-99];let hover=null;
 function layout(w,h){let left=Math.min(100,Math.max(51,w*.10)),right=18,top=27,height=h-top-12,dy=height/4;return {left,right,top,dy,dx:Math.max(1,(w-left-right)/15),w,h}}
@@ -144,7 +170,7 @@ $('begin').onclick=()=>begin().catch(e=>{$('begin').textContent='Retry audio';$(
 $('save').onclick=()=>{let a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify({format:'IntInt Faultline',lanes,...clock.serialize(),swing,scatter,variation,master},null,2)],{type:'application/json'}));a.href=u;a.download='faultline-pattern.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};$('load').onclick=()=>$('file').click();$('file').onchange=async e=>{try{let v=JSON.parse(await e.target.files[0].text());if(!['C4II Faultline','IntInt Faultline'].includes(v.format))throw Error('Not a Faultline pattern');finishGesture();resetSteps();lanes=Faultline.clean(v.lanes);for(let k of ['swing','scatter','variation','master'])if(Number.isFinite(+v[k])){let n=clamp(+v[k],0,k==='swing'?.7:1);if(k==='swing')swing=n;else if(k==='scatter')scatter=n;else if(k==='variation')variation=n;else master=n}restoreClock(v);syncMaster();paintGrid();updateControls();$('status').textContent='Pattern loaded'}catch(e){$('status').textContent=e.message}e.target.value=''};
 window.StudioModule={
   exportScene(){return {format:'IntInt Faultline',...this.serialize(),playing}}, async importScene(s){if(s?.format!=='IntInt Faultline'||!Array.isArray(s.lanes)||s.lanes.length!==4)throw Error('Invalid Faultline scene');await begin();this.restore(s);setPlay(!!s.playing);return started},
-begin,transport:hostTransport,transportStep:hostStep,clockStats(){return {recoveries,position,next,queuedVisuals:scheduled.length,pendingHits:hits.size}},key(k){if(!started)return false;if(k==='backspace'||k==='delete')return editSteps(false);if(k==='undo-selection'&&selectMode)return undoCell();if(k==='duplicate-selection'&&selectMode)return editSteps(true);let i='asdf'.indexOf(k);if(i>=0){hit({lane:i,time:A.currentTime+.008,velocity:.92,tone:lanes[i].tone,decay:lanes[i].decay,level:lanes[i].level});return true}if(k==='g'){newRhythm();return true}if(k==='h'){fracture();return true}if(k==='j'){setPlay(!playing);return true}if(k==='k'){choose((selected+1)%4,selectedStep);return true}if(k==='r'){setPlay(false);return true}return false},action(id){if(id==='release'){setPlay(false);return}$(id)?.click()},menu:[['New rhythm','preset'],['Fracture lane','mutate'],['Euclidean lane','fill'],['Pause / play','run']],canvases(){return [cv]},serialize(){return {lanes:Faultline.clean(lanes),...clock.serialize(),swing,scatter,variation,master}},restore(v){if(!v)return;cellEditUndo=[];finishGesture();resetSteps();lanes=Faultline.clean(v.lanes);swing=clamp(+v.swing||0,0,.7);scatter=clamp(+v.scatter||0,0,1);variation=clamp(+v.variation||0,0,1);master=clamp(Number.isFinite(+v.master)?+v.master:.7,0,1);restoreClock(v);syncMaster();paintGrid();updateControls()},selectEvery(){this.setSelectionMode(true);batch.clear();lanes.forEach((l,i)=>l.cells.forEach((c,j)=>{if(c.on)batch.add(i*16+j)}));paintGrid()},setSelectionMode(on){finishGesture();selectMode=!!on;batch.clear();paintGrid();const b=$('select-mode');if(b)b.setAttribute('aria-pressed',String(selectMode));try{parent.StudioAudio?.selectionChanged?.()}catch{};$('status').textContent=on?'Select pulses · Shift adds or removes a step':'Paint the score · Shift selects · Alt-drag changes velocity';return selectMode},getSelectedItems(){return selectMode?selectedPulses().map(id=>lanes[id>>4].cells[id%16]):[]},getSelectionMode(){return selectMode}};
+begin,transport:hostTransport,transportStep:hostStep,clockStats(){return {recoveries,position,next,queuedVisuals:scheduled.length,pendingHits:hits.size}},key(k){if(!started)return false;if(k==='backspace'||k==='delete')return editSteps(false);if(k==='undo-selection'&&selectMode)return undoCell();if(k==='duplicate-selection'&&selectMode)return editSteps(true);let i='asdf'.indexOf(k);if(i>=0){hit({lane:i,time:A.currentTime+.008,velocity:.92,tone:lanes[i].tone,decay:lanes[i].decay,level:lanes[i].level});return true}if(k==='g'){newRhythm();return true}if(k==='h'){fracture();return true}if(k==='j'){setPlay(!playing);return true}if(k==='k'){choose((selected+1)%4,selectedStep);return true}if(k==='r'){setPlay(false);return true}return false},action(id){if(id==='release'){setPlay(false);return}$(id)?.click()},menu:[['New rhythm','preset'],['Fracture lane','mutate'],['Euclidean lane','fill'],['Pause / play','run']],canvases(){return [cv]},serialize(){return {lanes:Faultline.clean(lanes),...clock.serialize(),swing,scatter,variation,master}},restore(v){if(!v)return;cellEditUndo=[];finishGesture();resetSteps();lanes=Faultline.clean(v.lanes);swing=clamp(+v.swing||0,0,.7);scatter=clamp(+v.scatter||0,0,1);variation=clamp(+v.variation||0,0,1);master=clamp(Number.isFinite(+v.master)?+v.master:.7,0,1);restoreClock(v);syncMaster();paintGrid();updateControls()},selectEvery(){this.setSelectionMode(true);batch.clear();lanes.forEach((l,i)=>l.cells.forEach((c,j)=>{if(c.on)batch.add(i*16+j)}));if(batch.size){const first=batch.values().next().value;focusStep(first>>4,first%16)}paintGrid();updateControls()},setSelectionMode(on){endPulseEdit();finishGesture();selectMode=!!on;batch.clear();paintGrid();updateControls();const b=$('select-mode');if(b)b.setAttribute('aria-pressed',String(selectMode));try{parent.StudioAudio?.selectionChanged?.()}catch{};$('status').textContent=on?'Shift selects · Pulse level, probability and ratchet affect the selection':'Paint the score · Shift selects · Alt-drag changes velocity';return selectMode},getSelectedItems(){return selectMode?selectedPulses().map(id=>lanes[id>>4].cells[id%16]):[]},getSelectionMode(){return selectMode}};
 window.addEventListener('keydown',e=>{if(e.defaultPrevented||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.altKey||e.repeat)return;let k=e.key.toLowerCase();if(e.ctrlKey||e.metaKey){if(e.shiftKey)return;if(k==='d')k='duplicate-selection';else if(k==='z')k='undo-selection';else return}else if(e.target.tagName==='BUTTON'&&!['backspace','delete'].includes(k))return;if(window.StudioModule.key(k))e.preventDefault()});
 if($('select-mode'))$('select-mode').onclick=()=>window.StudioModule.setSelectionMode(!selectMode);buildGrid();makeControls();paintGrid();updateControls();draw();
 </script></body></html>

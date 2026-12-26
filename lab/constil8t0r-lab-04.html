@@ -15,8 +15,9 @@ const musicClock=(()=>{
   if(document.hidden)try{
    const url=URL.createObjectURL(new Blob(['let busy=false;onmessage=()=>busy=false;setInterval(()=>{if(!busy){busy=true;postMessage(0)}},25)'],{type:'text/javascript'}));
    try{worker=new Worker(url)}finally{URL.revokeObjectURL(url)}
-   worker.onmessage=()=>{if(worker&&document.hidden){worker.postMessage(0);pulse()}};
-   worker.onerror=()=>{worker?.terminate();worker=null;clearInterval(interval);interval=setInterval(pulse,25)};
+   const owner=worker;
+   worker.onmessage=()=>{if(owner===worker&&document.hidden){worker.postMessage(0);pulse()}};
+   worker.onerror=()=>{if(worker!==owner)return;owner.terminate();worker=null;clearInterval(interval);interval=setInterval(pulse,25)};
    return;
   }catch{}
   interval=setInterval(pulse,25)

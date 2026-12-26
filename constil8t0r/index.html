@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><title>constil8t0R v6.230 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.230', donationURL:''});
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><title>constil8t0R v6.231 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.231', donationURL:''});
 </script>
 <script id="v6161-platform-gate">
 (()=>{
@@ -3602,8 +3602,9 @@ const musicClock=(()=>{
   if(document.hidden)try{
    const url=URL.createObjectURL(new Blob(['let busy=false;onmessage=()=>busy=false;setInterval(()=>{if(!busy){busy=true;postMessage(0)}},25)'],{type:'text/javascript'}));
    try{worker=new Worker(url)}finally{URL.revokeObjectURL(url)}
-   worker.onmessage=()=>{if(worker&&document.hidden){worker.postMessage(0);tick()}};
-   worker.onerror=()=>{worker?.terminate();worker=null;clearInterval(interval);interval=setInterval(tick,25)};
+   const owner=worker;
+   worker.onmessage=()=>{if(owner===worker&&document.hidden){worker.postMessage(0);tick()}};
+   worker.onerror=()=>{if(worker!==owner)return;owner.terminate();worker=null;clearInterval(interval);interval=setInterval(tick,25)};
    return;
   }catch{}
   interval=setInterval(tick,25)
@@ -12406,6 +12407,9 @@ function spatialProcessor(){
      if(this.initial){this.mapping.set(this.pending);this.identity=this.mapping.every((v,i)=>v===i)}
     }
     this.initial=false
+    // A port may be reassigned without an empty render block between voices.
+    // Start its new feed from zero, leaving other ramps and DSP tails alone.
+    if(d.reset)for(const id of d.reset)this.g.fill(0,8*id,8*id+8)
     this.target.set(d.g)
     this.rx.forEach((r,i)=>{
      const a=d.active[i],e=d.fx[i],source=d.sources?.[i]
@@ -12510,7 +12514,7 @@ document.body.append(field,panel)
 const el=id=>panel.querySelector('#mc'+id)
 const options=xs=>xs.map(x=>'<option>'+x+'</option>').join('')
 const num=(id,min,max,step)=>'<input type="number" id="mc'+id+'" min="'+min+'" max="'+max+'" step="'+step+'">'
-panel.innerHTML=`<header><strong>◌ &nbsp; Spatial</strong><button id="mcFold" title="Fold">−</button><button id="mcClose" title="Close">×</button></header>
+panel.innerHTML=`<header><strong>◌ &nbsp; Spatial</strong><button id="mcFold" aria-label="Fold spatial controls" aria-expanded="true" title="Fold">−</button><button id="mcClose" title="Close">×</button></header>
 <div class="mcBody">
 <div class="mcLine"><label>Layout<select id="mcMode">${options(modes)}</select></label><label>Speakers${num('Count',2,8,1)}</label><label id="mcRate">Orbit Hz${num('Hz',-2,2,.01)}</label></div>
 <div class="mcLine" id="mcStation"><label>Center X %${num('CenterX',10,90,1)}</label><label>Center Y %${num('CenterY',10,90,1)}</label><label>Orbit size %${num('Size',10,100,1)}</label><button id="mcHome" title="Recenter and restore orbit size">Center</button></div>
@@ -12521,7 +12525,7 @@ panel.innerHTML=`<header><strong>◌ &nbsp; Spatial</strong><button id="mcFold" 
 </div><div class="mcLine"><button id="mcReset">Arrange</button><button id="mcLoad">Load patch</button><button id="mcSave">Save patch</button><input hidden type="file" accept=".json" id="mcFile"></div>
 <div class="mcLine"><select aria-label="Output mode" id="mcRoute">${options(['Stereo','Preview','Discrete'])}</select><button id="mcTest">Test</button><button id="mcApply">Apply</button></div>
 <output id="mcStatus" aria-live="polite"></output><small id="mcSourceNote"></small><small>Preview folds to stereo. Recording stays on the stereo mix.</small></div>`
-const status=s=>el('Status').textContent=s
+const status=s=>{el('Status').textContent=s;if(!panel.hidden)place(panel.offsetLeft,panel.offsetTop)}
 // Use one scale for the entire station. A moving center may shorten the orbit,
 // but it must never squash the ring against one edge or move a receiver offstage.
 function orbitScale(){
@@ -12549,10 +12553,14 @@ function sync(){
  el('Count').value=count;el('Hz').value=hz;el('Mode').value=mode;el('Rate').hidden=mode!=='Orbit'
  keys.forEach(k=>{let n=el(k);n.value=['X','Y','R'].includes(k)?Math.round(100*r[k.toLowerCase()]):r[k.toLowerCase()];n.disabled=mode==='Linear'&&['X','Y','R'].includes(k)})
  el('Out').max=count
+ el('Test').disabled=route==='Stereo'||busy
+ el('Test').title='350 ms tone · Out '+r.out+' · follows master volume'
  el('SourceNote').textContent=returns.includes(r.source)?'Fixed '+(r.source.startsWith('Loop')?'Looper':'shared effects')+' return · bypasses field position.':r.source.startsWith('Slot ')?'Slots follow the current live voice order.':'Inputs are remembered per layout. Loop and FX are fixed returns.'
  el('Geometry').hidden=el('Reset').hidden=mode==='Linear'
  el('Hint').textContent=mode==='Linear'?'Pan left to right across '+count+' outputs · equal power':mode==='Fields'?'Drag a speaker · drag the square or scroll for radius':'Drag ⊕ to move · signed Hz sets direction · 0 holds'
  el('Reset').textContent='Ring'
+ // Re-clamp when the station controls expand near the bottom of the viewport.
+ if(!panel.hidden)place(panel.offsetLeft,panel.offsetTop)
  for(let i=0;i<8;i++){
   const b=el('Strip').children[i];b.title='Receiver '+(i+1)+' → Out '+receivers[i].out+' · '+receivers[i].fx
   b.setAttribute('aria-label',b.title)
@@ -12594,11 +12602,11 @@ function tick(initializing=false){
  if(!node||route==='Stereo'||busy&&!initializing)return
  const live=state.voices.filter(v=>!v.dead),present=new Set(live)
  for(const [v,id] of slots)if(!present.has(v)){for(const n of [v.gain,v.subGain])try{n?.disconnect(node,0,id)}catch{}slots.delete(v)}
- const taken=new Set(slots.values()),g=new Float32Array(84*8),active=Array(8).fill(false),positions=receivers.map((_,i)=>layout(i))
+ const reset=[],taken=new Set(slots.values()),g=new Float32Array(84*8),active=Array(8).fill(false),positions=receivers.map((_,i)=>layout(i))
  for(const v of live){
   if(!slots.has(v)){
    let id=0;while(taken.has(id))id++;if(id>=80)continue
-   v.gain.connect(node,0,id);v.subGain?.connect(node,0,id);slots.set(v,id);taken.add(id)
+   v.gain.connect(node,0,id);v.subGain?.connect(node,0,id);slots.set(v,id);taken.add(id);reset.push(id)
   }
   const offset=slots.get(v)*8,x=clamp((v.pan+1)/2,0,1),y=clamp((maxMidi-v.midi)/(maxMidi-minMidi),0,1)
   let power=0
@@ -12623,7 +12631,7 @@ function tick(initializing=false){
   return k<3?1:clamp(p.liveLevel.gain.value,0,1)
  })
  volume.gain.setTargetAtTime(clamp(p.output.level.gain.value,0,1),a.currentTime,.014)
- node.port.postMessage({g,active,trims,outputs:receivers.map(r=>r.out),sources:snapshotInputs(),testGain:liveGain,levels:receivers.map(r=>r.level/100),fx:receivers.map(r=>r.fx)})
+ node.port.postMessage({g,reset,active,trims,outputs:receivers.map(r=>r.out),sources:snapshotInputs(),testGain:liveGain,levels:receivers.map(r=>r.level/100),fx:receivers.map(r=>r.fx)})
 }
 function detach(){
  for(const [bus,tap] of taps){try{bus.disconnect(tap)}catch{}tap.disconnect()}
@@ -12642,12 +12650,16 @@ async function apply(target){
  try{
   if(target!=='Stereo'&&(!state.audio||!state.running))await startAudio()
   a=state.audio;if(!a)throw Error('Start audio first')
+  // Check capabilities before the fade. Failed requests must keep a playing Preview intact.
+  if(target==='Discrete'&&a.destination.maxChannelCount<count){
+   status('Device exposes '+a.destination.maxChannelCount+' channels. '+(route==='Preview'?'Preview stays active.':'Choose Preview. · '+route))
+   return
+  }
   if(target!=='Stereo')await a.resume()
   if(volume&&a.state==='running'){volume.gain.setTargetAtTime(0,a.currentTime,.005);await new Promise(r=>setTimeout(r,32))}
   detach()
   const dest=a.destination
   if(target!=='Stereo'){
-   if(target==='Discrete'&&dest.maxChannelCount<count)throw Error('Device exposes '+dest.maxChannelCount+' channels. Choose Preview.')
    if(!a.audioWorklet)throw Error('Use HTTPS or localhost for spatial audio.')
    if(!loaded){
     const url=URL.createObjectURL(new Blob(['('+spatialProcessor.toString()+')()'],{type:'text/javascript'}))
@@ -12657,7 +12669,7 @@ async function apply(target){
    dest.channelCount=target==='Discrete'?count:2;dest.channelInterpretation='discrete'
    if(!gate){gate=a.createGain();const out=state.performance.output.out;out.disconnect(dest);out.connect(gate).connect(dest)}
    node=new AudioWorkletNode(a,'constil-spatial',{numberOfInputs:84,numberOfOutputs:1,outputChannelCount:[8],channelCount:1,channelCountMode:'explicit'})
-   node.onprocessorerror=()=>{detach();el('Route').value='Stereo';status('DSP stopped · stereo restored')}
+   node.onprocessorerror=()=>{detach();el('Route').value='Stereo';sync();status('DSP stopped · stereo restored')}
    for(const [bus,base] of [[state.performance.loopReturn,80],[state.fx.returnLeveler,82]]){
     const tap=a.createChannelSplitter(2)
     taps.push([bus,tap]);bus.connect(tap)
@@ -12686,7 +12698,7 @@ async function apply(target){
   }
   status(route+' · '+dest.maxChannelCount+' device channels available')
  }catch(e){detach();status(e.message+' · Stereo')}
- finally{busy=false;el('Route').value=route}
+ finally{busy=false;el('Route').value=route;sync()}
 }
 function finishSpatialDrag(cancel=false){
  if(!drag)return
@@ -12759,13 +12771,16 @@ function commit(n){
  let v=n.value
  if(n.type==='number'){
   if(!Number.isFinite(n.valueAsNumber)){sync();return}
-  v=clamp(Math.round(n.valueAsNumber/+n.step)*+n.step,+n.min,+n.max)
+  v=clamp(+(Math.round(n.valueAsNumber/+n.step)*+n.step).toFixed(6),+n.min,+n.max)
  }
  if(k==='CenterX')station.x=v
  else if(k==='CenterY')station.y=v
  else if(k==='Size')station.size=v
  else if(k==='Mode')switchLayout(v)
  else if(k==='Count'){
+  if(route==='Discrete'&&v>a.destination.maxChannelCount){
+   status('Only '+a.destination.maxChannelCount+' outputs available · still using '+count);sync();return
+  }
   if(count!==v){
    count=v;selected=Math.min(selected,count-1)
    for(let i=0;i<count;i++)if(receivers[i].out>count){
@@ -12786,10 +12801,10 @@ for(const k of ['Mode','Count','Hz','CenterX','CenterY','Size',...keys]){
  if(n.type==='number'){
   n.onwheel=e=>{if(n.disabled)return;e.preventDefault();if(e.deltaY>0)n.stepDown();else n.stepUp();commit(n)}
   let start
-  n.onpointerdown=e=>{if(e.button)return;start=[e.clientY,n.valueAsNumber];n.setPointerCapture(e.pointerId)}
-  n.onpointermove=e=>{if(!start||!start.drag&&Math.abs(start[0]-e.clientY)<4)return;start.drag=true;e.preventDefault();n.value=start[1]+Math.round((start[0]-e.clientY)/(e.shiftKey?12:4))*Number(n.step);if(!['Count','Out'].includes(k))commit(n)}
-  n.onpointercancel=()=>{if(start?.drag){n.value=start[1];commit(n)}start=null;sync()}
-  n.onlostpointercapture=()=>{if(start&&n.valueAsNumber!==start[1])commit(n);start=null}
+  n.onpointerdown=e=>{if(e.button||start||busy||!Number.isFinite(n.valueAsNumber))return;start=[e.clientY,n.valueAsNumber,e.pointerId];n.setPointerCapture(e.pointerId)}
+  n.onpointermove=e=>{if(!start||start[2]!==e.pointerId||!start.drag&&Math.abs(start[0]-e.clientY)<4)return;start.drag=true;e.preventDefault();n.value=clamp(+(start[1]+Math.round((start[0]-e.clientY)/(e.shiftKey?12:4))*Number(n.step)).toFixed(6),+n.min,+n.max);if(!['Count','Out'].includes(k))commit(n)}
+  n.onpointercancel=e=>{if(start?.[2]!==e.pointerId)return;if(start.drag){n.value=start[1];commit(n)}start=null;sync()}
+  n.onlostpointercapture=e=>{if(start?.[2]!==e.pointerId)return;if(start.drag&&n.valueAsNumber!==start[1])commit(n);start=null}
  }
 }
 el('Apply').onclick=()=>{
@@ -12797,7 +12812,7 @@ el('Apply').onclick=()=>{
  if(node&&target===route){status(route+' · already active');return}
  return apply(target)
 }
-el('Test').title='350 ms tone on the selected output, follows master volume';el('Test').onclick=()=>{if(!node||busy)return status('Apply Preview or Discrete first');node.port.postMessage({test:selected});status('Test · output '+receivers[selected].out)}
+el('Test').onclick=()=>{if(!node||busy)return status('Apply Preview or Discrete first');node.port.postMessage({test:selected});status('Test · output '+receivers[selected].out)}
 el('Reset').onclick=arrange
 el('Save').onclick=()=>{
  const link=document.createElement('a')
@@ -12826,7 +12841,7 @@ function place(x,y){panel.style.left=clamp(x,0,Math.max(0,innerWidth-panel.offse
 header.onpointerdown=e=>{if(e.target.closest('button'))return;move=[e.clientX-panel.offsetLeft,e.clientY-panel.offsetTop];header.setPointerCapture(e.pointerId)}
 header.onpointermove=e=>{if(move)place(e.clientX-move[0],e.clientY-move[1])}
 header.onlostpointercapture=()=>move=null
-el('Fold').onclick=()=>{const body=panel.querySelector('.mcBody');body.hidden=!body.hidden;el('Fold').textContent=body.hidden?'+':'−';place(panel.offsetLeft,panel.offsetTop)}
+el('Fold').onclick=()=>{const body=panel.querySelector('.mcBody');body.hidden=!body.hidden;const b=el('Fold');b.textContent=body.hidden?'+':'−';b.title=body.hidden?'Expand':'Fold';b.setAttribute('aria-label',b.title+' spatial controls');b.setAttribute('aria-expanded',String(!body.hidden));place(panel.offsetLeft,panel.offsetTop)}
 function toggle(){
  finishSpatialDrag(true);move=null;panel.hidden=field.hidden=!panel.hidden
  if(!panel.hidden){sync();place(panel.offsetLeft,panel.offsetTop);status(route+' · '+(state.audio?.destination.maxChannelCount??'Start audio for')+' device channels')}
