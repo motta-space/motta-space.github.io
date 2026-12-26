@@ -21,7 +21,7 @@
  #inspector button,#inspector select,#panel button,#panel select{min-height:40px}#inspector input[type=range],#panel input[type=range]{min-height:28px}
  #inspector label{margin:2px 0}#inspector{align-content:start;gap:3px}
 }
-</style><style>html{background:#121b16}#intro,#start{background:#131c17!important;color:#c4d2bc!important}#intro button,#start button{background:#26382b!important;color:#c4d2bc!important;border:1px solid #526b52!important}</style></head><body>
+</style><style>html{background:#121b16}#intro,#start{background:#131c17!important;color:#c4d2bc!important}#intro button,#start button{background:#26382b!important;color:#c4d2bc!important;border:1px solid #526b52!important}</style><style>body,canvas,button,label,output,.gridrow,.cell,.step,.center-tools,.track{-webkit-user-select:none;user-select:none}input,textarea,[contenteditable=true]{-webkit-user-select:text;user-select:text}#main-tempo{touch-action:none;cursor:ns-resize}</style></head><body>
 <header><div class="brand"><h1>Suture</h1><small>Playable threads</small></div><div class="row"><label style="display:inline-flex;align-items:center;gap:5px;font:12px monospace">Tempo <input id="main-tempo" type="number" min="8" max="360" value="72" style="width:60px;background:#201e27;color:inherit;border:1px solid #59505e;padding:5px" aria-label="Suture tempo"></label><button id="host-tempo" hidden aria-pressed="false" title="Link Suture tempo to the studio master tempo">Link BPM</button><button id="voiceDock" type="button" aria-controls="inspector" aria-expanded="false">Voice</button><button id="settings" aria-controls="panel" aria-expanded="false">Material</button><button id="mute" aria-pressed="false">Mute</button><button id="helpBtn" aria-label="Help">?</button></div></header>
 <main><canvas id="field" aria-label="Sonic thread network"></canvas><div id="sceneNote">Touch the field.</div>
 <div id="inspector" hidden><span class="micro">Selected <span id="pitchName"></span></span><label>Clock <output id="rateOut"></output></label><input id="rate" type="range" min=".3" max="2.4" step=".05" value="1" aria-label="Selected clock rate"><label for="scoreSlot">Score slot</label><select id="scoreSlot" aria-label="Selected voice score slot"><option value="0">Unassigned</option><option value="1">Voice 1</option><option value="2">Voice 2</option><option value="3">Voice 3</option><option value="4">Voice 4</option></select><div class="row"><button id="pin" aria-pressed="false">Anchor</button><button id="remove">Release</button></div></div>
@@ -29,7 +29,7 @@
 <div id="help" hidden><button id="helpClose">Close</button><small>How to play</small><p><strong>Grow:</strong> click empty space to add a voice; drag a voice to move and tune it. Select a voice to change its clock or anchor it.</p><p><strong>Stitch:</strong> click two voices to connect them; repeat to cut the thread. Their clocks pull towards one another. <strong>Brush:</strong> sweep across threads to excite them.</p><p><strong>Tide:</strong> toggle slow autonomous motion. <strong>Hold time:</strong> pause clocks, keeping the sustained bed and manual brushing. <strong>Hold pitch:</strong> preserve tuning during movement and harmony changes. Capture records four seconds of the dry instrument locally, then uses it for grains. Import uses your own audio, locally.</p><p>Keys: 1 grow, 2 stitch, 3 brush, space hold time, P hold pitch, R release all. Saved scores preserve the network, phases and score slots, but not imported audio. In Gravity Studio, assign a selected voice to a free score slot (1–4). Released voices leave silent slots; assign a replacement explicitly.</p></div></main>
 <footer><div class="row"><button id="grow" aria-pressed="true">Grow</button><button id="stitch" aria-pressed="false">Stitch</button><button id="brush" aria-pressed="false">Brush</button><button id="tide" aria-pressed="true">Tide</button><button id="freeze" aria-pressed="false">Hold time</button><button id="clear">Release all</button></div><div id="status">silent</div></footer>
 <div id="intro"><div class="entry"><svg viewBox="0 0 144 110" fill="none"><path d="M14 79 Q76 12 130 72 Q72 111 32 19 Q93 44 14 79" stroke="#e6ae9b" stroke-width="1"/><path d="M14 79 Q74 52 130 72 M32 19 Q89 2 130 72" stroke="#9bcac3" stroke-width="1"/><circle cx="14" cy="79" r="3" fill="#e6ae9b"/><circle cx="130" cy="72" r="3" fill="#e6ae9b"/><circle cx="32" cy="19" r="3" fill="#9bcac3"/></svg><button id="begin">Click to begin</button><p>Every thread is a relationship.</p></div></div>
-<script src="../studio-slider.js?v=1"></script><script src="../studio-timbre.js?v=5"></script><script src="../studio-bridge.js?v=3740" data-module="2"></script><script src="../studio-harmony.js?v=3655"></script><script src="../studio-select.js?v=3740"></script>
+<script src="../studio-slider.js?v=1"></script><script src="../studio-timbre.js?v=5"></script><script src="../studio-bridge.js?v=3742" data-module="2"></script><script src="../studio-harmony.js?v=3655"></script><script src="../studio-select.js?v=3742"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),canvas=$('field'),g=canvas.getContext('2d'),TAU=Math.PI*2,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),rand=(a,b)=>a+Math.random()*(b-a),hz=n=>440*2**((n-69)/12),val=id=>+$(id).value;
@@ -142,4 +142,34 @@ window.StudioModule={
 };
 
 {const bound=(n,a,b)=>Math.max(a,Math.min(b,n));window.StudioHarmony?.expand(harmony,$("chord"));let hostTempoLink=false;if(document.documentElement.classList.contains("studio-embedded")){$("host-tempo").hidden=false;$("host-tempo").onclick=()=>{hostTempoLink=!hostTempoLink;$("host-tempo").setAttribute("aria-pressed",String(hostTempoLink));};} $("main-tempo").onchange=()=>{const v=Math.max(8,Math.min(360,+$("main-tempo").value||72));if(hostTempoLink)parent.StudioAudio?.setTempo(v);$("tempo").value=v;$("tempo").dispatchEvent(new Event("input",{bubbles:true}));$("main-tempo").value=v;};$("tempo").addEventListener("input",()=>$("main-tempo").value=$("tempo").value);setInterval(()=>{if(hostTempoLink){const b=parent.StudioAudio?.tempoState();if(b!=null&&+$("tempo").value!==b){$("tempo").value=b;$("tempo").dispatchEvent(new Event("input",{bubbles:true}))}}if(document.activeElement!==$("main-tempo"))$("main-tempo").value=$("tempo").value;},600);C4Select.install(window.StudioModule,{bounds:{minX:.035,maxX:.965,minY:.06,maxY:.94},spawn:p=>add(p.x,p.y),remove:v=>release(v),duplicate:(v,p)=>add(p.x,p.y,{rate:v.rate,phase:v.phase,held:v.held,pinned:v.pinned}),onMode:()=>finishField(),items:()=>voices,canvas:canvas,ready:()=>started,anchor:'grow',modes:['grow','stitch','brush'],pick:hit,select,valid:v=>voices.includes(v),move:(v,p)=>{v.x=bound(p.x,.035,.965);v.y=bound(p.y,.06,.94);v.vx=v.vy=0}});}
+</script><script>
+(()=>{
+ const n=document.getElementById('main-tempo');if(!n)return
+ n.title='Drag vertically · Shift for fine adjustment · Type BPM'
+ let d
+ n.addEventListener('pointerdown',e=>{if(e.button!==0||n.disabled)return;d={id:e.pointerId,y:e.clientY,v:Number.isFinite(n.valueAsNumber)?n.valueAsNumber:+document.getElementById('tempo').value};n.setPointerCapture(e.pointerId)})
+ n.addEventListener('pointermove',e=>{
+  if(!d||e.pointerId!==d.id)return
+  const dy=d.y-e.clientY
+  if(!d.drag&&Math.abs(dy)<4)return
+  d.drag=true;e.preventDefault();window.getSelection()?.removeAllRanges()
+  const v=Math.max(+n.min,Math.min(+n.max,d.v+Math.round(dy/(e.shiftKey?10:2))))
+  if(v!==n.valueAsNumber){n.value=v;n.dispatchEvent(new Event('change',{bubbles:true}))}
+ })
+ function cancelDrag(){
+  if(d?.drag){n.value=d.v;n.dispatchEvent(new Event('change',{bubbles:true}))}
+  d=null
+ }
+ n.addEventListener('pointercancel',cancelDrag)
+ n.addEventListener('pointerup',()=>{d=null})
+ n.addEventListener('lostpointercapture',cancelDrag)
+ window.addEventListener('blur',cancelDrag)
+ n.addEventListener('wheel',e=>{
+  if(n.disabled||!e.deltaY)return
+  e.preventDefault()
+  const base=Number.isFinite(n.valueAsNumber)?n.valueAsNumber:+document.getElementById('tempo').value
+  n.value=Math.max(+n.min,Math.min(+n.max,base-Math.sign(e.deltaY)))
+  n.dispatchEvent(new Event('change',{bubbles:true}))
+ },{passive:false})
+})()
 </script></body></html>
