@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><title>constil8t0R v6.229 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.229', donationURL:''});
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><title>constil8t0R v6.230 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.230', donationURL:''});
 </script>
 <script id="v6161-platform-gate">
 (()=>{
@@ -12306,6 +12306,10 @@ body.constil-started.living-preview #betaCommunity{display:flex}
 #mcField #mcRadiusHandle{width:14px;height:14px;min-height:14px;min-width:14px;padding:0;border-radius:3px;background:#a4e1d4;border:2px solid #183239;cursor:nwse-resize}
 #mcField #mcRadiusHandle:before{display:none}
 #mcField button.picked:before{border:1px solid #a4e1d4aa}
+
+#mcStrip button{padding:3px 0 6px;line-height:1.2;font-variant-numeric:tabular-nums}
+#mcStrip button:before{content:attr(data-output);display:block;font-size:10px;opacity:.8;order:2}
+#mcPanel #mcStrip button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
 </style><script>// This function is serialized into a dedicated AudioWorklet scope.
 function spatialProcessor(){
  const N=1024,mask=N-1,pi=Math.PI,win=Float32Array.from({length:N},(_,i)=>.5-.5*Math.cos(2*pi*i/N))
@@ -12388,10 +12392,20 @@ function spatialProcessor(){
  class Spatial extends AudioWorkletProcessor{
   constructor(){
    super();this.rx=Array.from({length:8},()=>new Receiver());this.g=new Float32Array(84*8);this.target=new Float32Array(84*8)
+   // Output permutation changes must leave receiver FFT, grain and filter histories intact.
+   this.mapping=Uint8Array.from([0,1,2,3,4,5,6,7])
+   this.next=this.mapping.slice();this.pending=this.mapping.slice()
+   this.frame=new Float32Array(8);this.ramp=Math.max(1,Math.round(sampleRate*.015))
+   this.remaining=0;this.initial=true;this.identity=true
    this.peaks=new Float32Array(8);this.meterSamples=0
    this.port.onmessage=({data:d})=>{
     if(d.stop){this.done=true;return}
     if(d.test!=null){const r=this.rx[d.test];r.length=r.test=Math.round(sampleRate*.35);return}
+    if(d.outputs){
+     for(let i=0;i<8;i++)this.pending[d.outputs[i]-1]=i
+     if(this.initial){this.mapping.set(this.pending);this.identity=this.mapping.every((v,i)=>v===i)}
+    }
+    this.initial=false
     this.target.set(d.g)
     this.rx.forEach((r,i)=>{
      const a=d.active[i],e=d.fx[i],source=d.sources?.[i]
@@ -12410,6 +12424,29 @@ function spatialProcessor(){
      if(e!==r.effect||a&&!r.active){r.age=0;r.captured=false;r.tail.fill(0)}
      r.targetLevel=d.levels?.[i]??1;r.effect=e;r.active=a;r.k=1-Math.exp(-2*pi*185/sampleRate)
     })
+   }
+  }
+  patch(out,size){
+   if(!this.remaining){
+    let changed=false
+    for(let i=0;i<8;i++)if(this.pending[i]!==this.mapping[i]){changed=true;break}
+    if(!changed&&this.identity)return
+    if(changed){this.next.set(this.pending);this.remaining=this.ramp}
+   }
+   const values=this.frame,from=this.mapping,to=this.next
+   for(let n=0;n<size;n++){
+    for(let ch=0;ch<8;ch++)values[ch]=out[ch][n]
+    if(this.remaining){
+     const t=1-(--this.remaining)/this.ramp
+     for(let ch=0;ch<8;ch++){
+      const v=values[from[ch]]
+      out[ch][n]=v+(values[to[ch]]-v)*t
+     }
+     if(!this.remaining){
+      from.set(to);this.identity=true
+      for(let i=0;i<8;i++)if(from[i]!==i)this.identity=false
+     }
+    }else for(let ch=0;ch<8;ch++)out[ch][n]=values[from[ch]]
    }
   }
   process(inputs,outputs){
@@ -12431,6 +12468,7 @@ function spatialProcessor(){
     }
     this.peaks[j]=peak
    }
+   this.patch(out,size)
    this.meterSamples+=size
    if(this.meterSamples>=sampleRate/12){
     this.port.postMessage?.({peaks:Array.from(this.peaks)})
@@ -12516,7 +12554,9 @@ function sync(){
  el('Hint').textContent=mode==='Linear'?'Pan left to right across '+count+' outputs · equal power':mode==='Fields'?'Drag a speaker · drag the square or scroll for radius':'Drag ⊕ to move · signed Hz sets direction · 0 holds'
  el('Reset').textContent='Ring'
  for(let i=0;i<8;i++){
-  const b=el('Strip').children[i];b.title='Receiver '+(i+1)+' → Out '+receivers[i].out+' · '+receivers[i].fx;b.hidden=i>=count;b.setAttribute('aria-pressed',i===selected)
+  const b=el('Strip').children[i];b.title='Receiver '+(i+1)+' → Out '+receivers[i].out+' · '+receivers[i].fx
+  b.setAttribute('aria-label',b.title)
+  b.dataset.output='→'+receivers[i].out;b.hidden=i>=count;b.setAttribute('aria-pressed',i===selected)
   field.children[i].hidden=i>=count
  }
  paint()
@@ -12583,7 +12623,7 @@ function tick(initializing=false){
   return k<3?1:clamp(p.liveLevel.gain.value,0,1)
  })
  volume.gain.setTargetAtTime(clamp(p.output.level.gain.value,0,1),a.currentTime,.014)
- node.port.postMessage({g,active,trims,sources:snapshotInputs(),testGain:liveGain,levels:receivers.map(r=>r.level/100),fx:receivers.map(r=>r.fx)})
+ node.port.postMessage({g,active,trims,outputs:receivers.map(r=>r.out),sources:snapshotInputs(),testGain:liveGain,levels:receivers.map(r=>r.level/100),fx:receivers.map(r=>r.fx)})
 }
 function detach(){
  for(const [bus,tap] of taps){try{bus.disconnect(tap)}catch{}tap.disconnect()}
@@ -12634,7 +12674,7 @@ async function apply(target){
    split=a.createChannelSplitter(8);node.connect(split)
    merger=a.createChannelMerger(dest.channelCount);volume=a.createGain();volume.gain.value=0
    for(let i=0;i<count;i++){
-    const n=receivers[i].out-1
+    const n=i
     if(target==='Discrete')split.connect(merger,i,n)
     else for(let side=0;side<2;side++){
      const gain=a.createGain();paths.push(gain);gain.gain.value=(side?Math.sin:Math.cos)(n/(count-1)*Math.PI/2)/Math.sqrt(count/2)
@@ -12735,7 +12775,9 @@ function commit(n){
    changed()
   }
  }else if(k==='Hz')hz=v
- else if(k==='Out'){if(v===r.out)return sync();const other=receivers.find(x=>x.out===v);if(other)other.out=r.out;r.out=v;changed()}
+ else if(k==='Out'){if(v===r.out)return sync();const other=receivers.find(x=>x.out===v);if(other)other.out=r.out;r.out=v
+  if(node)tick()
+  status('Receiver '+(selected+1)+' → Out '+v+' · '+route)}
  else r[k.toLowerCase()]=['X','Y','R'].includes(k)?v/100:v
  sync()
 }
@@ -12750,7 +12792,11 @@ for(const k of ['Mode','Count','Hz','CenterX','CenterY','Size',...keys]){
   n.onlostpointercapture=()=>{if(start&&n.valueAsNumber!==start[1])commit(n);start=null}
  }
 }
-el('Apply').onclick=()=>apply(el('Route').value)
+el('Apply').onclick=()=>{
+ const target=el('Route').value
+ if(node&&target===route){status(route+' · already active');return}
+ return apply(target)
+}
 el('Test').title='350 ms tone on the selected output, follows master volume';el('Test').onclick=()=>{if(!node||busy)return status('Apply Preview or Discrete first');node.port.postMessage({test:selected});status('Test · output '+receivers[selected].out)}
 el('Reset').onclick=arrange
 el('Save').onclick=()=>{
