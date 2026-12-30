@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.4.7 beta"><title>constil8t0R v6.4.7 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.4.7', donationURL:''});
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.4.8 beta"><title>constil8t0R v6.4.8 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.4.8', donationURL:''});
 </script>
 <script id="v6161-platform-gate">
 (()=>{
@@ -11089,7 +11089,8 @@ body[data-instrument-style=monograph] #livingLoopPanel{background:#242424;color:
  function disconnectScope(s){
   if(!s.tap)return;
   try{s.tap.disconnect(s.probe)}catch(_){}
-  s.tap=s.probe=null;
+  if(s.split648){try{s.tap.disconnect(s.split648);s.split648.disconnect()}catch(_){}}
+  s.split648=s.channels648=s.tap=s.probe=null;
  }
  // One shared analyser per audible slot, including with the mixer closed.
  window.loopSignal646=i=>{
@@ -11100,6 +11101,41 @@ body[data-instrument-style=monograph] #livingLoopPanel{background:#242424;color:
   if(!s.tap){s.probe=s.gain.context.createAnalyser();s.probe.fftSize=signal.length;s.gain.connect(s.probe);s.tap=s.gain}
   s.probe.getFloatTimeDomainData(signal);signal.phase=phaseAt(s)
   return signal
+ }
+ // Stereo energy is measured after filtering, drift and level. The original
+ // mono scope stays independent, including for phase-inverted recordings.
+ window.loopField648=i=>{
+  const trace=window.loopSignal646(i)
+  if(!trace)return null
+  const s=slots[i],ctx=s.gain.context
+  if(!s.split648){
+   s.split648=ctx.createChannelSplitter(2);s.gain.connect(s.split648)
+   s.channels648=[0,1].map(side=>{
+    const a=ctx.createAnalyser();a.fftSize=1024;a.smoothingTimeConstant=.32
+    s.split648.connect(a,side)
+    return {a,pcm:new Float32Array(1024),bins:new Float32Array(512)}
+   })
+  }
+  let power=0,moment=0,total=0
+  for(const c of s.channels648){
+   c.a.getFloatTimeDomainData(c.pcm)
+   let squares=0
+   for(let j=0;j<1024;j++)squares+=c.pcm[j]*c.pcm[j]
+   c.power=squares/1024;power+=c.power
+   if(c.power<1e-10)continue
+   c.a.getFloatFrequencyData(c.bins)
+   for(let j=1;j<512;j++){
+    if(c.bins[j]<-92)continue
+    const weight=10**(c.bins[j]/10)
+    moment+=weight*Math.log2(j*ctx.sampleRate/1024/440);total+=weight
+   }
+  }
+  const [l,r]=s.channels648
+  trace.level=Math.sqrt(power*.5)
+  trace.balance=(r.power-l.power)/(power+1e-12)
+  trace.note=total?69+12*moment/total:NaN
+  trace.channel=l.power>=r.power?l.pcm:r.pcm
+  return trace
  }
  function drawScopes(){
   let live=false;
@@ -15663,39 +15699,55 @@ window.skyFlow646=(time,W,H,pointer,detail)=>{
   cx.beginPath();cx.arc(x,y,.38+d*.94,0,tau);cx.fill()
  }
  if(!still)window.speakerWake646?.((i,x,y,lit)=>wake(paths[4+i],30+x*(W-60),25+y*(H-50),time,'#96dfd6',lit?.88:.51,1050,1.3))
- const loops=window.loopSignal646;window.loopActive646=false
+ const occupied=[]
+ window.loopActive646=false
  for(let i=0;i<4;i++){
-  const o=paths[i],s=loops?.(i)
-  if(!s){o.energy=0;o.points.length=0;continue}
-  window.loopActive646=true;let sum=0,edges=0
-  for(let j=1;j<512;j++){sum+=s[j]*s[j];edges+=Math.abs(s[j]-s[j-1])}
-  const rms=Math.sqrt(sum/511),raw=Math.tanh(rms*23),bright=Math.min(1,edges/(511*rms+.0001)*3)
-  o.energy+=(raw-o.energy)*(1-Math.exp(-dt*(raw>o.energy?37:6)))
+  const o=paths[i],s=window.loopField648?.(i)
+  if(!s){o.energy=0;o.points.length=0;o.x=null;continue}
+  window.loopActive646=true
+  const raw=Math.tanh(s.level*13)
+  o.energy+=(raw-o.energy)*(1-Math.exp(-dt*(raw>o.energy?31:9)))
   const e=o.energy
-  if(e<.006){o.points.length=0;continue}
-  const k=t*.235+i*tau/4+.21*Math.sin(t*.38+i*2),ph=still?0:s.phase*tau
-  const x=W*(.5+.315*Math.cos(k)+.067*Math.sin(k*2.1+i))-px*17
-  const y=H*(.49+.288*Math.sin(k)+.067*Math.cos(k*3.1+t*.12))-py*15
-  const hue=colors[i],size=Math.min(W,H),L=Math.min(W*.25,size*.36)*(1+.22*e)
-  if(!still)wake(o,x,y,time,hue,e,1440,2.1)
-  cx.save();cx.translate(x,y);cx.rotate(.48*Math.sin(k*1.5+i)+.17*(i-1.5))
-  const glow=cx.createRadialGradient(0,0,1,0,0,L*.31+1)
-  glow.addColorStop(0,hue);glow.addColorStop(1,hue+'00')
-  cx.globalAlpha=.105*e;cx.fillStyle=glow;cx.fillRect(-L*.32,-L*.32,L*.64,L*.64)
-  cx.strokeStyle=cx.fillStyle=hue
-  for(let layer=0;layer<(detail?2:1);layer++){
-   cx.globalAlpha=(layer?.22:.82)*Math.sqrt(e);cx.lineWidth=layer?.75:1.27;cx.beginPath()
-   for(let j=0;j<=128;j++){
-    const u=j/128-.5,envelope=Math.cos(u*Math.PI)**2
-    const wave=Math.tanh(s[Math.min(511,j*4)]*17)
-    const bend=Math.sin(u*(7+i)+k*3+layer*.6)*.076+Math.cos(ph+u*12)*.024
-    const dy=L*envelope*(bend+wave*(.091+.05*bright)*(layer?-.62:1))
-    cx.lineTo(u*L,dy)
-   }
-   cx.stroke()
+  if(e<.009){o.points.length=0;o.x=null;continue}
+  const targetX=W*(.5+.385*s.balance)
+  const targetY=Number.isFinite(s.note)?clamp(midiY(clamp(s.note,minMidi,maxMidi)),H*.12,H*.87):o.y??H*.5
+  const f=1-Math.exp(-dt*5.7)
+  if(o.x==null){o.x=targetX;o.y=targetY}
+  if(!still){o.x+=(targetX-o.x)*f;o.y+=(targetY-o.y)*f}
+  const hue=colors[i],L=Math.min(148,W*.175,H*.245)*(.61+.39*e)
+  const x=o.x
+  let y=o.y
+  // Separate only near-coincident traces. No decorative orbital phase.
+  const gap=Math.min(23,H*.05)
+  for(const offset of [0,1,-1,2,-2,3,-3]){
+   const yy=o.y+gap*offset
+   if(yy>10&&yy<H-12&&occupied.every(q=>Math.abs(q.x-x)>L*.8||Math.abs(q.y-yy)>=gap-.1)){y=yy;break}
   }
-  cx.globalAlpha=.9*Math.sqrt(e);cx.beginPath();cx.arc(0,0,1.5+raw*2.6,0,tau);cx.fill()
-  cx.font='10px system-ui';cx.textAlign='center';cx.globalAlpha=.76*Math.sqrt(e);cx.fillText(i+1,0,-Math.min(L*.19+6,53))
+  occupied.push({x,y})
+  o.drawY=o.drawY==null||!o.points.length?y:o.drawY+(y-o.drawY)*Math.min(1,dt*11)
+  y=o.drawY
+  if(!still)wake(o,x,y,time,hue,e*.54,670,1)
+  cx.save();cx.translate(x,y)
+  const intensity=Math.sqrt(e)*(state.voices.length?.56:1)
+  const glow=cx.createRadialGradient(0,0,0,0,0,L*.26)
+  glow.addColorStop(0,hue);glow.addColorStop(1,hue+'00')
+  cx.globalAlpha=.064*e;cx.fillStyle=glow;cx.fillRect(-L*.27,-L*.27,L*.54,L*.54)
+  cx.strokeStyle=cx.fillStyle=hue
+  cx.globalAlpha=.57*intensity;cx.lineWidth=1.1;cx.beginPath()
+  const pcm=s.channel
+  let start=0
+  // Trigger on a rising crossing to stabilise sustained notes.
+  for(let n=1;n<512;n++)if(pcm[n-1]<=0&&pcm[n]>0){start=n;break}
+  const marker=Math.round((still?.5:s.phase)*128)
+  let mx=0,my=0
+  for(let j=0;j<=128;j++){
+   const u=j/128-.5
+   const dy=-Math.tanh(pcm[start+Math.min(511,j*4)]*12)*L*.077*Math.cos(u*Math.PI)
+   cx.lineTo(u*L,dy)
+   if(j===marker){mx=u*L;my=dy}
+  }
+  cx.stroke()
+  cx.globalAlpha=.74*intensity;cx.beginPath();cx.arc(mx,my,1+raw,0,tau);cx.fill()
   cx.restore()
  }
  cx.restore()
