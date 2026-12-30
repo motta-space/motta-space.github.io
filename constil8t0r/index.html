@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.5.3 beta"><title>constil8t0R v6.5.3 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.5.3', donationURL:''});
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.5.4 beta"><title>constil8t0R v6.5.4 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.5.4', donationURL:''});
 </script>
 <script id="v6161-platform-gate">
 (()=>{
@@ -4450,7 +4450,7 @@ function toggleSequence(){phraseBank.stop();
  const k=state.keyboard;if(k.playing){stopSequence();return}
  if(!k.sequence.length){ensureStarterSequence();if(!k.sequence.length){setStatus('Add or record chords first');return}}
  if(!k.enabled)setKeyboardEnabled(true);
- const join649=window.loopGridState649?.()||0;window.beatPod650?.transport(true)
+ const join649=window.loopGridState649?.()||(window.beatPod650?.running?.()?1:0);window.beatPod650?.transport(true)
  if(!join649&&!window.externalBeat64){rate64=state.transport.bpm/60;beatBase64=0;densityEpoch=state.audio?.currentTime||0}
  k.playing=true;k.paused=false;k.pausedElapsed=0;k.stepIndex=0;
  if(window.externalBeat64||join649){
@@ -8465,9 +8465,9 @@ body:not(.compact-view) #xyFullscreenFloat{top:12px!important;right:132px!import
    const minHold=blend(blend(1900,950,first),360,second);
    if(shouldHold!==freezeState&&t-freezeLast>minHold){
     freezeState=shouldHold;freezeLast=t;
-    try{state.fx.proximityGrain.port?.postMessage({type:'hold',on:freezeState})}catch(_){}
+    try{state.fx.proximityGrain.port?.postMessage({type:'hold',on:freezeState});window.beatPod650?.cloudPort?.()?.postMessage({type:'hold',on:freezeState})}catch(_){}
    }
-   const post=state.fx.proximityGrain.port;
+   for(const post of [state.fx.proximityGrain.port,window.beatPod650?.cloudPort?.()])
    try{post?.postMessage({type:'grain',sec:grainSec});post?.postMessage({type:'rate',rate});post?.postMessage({type:'density',value:density});post?.postMessage({type:'jitter',value:jitter});post?.postMessage({type:'activity',value:activity});post?.postMessage({type:'spread',value:.27+visual.x*.47})}catch(_){}
    const mix=clamp(m.mix||0,0,1);
    // Audibly present at half Mix; compensate sparse grains a little without
@@ -8959,7 +8959,7 @@ body.beta-focus .stage-center .xy-tools{max-width:calc(100% - 112px)!important}
  const launch=document.getElementById('launchMessage'),field=document.getElementById('sky'),body=document.body;
  if(!launch||!field)return;
  body.append(launch);body.classList.add('constil-await-begin');
- const inner=launch.querySelector('.launchinner');inner.innerHTML='<button type="button" class="constil-intro-start" id="constilBegin">Click to begin</button><button type="button" id="constilTutorial">Tutorial</button><a id="motta-space-portfolio" href="https://motta-space.github.io/" target="_blank" rel="noopener noreferrer">Portfolio ↗</a><span id="audioNotice" role="status"></span>';
+ const inner=launch.querySelector('.launchinner');inner.innerHTML='<button type="button" class="constil-intro-start" id="constilBegin">Click to begin</button><button type="button" id="constilTutorial">Play tutorial</button><a id="motta-space-portfolio" href="https://motta-space.github.io/" target="_blank" rel="noopener noreferrer">Portfolio ↗</a><span id="audioNotice" role="status"></span>';
  const mark=document.querySelector('.brand-lockup svg.graffiti-mark');
  if(mark&&inner){const wrap=document.createElement('div');wrap.id='entryMark';wrap.setAttribute('aria-hidden','true');const clone=mark.cloneNode(true);const ids=new Map();clone.querySelectorAll('[id]').forEach(n=>{ids.set(n.id,'labintro-'+n.id);n.id='labintro-'+n.id});for(const n of [clone,...clone.querySelectorAll('*')])for(const a of [...n.attributes]){let v=a.value;for(const [old,id] of ids){v=v.replaceAll('url(#'+old+')','url(#'+id+')');if(v==='#'+old)v='#'+id}if(v!==a.value)n.setAttribute(a.name,v)}wrap.append(clone);inner.prepend(wrap);
  const line=document.createElement('span');line.id='entryLine';line.innerHTML='<span>SPATIAL HARMONIC SYNTHESIZER</span><i></i>';line.lastChild.textContent=document.title.split(' ')[1]+' BETA';wrap.after(line);
@@ -8979,7 +8979,7 @@ body.beta-focus .stage-center .xy-tools{max-width:calc(100% - 112px)!important}
 
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const wait=(fn,ms)=>setTimeout(fn,reduced?0:ms);
- function finish(){body.classList.remove('constil-first-reveal','constil-voices-emerging');body.classList.add('constil-started');atmosphere.remove();launch.removeEventListener('pointermove',move);phase=3;if(tutorialRequested)window.__constilStartTutorial?.();}
+ function finish(){body.classList.remove('constil-first-reveal','constil-voices-emerging');body.classList.add('constil-started');atmosphere.remove();launch.removeEventListener('pointermove',move);phase=3;if(tutorialRequested)window.quest654?.();}
  function reveal(){body.classList.remove('constil-await-cluster');body.classList.add('constil-first-reveal');wait(finish,900);}
  button.addEventListener('click',async e=>{
   e.preventDefault();e.stopPropagation();if(phase!==0||button.disabled)return;
@@ -8991,8 +8991,8 @@ body.beta-focus .stage-center .xy-tools{max-width:calc(100% - 112px)!important}
   phase=1;cancelAnimationFrame(frame);button.disabled=true;tutorial.disabled=true;body.classList.add('constil-button-leaving');
   wait(()=>{launch.classList.add('hidden');launch.style.setProperty('display','none','important');body.classList.replace('constil-await-begin','constil-await-cluster');body.classList.remove('constil-button-leaving');
    wait(()=>{try{setXYTool('spawn');
-    body.classList.toggle('firstSky',!tutorialRequested);
-    if(tutorialRequested)spawnConstellation({x:field.width*.5,y:field.height*.5});
+    body.classList.add('firstSky');
+    if(tutorialRequested)chooseConstellationShape(0);
     else{
      const pool=constellationTemplates.map((c,i)=>[i,c.points.length]).filter(([,n])=>n>=5&&n<=12);
      chooseConstellationShape(pool[Math.floor(Math.random()*pool.length)][0]);
@@ -9194,12 +9194,12 @@ const topics=[
 ['Chord Bloom','At zero, chord changes use pitch transition alone. Higher Bloom adds a gentler, longer volume and low-pass filter opening as the new harmony arrives.','#mainChordBloom,#studioChordBloom,#keyboardBloom','Harmony'],
 ['Tone & voices','Shape individual voices or use Tone to change the oscillator character.','#voiceMiniEdit,#voiceContext149','Tone'],
 ['Envelope','On the piano, choose ADSR. Edit the curve and trim Melody. Tap ADSR again to hide the editor while keeping the same note mode.','[data-quick="envelope"]','Envelope'],
-['Grain Field','Field Morph moves a grain cloud through live voices. Loop Morph changes playback texture independently.','[data-quick="morph"]'],
+['Grain Field','Move the field over voices. Enable Morph on Groove to process nearby hits, including Glitch. Loop Morph changes playback texture independently.','[data-quick="morph"]'],
 ['Microphone input','The MIC shortcut opens audio input controls for microphone-triggered interaction. Microphone access requires browser permission.','[data-quick="input"]'],
 ['Effects','Studio FX shapes sends and the live filter. Use Input for MIDI devices, channel selection and Learn.','[data-quick="fx"]','FX'],
 ['Performance filter','CLOSE sweeps toward low-pass; OPEN sweeps toward high-pass. Adjust seconds by scrolling or dragging the duration; click again to stop.','#filterSweepControls'],
 ['Shortcuts','Hold ? to see your current keys. Tap ? on the piano to enable hints or presentation captions. Change assignments in Mapping.','#shortcutMappingRows select','Mapping'],
-['Record','Tap 1–4 to record or finish loops. Hold 3 seconds to clear. Mixer quantizes starts, stops and reversals. Tape 1× preserves pitch. Disable Record Groove to leave drums out of new takes. REC saves the performance.','.constil-recorder'],
+['Record','Tap 1–4 to record or finish loops. Hold 3 seconds to clear. Choose a Mixer grid for starts, stops and reversals. Tape 1× preserves pitch. Enable Record Groove to include drums in new takes. REC saves the performance.','.constil-recorder'],
 ['Help shortcut','The information icon opens this guide and the shortcut reference whenever you need them. Exit the tour at any time.','[data-quick="help"],#consoleHelp'],
 ['View','Press Tab to switch Play and Studio without stopping audio. Shift+Tab starts focus navigation. Escape ends it. Project exports a session or restores recovery. Save project includes finished loops. Recovery skips audio.','#constilViewDock']
 ];
@@ -10696,7 +10696,7 @@ body.living-preview #capacityRow{display:flex;align-items:center;gap:12px;font:5
   if(e.key==='Escape')navigating=false;
   if(e.key!=='Tab'||e.ctrlKey||e.altKey||e.metaKey||e.isComposing||e.defaultPrevented||!previewReady())return;
   if(e.shiftKey){navigating=true;return}
-  if(navigating||e.target.isContentEditable||e.target.closest?.('input,textarea,select,[role=spinbutton],[role=textbox],[role=dialog],[data-seconds]'))return;
+  if(navigating||e.target.isContentEditable||!e.target.closest?.('#groove650')&&e.target.closest?.('input,textarea,select,[role=spinbutton],[role=textbox],[role=dialog],[data-seconds]'))return;
   if([...document.querySelectorAll('dialog[open],[aria-modal=true],.guide148-tip,#confirmErase,#replaceProgression')].some(n=>n.getClientRects().length))return;
   e.preventDefault();e.stopImmediatePropagation();
   if(!e.repeat)buttons.get('toggle').click();
@@ -10793,7 +10793,7 @@ body.living-preview #capacityRow{display:flex;align-items:center;gap:12px;font:5
  document.addEventListener('visibilitychange',syncField);
 
  // The existing tutorial requires original targets; switch to Studio before it opens.
- document.getElementById('constilTutorial')?.addEventListener('click',()=>mode(false),true);
+ document.getElementById('constilTutorial')?.addEventListener('click',()=>mode(true),true);
  document.addEventListener('tour:starting',()=>{if(body.classList.contains('living-preview'))mode(false)});
 
  // Explicit Studio entry for comparison and original-control regression tests.
@@ -10878,7 +10878,7 @@ body[data-instrument-style=monograph] #livingLoopPanel{background:#242424;color:
  const quant=document.createElement('select')
  quant.id='loopGrid649';quant.setAttribute('aria-label','Loop quantization')
  quant.innerHTML='<option value="0">Free</option><option value="1">1 beat</option><option value="4">4 beats</option>'
- quant.title='Queue Record, Finish, Play and Stop. Reverse follows this grid. Tape controls playback speed separately.'
+ quant.title='Runs even with the sequencer stopped. Queue Record, Finish, Play and Stop. Reverse follows this grid. Tape controls playback speed separately.'
  const gridLabel=document.createElement('div')
  gridLabel.id='gridLabel649';gridLabel.append('Quantize ',quant)
  const bpmRead=document.createElement('output');gridLabel.append(bpmRead)
@@ -10888,7 +10888,7 @@ body[data-instrument-style=monograph] #livingLoopPanel{background:#242424;color:
  tape.title='1× keeps the recorded pitch. Fit BPM changes speed and pitch to match whole beats.'
  const tapeLabel=document.createElement('label')
  const recordLabel=document.createElement('label')
- recordLabel.innerHTML='<input id="recordPod651" type="checkbox" checked> Record Groove'
+ recordLabel.innerHTML='<input id="recordPod651" type="checkbox"> Record Groove'
  recordLabel.title='Include Groove and its spatial effects in new takes. Monitoring stays on.'
  gridLabel.append(recordLabel)
  const recordPod=recordLabel.firstChild
@@ -10999,6 +10999,7 @@ body[data-instrument-style=monograph] #livingLoopPanel{background:#242424;color:
   Object.assign(s,{source:next,reader:mix,started:at,wait649:at,gridBeats:beats,speed649:speed,changed:at})
   old.stop(at+.03)
  }
+ window.grid654=n=>{if(capture)throw Error("Finish the take before changing grid");quant.value=String(n);quant.onchange()}
  quant.onchange=()=>{
   if(+quant.value&&state.audio){
    const at=gridTime(state.audio,+quant.value)
@@ -11011,7 +11012,7 @@ body[data-instrument-style=monograph] #livingLoopPanel{background:#242424;color:
   const a=state.audio
   if(!a)return
   const bpm=state.transport.bpm
-  const str=+quant.value?bpm+' BPM':''
+  const str=+quant.value?bpm+' BPM · clock on':'Unsnapped'
   if(bpmRead.textContent!==str)bpmRead.textContent=str
   for(const s of slots){
    if(!s.source||s.clearing)continue
@@ -11723,7 +11724,7 @@ function renderClipTexture(channels,rate,amount){
  const morph=document.createElement('label');
  morph.id='textureControl';
  morph.innerHTML='<span>Loop Morph</span><input type="range" min="0" max="100" value="0" aria-label="Granular loop morph"><output>0%</output>';
- audioBank.prepend(morph);morph.after(gridLabel);
+ audioBank.prepend(morph);morph.before(gridLabel);
  const amount=morph.querySelector('input'),meter=morph.querySelector('output');
  let job=null,debounce=0;
  function stopTextureJob(){if(job){job.terminate();job=null}}
@@ -14000,7 +14001,7 @@ let pickup=0,previousTick=0,fadeUntil=0;function tick(initializing=false){
   let power=0
   for(let i=0;i<count;i++){
    const r=receivers[i],s=r.source
-   if(returns.includes(s)||s.startsWith('Slot ')&&live[Number(s.slice(5))-1]!==v||s==='Off'||s==='Selected'&&!state.selected.has(v.id)||s==='Odd'&&v.id%2===0||s==='Even'&&v.id%2!==0)continue
+   if(returns.includes(s)||s.startsWith('Slot ')&&live[Number(s.slice(5))-1]!==v||s==='Off'||s==='Selected'&&!(v===pod?window.beatPod650?.selected?.():state.selected.has(v.id))||s==='Odd'&&v.id%2===0||s==='Even'&&v.id%2!==0)continue
    const d=mode==='Linear'?Math.abs(x*(count-1)-i):Math.hypot(x-positions[i][0],y-positions[i][1])/r.r
    const w=isolated?(d>=1?0:Math.cos(d*Math.PI/2)):orbitPair?1/(1+d*d)**(flavour==='drift'?.68:1.2):diffuse&&mode!=='Linear'?1/(1+d*d):d>=1?0:Math.cos(d*Math.PI/2)
    g[offset+i]=w;power+=w*w;if(w>.001)active[i]=true
@@ -14851,7 +14852,7 @@ const input=dialog.querySelector('input'),out=dialog.querySelector('output'),cho
 const reverb=new EventTarget()
 Object.defineProperty(reverb,'value',{get:()=>Math.round(state.fx.reverbAmount*100),set:v=>setFxAmount('plate',v)})
 const shortcuts={'toggle keyboard':'keys','toggle effects':'fx','toggle grain morph':'morph','select tool':'select','spawn tool':'spawn','cluster tool':'cluster','single voice tool':'one','toggle harmony':'harmony','toggle gravity':'gravity','toggle envelope':'envelope','toggle focus':'view','toggle field size':'size','reshuffle':'reshuffle','release selected':'release'}
-const controls={reverb,shimmer:$('shimmerAmount'),brightness:$('brightness'),grain:$('grainAmount'),echo:$('echoAmount'),texture:$('textureControl')?.querySelector('input')}
+const controls={filter:$('djFilter'),reverb,shimmer:$('shimmerAmount'),brightness:$('brightness'),grain:$('grainAmount'),echo:$('echoAmount'),texture:$('textureControl')?.querySelector('input')}
 for(let i=1;i<=4;i++)controls['loop'+i]=$('loopVolume'+i)
 const presets={stereo:'Original stereo',orbit:'Stereo Orbit',drift:'Stereo Drift',pulse:'Stereo Pulse',pendulum:'Stereo Pendulum',linear:'Stereo L/R',quad:'Quad Orbit',cloud:'Quad Cloud',six:'Six ring',eight:'Octagon',installation:'Installation'}
 const colours={warm:{brightness:32,grain:14},dark:{brightness:18,echo:32},fragile:{brightness:58,grain:26,echo:16},underwater:{brightness:14,grain:36,echo:56},vast:{echo:68,grain:32,brightness:54},breathe:{brightness:44,grain:20,echo:35},'northern lights':{brightness:62,grain:45,echo:52}}
@@ -14885,6 +14886,12 @@ function parse(raw){
  s=s.replace(/ (?:please|now|thanks|thank you)$/,'').replace(/^toggle (?:the )?/,'toggle ')
   .replace(/^toggle (?:grain morph|grain more|grain morf)(?: tool)?$/,'toggle grain morph')
   .replace(/^toggle (?:key board|keyboard tool)$/,'toggle keyboard').replace(/^toggle (?:fx|effects panel)$/,'toggle effects')
+ if(s==='play tutorial'||s==='start tutorial')return ['lesson']
+ if(/^(?:loop grid|quantize loops) (?:off|free|1 beat|4 beats|1 bar)$/.test(s))return ['grid',/bar|4 beats/.test(s)?4:/1 beat/.test(s)?1:0]
+ if(/^(?:record groove|groove recording) (on|off)$/.test(s))return ['printGroove',s.endsWith(' on')]
+ if(/^(?:groove|drums) morph (on|off)$/.test(s))return ['podMorph',s.endsWith(' on')]
+ const macro=s.match(/^(?:groove|drums?) (level|volume|drift|activity|tone|attack|fx) (?:to )?(\d{1,3})(?: percent)?$/)
+ if(macro)return ['podControl',macro[1]==='volume'?'level':macro[1],Math.min(100,+macro[2])]
  const groove=s.match(/^(open|play|start|stop|regenerate) (?:the )?(?:groove|drums)$/)
  if(groove)return ['groove',groove[1]==='start'?'play':groove[1]]
  // Fold speech variants only for known nouns. Keep plural loops distinct.
@@ -14919,6 +14926,8 @@ function parse(raw){
  const duration=s.match(/(?:over|for) (\d+) (seconds?|beats?|bars?)/)
  const ms=duration?Math.min(60000,+duration[1]*(duration[2].startsWith('second')?1000:(duration[2].startsWith('bar')?4:1)*60000/state.transport.bpm)):/gradual|slowly/.test(s)?4000:0
  if(duration)s=s.replace(duration[0],'').trim()
+ const filter=s.replace(/\b(?:slowly|gradually|automatic|auto|the|sweep)\b/g,'').replace(/ +/g,' ').trim()
+ if(/^(?:(?:open|close|reset) filter|filter (?:up|down|open|close|out|flat|reset|high pass|low pass))$/.test(filter))return ['fade',{filter:/close|down|out|low pass/.test(filter)?-90:/high pass/.test(filter)?80:0},ms||1800]
  if(/^(remove|release) (the |last |this |the last )?(constellation|formation)$/.test(s))return ['removeGroup']
  if(/\b(delete|erase|clear|don t|dont|no|never|not|remove|discard)\b/.test(s))throw Error('Use the controls directly for this request.')
  // Resolve transport verbs before descriptive words can create a new performance.
@@ -14978,6 +14987,14 @@ async function execute(action){
  const [cmd,x,y,z]=action,k=state.keyboard
  if(cmd==='cancel'){epoch++;timers.forEach(clearTimeout);return}
  if(!state.running)throw Error('Start the instrument first')
+ if(cmd==='lesson'){if(dialog.open)dialog.close();window.quest654()}
+ if(cmd==='grid')window.grid654(x)
+ if(cmd==='printGroove'){const r=$('recordPod651');if(r.checked!==x)r.click()}
+ if(cmd==='podControl'||cmd==='podMorph'){
+  if(!beatPod650.snapshot())throw Error('Open Groove first')
+  if(cmd==='podControl'){const slider=$('pod'+x[0].toUpperCase()+x.slice(1));slider.value=y;slider.oninput()}
+  else{const b=$('groove650').querySelector('.controls650 button:last-child');if((b.getAttribute('aria-pressed')==='true')!==x)b.click()}
+ }
  if(cmd==='groove')await window.beatPod650.command(x)
  if(cmd==='shortcut'){shortcutTargets[x]()}
  if(cmd==='spatial')await window.spatial243.preset(x)
@@ -15079,7 +15096,7 @@ async function run(text){
  const states=[]
  return say([text,...states].join(' · '))
 }
-const examples=['Open Groove','Play Groove','Stop Groove','Regenerate Groove','Patch 1','Patch 2','Patch 3','Patch 4','Next patch','Reverse loop 1','Reverse loop 2','Reverse loop 3','Reverse loop 4','Reverse all loops','Scatter','Pulse','Sustain','Random density','Clear all','Start new','Place constellation','Remove constellation','Floating sequence','Drifting sequence','Loop 1 quieter','Fade out all loops','Stop all loops','Faster','Slower','Smart chord A','ADSR','Follow','Release all','Start sequence','Stop sequence','Loop 1','Stop loop 1','Record loop 2 for 4 bars','Finish loop 2','Freeze','Unfreeze','Octave up','Octave down','Darker','Warmer','More grain','Texture 40','Underwater','Northern lights','Undo sound','Cancel gestures','More reverb',...Object.keys(shortcuts),...Object.values(presets),...Object.values(progressionTemplates).map(t=>'Preset '+t.name)]
+const examples=['Play tutorial','Loop grid 1 beat','Loop grid 4 beats','Loop grid free','Record Groove off','Record Groove on','Groove level 65','Groove drift 35','Groove activity 45','Groove attack 60','Groove morph on','Close filter over 4 beats','Open filter over 2 bars','Filter high pass','Open Groove','Play Groove','Stop Groove','Regenerate Groove','Patch 1','Patch 2','Patch 3','Patch 4','Next patch','Reverse loop 1','Reverse loop 2','Reverse loop 3','Reverse loop 4','Reverse all loops','Scatter','Pulse','Sustain','Random density','Clear all','Start new','Place constellation','Remove constellation','Floating sequence','Drifting sequence','Loop 1 quieter','Fade out all loops','Stop all loops','Faster','Slower','Smart chord A','ADSR','Follow','Release all','Start sequence','Stop sequence','Loop 1','Stop loop 1','Record loop 2 for 4 bars','Finish loop 2','Freeze','Unfreeze','Octave up','Octave down','Darker','Warmer','More grain','Texture 40','Underwater','Northern lights','Undo sound','Cancel gestures','More reverb',...Object.keys(shortcuts),...Object.values(presets),...Object.values(progressionTemplates).map(t=>'Preset '+t.name)]
 let group='Play'
 const categories=['Play','Loops','Sound','Speakers','Chords','Tools']
 const tabs=document.createElement('nav')
@@ -15089,9 +15106,9 @@ function category(n){
  if(/^(Patch [1-4]|Next patch)$/.test(n))return 'Chords'
  if(n.startsWith('Preset '))return 'Chords'
  if(Object.values(presets).includes(n))return 'Speakers'
- if(/loop/i.test(n))return 'Loops'
+ if(/loop|record groove/i.test(n))return 'Loops'
  if(Object.hasOwn(shortcuts,n))return 'Tools'
- return /warmer|darker|grain|texture|lights|undo|underwater|reverb|recall/i.test(n)?'Sound':'Play'
+ return /filter|groove|warmer|darker|grain|texture|lights|undo|underwater|reverb|recall/i.test(n)?'Sound':'Play'
 }
 for(const c of categories){
  const b=document.createElement('button');b.textContent=c;b.onclick=()=>{group=c;input.value='';paint()};tabs.append(b)
@@ -15252,7 +15269,7 @@ window.direct243={open,run,parse,fade,cancel:()=>execute(['cancel']),examples,va
 'use strict'
 const container=$('audioInputDetails'),ui=document.createElement('section')
 ui.id='voice243'
-ui.innerHTML='<div><button id="get243">Mic on · Load Voice Lite</button><button id="hum243" aria-pressed="false">Voice synth</button></div><div><select id="choose245" aria-label="Speech mode"><option value="auto">Continuous</option><option value="talk">Push to talk</option></select><button id="talk243" disabled>Enable mic</button><button id="disconnect245" hidden>Disconnect</button></div><small id="keys245"></small><output id="voiceResult" aria-live="polite"></output><details><summary>About voice</summary><small>English Whisper · ~100 MB on first load. Local recognition. Pause between commands. Standby keeps the track disabled. Esc disconnects. Voice synth tracks pitch and attacks without Whisper. Use headphones.</small></details>'
+ui.innerHTML='<div><button id="get243">Mic on · Load Voice Lite</button><button id="hum243" aria-pressed="false">Voice synth</button></div><div><select id="choose245" aria-label="Speech mode"><option value="auto">Continuous</option><option value="talk">Push to talk</option></select><button id="talk243" disabled>Enable mic</button><button id="disconnect245" hidden>Disconnect</button></div><small id="keys245"></small><output id="voiceResult" aria-live="polite"></output><details><summary>About voice</summary><small>English Whisper · ~100 MB on first load. Local recognition. Pause between commands. Try “Groove level 65”, “loop grid one beat” or “close filter over four beats”, then “open filter”. Standby keeps the track disabled. Esc disconnects. Voice synth tracks pitch and attacks without Whisper. Use headphones.</small></details>'
 let held=false,pending=-1,request=null,permissionEpoch=0
 const dialog=$('command243'),header=dialog.querySelector('header'),title=header.querySelector('b')
 const hint=document.createElement('button'),ai=document.createElement('button'),panel=document.createElement('section')
@@ -15754,6 +15771,7 @@ function set(value){
  else{master.value=v;master.dispatchEvent(new Event('input',{bubbles:true}))}
  refresh()
 }
+window.density654=set
 function move(e){
  const r=rail.querySelector('span').getBoundingClientRect(),v=(e.clientX-r.left)*200/r.width-100
  const snap=marks.find(m=>Math.abs(m-v)<(m===0?3.5:1.65));set(e.shiftKey?v:(snap??v))
@@ -16107,7 +16125,7 @@ body #groove650{position:fixed;z-index:1700;width:min(357px,calc(100vw - 16px));
 #groove650 footer{color:#8da7a9;font-size:10px;margin-top:8px}
 
 html body #pod650,html body #pod650:is(:hover,:active,[aria-pressed=true]){
- left:0;top:0;width:120px;height:120px;background:transparent!important;box-shadow:none!important;border:none!important;will-change:transform;clip-path:circle(49%);padding:0!important}
+ left:0;top:0;width:92px;height:92px;background:transparent!important;box-shadow:none!important;border:none!important;will-change:transform;clip-path:circle(49%);padding:0!important}
 html body #groove650{background:linear-gradient(135deg,#10232aac,#08151db5);border:1px solid #b1f5e139;backdrop-filter:blur(16px) saturate(115%);-webkit-backdrop-filter:blur(16px) saturate(115%);box-shadow:0 12px 45px #02070b3d}
 #groove650 #steps650 button{opacity:.79}
 #groove650 #steps650 button.current{opacity:1;filter:brightness(1.12)}
@@ -16118,6 +16136,22 @@ html body #groove650{background:linear-gradient(135deg,#10232aac,#08151db5);bord
 #livingLoopPanel #gridLabel649 label:has(#recordPod651){margin-left:4px;cursor:pointer}
 #recordPod651{accent-color:#83ceba;margin:0}
 @media(max-width:365px){#groove650 #levels650{grid-template-columns:1fr}}
+#groove650 .controls650{flex-wrap:wrap;gap:4px}#groove650 .controls650 button{padding:4px;flex:auto;font-size:11px}
+#quest654[hidden],#quest654 button[hidden]{display:none!important}
+#quest654{position:fixed;left:15px;top:max(52px,env(safe-area-inset-top));width:min(273px,calc(100vw - 30px));z-index:20000;padding:12px 15px;border-radius:17px;border:1px solid #95dccc48;color:#e3f2ef;background:linear-gradient(130deg,#132731e8,#08161de8);backdrop-filter:blur(12px);box-shadow:0 12px 40px #00101750;font:13px/1.45 system-ui;box-sizing:border-box;max-height:60dvh;overflow:auto}
+#quest654.east{left:auto;right:15px}
+#quest654 header,#quest654 footer{display:flex;align-items:center;justify-content:space-between}
+#quest654 header{color:#8edaca;letter-spacing:1.6px;font-size:10px}
+#quest654 i{color:#ebcf98;font:14px system-ui}
+#quest654 strong{display:block;font-size:16px;margin-top:5px;font-weight:500}
+#quest654 p{margin:4px 0 12px;color:#c3d6da}
+#quest654 button{border:0;background:transparent;padding:5px;color:#b5cace;cursor:pointer;font:inherit}
+#quest654 header button{font-size:18px}
+#quest654 footer button:first-child{color:#acedd9;background:#92dac61c;border-radius:8px;padding:7px 10px}
+.questLight654{box-shadow:0 0 18px #76dec846!important}
+body[data-lesson="0"] :is(#livingNav,#playTools,.gravity-wheel),body[data-lesson="1"] #livingNav{opacity:.12!important}
+@media(max-width:670px){#quest654{top:6px;max-height:34dvh;padding:7px 11px}#quest654 p{margin:2px 0 5px}body[data-lesson="3"] #quest654{top:auto;bottom:5px}}
+html body #pod650,html body #pod650:is(:hover,:active,[aria-pressed=true]){transition:none!important}
 </style><script>;(()=>{
 const orb=document.createElement('button'),panel=document.createElement('section'),wrap=sky.closest('.canvaswrap')
 orb.id='pod650';orb.hidden=true;orb.title='Groove · drag to place · tap to edit · right-click for controls'
@@ -16128,10 +16162,16 @@ panel.innerHTML='<header><span>⠿　GROOVE</span><small id="bpm650"></small><bu
 document.body.append(panel)
 const g=orb.firstChild.getContext('2d'),colors=['#e6be87','#8ddfcc','#acb4e6'],tau=2*Math.PI
 let placed=false,running=false,follow=true,aim=null,drag=null,ctx,noise,filter,gain,pan,send,last=null,cycle=-1,position=0,lastDraw=0
-let pat=[],locks=new Set(),flash=[0,0,0],buttons=[],opts={Level:39,Attack:53,Activity:48,Pan:0,Tone:58,Drift:34,FX:31},queued=[]
+let pat=[],locks=new Set(),flash=[0,0,0],buttons=[],opts={Level:43,Attack:53,Activity:43,Pan:0,Tone:58,Drift:30,FX:31},queued=[]
 const spatial={id:-650,pan:0,midi:66}
+const cloudButton=document.createElement('button')
+cloudButton.textContent='Morph';cloudButton.title='Send nearby hits to Grain Morph, including Glitch. Move the field over Groove.'
+let cloudOn=false,cloud=null,feedback654=null
+cloudButton.onclick=()=>{cloudOn=!cloudOn;reflect()}
+panel.querySelector('.controls650').append(cloudButton)
 const act=$('play650'),grid=$('steps650')
 function reflect(){
+ cloudButton.setAttribute('aria-pressed',String(cloudOn))
  buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(!!pat[j])))
  act.textContent=running?'Stop':'▶ Play';act.setAttribute('aria-pressed',String(running))
  $('follow650').setAttribute('aria-pressed',String(follow))
@@ -16180,7 +16220,7 @@ grid.onlostpointercapture=grid.onpointercancel=e=>{if(stroke?.id===e.pointerId)s
 function update(){
  spatial.pan=opts.Pan/100;spatial.midi=minMidi+(maxMidi-minMidi)*opts.Tone/100
  if(ctx){
-  gain.gain.setTargetAtTime(running&&!state.freeze&&!(follow&&state.keyboard.paused)?opts.Level*.0069:0,ctx.currentTime,.018)
+  gain.gain.setTargetAtTime(running&&!state.freeze&&!(follow&&state.keyboard.paused)?opts.Level*.0168:0,ctx.currentTime,.018)
   pan.pan.setTargetAtTime(spatial.pan,ctx.currentTime,.055);send.gain.setTargetAtTime(opts.FX*.009,ctx.currentTime,.06)
  }
  for(const k in opts){const el=$('pod'+k);el.value=opts[k];el.nextElementSibling.textContent=opts[k]+'%'}
@@ -16206,10 +16246,30 @@ function build(){
   tap.delayTime.value=ms/1000;damp.frequency.value=hz;amp.gain.value=level;p.pan.value=side
   send.connect(tap).connect(damp).connect(amp).connect(p).connect(mix)
  }
+ const delay=ctx.createDelay(.3),fb=ctx.createGain(),lp=ctx.createBiquadFilter(),returnLevel=ctx.createGain()
+ delay.delayTime.value=.073;lp.frequency.value=3500;fb.gain.value=.18;returnLevel.gain.value=.28
+ send.connect(delay).connect(lp).connect(fb).connect(delay)
+ lp.connect(returnLevel).connect(mix)
+ feedback654={delay,fb};cloud=null
  spatial.gain=mix;spatial.trim=trim
  trim.gain.value=state.master.gain.value
  mix.connect(pan).connect(trim).connect(state.performance.liveLevel)
  trim.connect(state.performance.podRecord)
+}
+function cloudUpdate654(now){
+ const m=state.morph,enabled=cloudOn&&running&&!paused&&m?.enabled&&state.fx.proximityGrain
+ if(enabled&&!cloud){
+  const node=state.fx.engine==='AudioWorklet'?new AudioWorkletNode(ctx,'constil-proximity-cloud',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2]}):fallbackProximityCloud(ctx)
+  const input=ctx.createGain(),wet=ctx.createGain(),limit=ctx.createDynamicsCompressor()
+  input.gain.value=wet.gain.value=0;limit.threshold.value=-16;limit.ratio.value=5
+  gain.connect(input).connect(node).connect(limit).connect(wet).connect(spatial.gain)
+  cloud={input,wet,node}
+ }
+ if(!cloud)return
+ const xy=state.proximityLive||m,dx=((spatial.pan+1)/2-xy.x)*sky.width/Math.max(1,sky.height),dy=opts.Tone/100-xy.y
+ const near=Math.max(0,1-(dx*dx+dy*dy)/(.07+(m.radius??.36)*.86)**2)**2
+ cloud.input.gain.setTargetAtTime(enabled?near*(m.strength??.75):0,now,.04)
+ cloud.wet.gain.setTargetAtTime(enabled?.85*near*(m.mix??.5)*10**(clamp(+m.outputDb||0,-24,3)/20):0,now,.055)
 }
 function hit(l,t,v){
  const a=ctx,attack=opts.Attack/100,edge=.00046+.029*(1-attack)**2
@@ -16235,10 +16295,10 @@ function hit(l,t,v){
  }
  const grit=a.createBufferSource(),bp=a.createBiquadFilter()
  grit.buffer=noise;grit.playbackRate.value=.85+Math.random()*.39
- bp.type='bandpass';bp.Q.value=[1.6,3.8,.94][l]*rnd
+ bp.type=l===2?'highpass':'bandpass';bp.Q.value=[1.6,3.8,.94][l]*rnd
  bp.frequency.value=[840,2270,6500][l]*tone*rnd*(.69+.67*attack)
- strike(grit,bp,[.32,.42,.31][l]*(.26+1.5*attack),[.036,.068,.054][l]*rnd,Math.min(edge*.53,.012))
- queued.push({t,l,v:Math.min(1.25,Math.sqrt(v*opts.Level/40))})
+ strike(grit,bp,[.26,.34,.19][l]*(.26+1.5*attack),[.036,.068,.077][l]*rnd,Math.min(edge*.53,.012))
+ queued.push({t,l,v:Math.min(.92,Math.sqrt(v*opts.Level/70)*[1,.76,.44][l])})
 }
 
 let variation=0,ghost=-1,shade=-1,barTone=0
@@ -16261,17 +16321,23 @@ function tick(){
  if(queued.length>40)queued=queued.slice(-12)
  const held=state.freeze||!state.running||follow&&(state.keyboard.paused||state.transport.wait64!=null)
  if(!!held!==paused){paused=!!held;last=null;update();if(paused)gain.gain.setTargetAtTime(0,ctx.currentTime,.01)}
+ cloudUpdate654(ctx.currentTime)
  if(held)return
  const now=ctx.currentTime,b=state.transport.bpm/60
  const beat=sharedBeat651(now)
  if(last==null||Math.abs(last-beat*4)>4)last=Math.ceil(beat*4-.22)-1
  while(last+1<=(beat+.095*b)*4){
   const n=++last,j=(n%16+16)%16,bar=Math.floor(n/16),drift=opts.Drift/100
+  if(j%4===0&&feedback654){
+   const f=feedback654
+   f.fb.gain.setTargetAtTime(.14+drift*(.10+.22*Math.random()),now,.065)
+   f.delay.delayTime.setTargetAtTime(clamp(.125/b,.042,.14)*(1+.09*drift*Math.sin(n*.4)),now,.11)
+  }
   if(bar!==cycle){if(bar<cycle)variation=bar;cycle=bar;evolve(bar,drift)}
   const time=Math.max(now+.003,now+(n/4-beat)/b+(j%2?.014:0)*drift)
   const sweep=drift*(Math.sin(n*.09)*.56+Math.sin(n*.037)*.43)+barTone
-  filter.frequency.setTargetAtTime(clamp((1100+270*2**(opts.Tone*.058))*2**(sweep*.73),130,16000),time,.04)
-  spatial.pan=clamp(opts.Pan/100+driftAmount*(.076*Math.sin(n*.094)+.036*Math.sin(n*.133+.7))*(1-Math.abs(opts.Pan/100)),-1,1)
+  filter.frequency.setTargetAtTime(clamp((2300+400*2**(opts.Tone*.059))*2**(sweep*.73),130,16000),time,.04)
+  spatial.pan=clamp(opts.Pan/100+driftAmount*(.042*Math.sin(n*.094)+.036*Math.sin(n*.133+.7))*(1-Math.abs(opts.Pan/100)),-1,1)
   pan.pan.setTargetAtTime(spatial.pan,time,.12)
   queued.push({t:time,j})
   for(let l=0;l<3;l++){
@@ -16294,7 +16360,7 @@ function tick(){
    if(vel<.065)continue
    const bend=drift*(Math.sin(n*.52+l*2)*.0035+Math.sin(n*.17)*.002)
    hit(l,Math.max(now+.001,time+bend),vel*(1-drift*Math.random()*.32))
-   if(!manual&&drift&&Math.random()<drift*(.08+amount*.48)*(l?1:.52)){
+   if(!manual&&drift&&Math.random()<drift*(.06+amount*.36)*(l===2?.35:l?1:.46)){
     const count=drift>.52&&Math.random()<drift?3:2
     for(let k=1;k<count;k++)hit(l,time+k*.25/(b*count),vel*.49**k)
    }
@@ -16307,7 +16373,7 @@ let token=0
 async function play(on){
  const id=++token
  if(on){await startAudio();if(token!==id||!state.running)return;build()}
- running=on;cycle=-1;variation=-Infinity;last=null;queued=[];paused=false;reflect();update();tick()
+ running=on;if(!on&&cloud){cloud.input.gain.setTargetAtTime(0,ctx.currentTime,.01);cloud.wet.gain.setTargetAtTime(0,ctx.currentTime,.01)}cycle=-1;variation=-Infinity;last=null;queued=[];paused=false;reflect();update();tick()
 }
 function place(x,y){
  const r=sky.getBoundingClientRect()
@@ -16366,8 +16432,14 @@ const trail=tail.getContext('2d')
 let px=0,py=0
 const motes=Array.from({length:64},(_,i)=>[i*2.39996,.5+.5*Math.sin(i*81.32),.5+.5*Math.cos(i*13.47)])
 let width=0,height=0,anchorX=0,anchorY=0
-const sizeObserver=new ResizeObserver(()=>{width=wrap.clientWidth;height=wrap.clientHeight})
-sizeObserver.observe(wrap)
+function layout654(){
+ const r=sky.getBoundingClientRect()
+ width=r.width;height=r.height;anchorX=anchorY=0;px=py=-500
+ g.clearRect(0,0,240,240)
+}
+document.addEventListener('living:view',()=>{layout654();requestAnimationFrame(layout654)})
+const sizeObserver=new ResizeObserver(layout654)
+sizeObserver.observe(sky)
 function paint(t){
  requestAnimationFrame(paint)
  if(!placed||document.hidden)return
@@ -16375,16 +16447,19 @@ function paint(t){
  const still=window.quietMotion64||state.freeze
  const sounding=running&&!paused
  const now=ctx?.currentTime||0
- if(!still)phase+=dt*(.51+driftAmount*.33)
+ if(!still)phase+=dt*(.34+driftAmount*.25)
  driftAmount+=((still?0:opts.Drift/100)-driftAmount)*(1-Math.exp(-dt*2.7))
- const tx=clamp(width*(opts.Pan+100)/200,32,width-32),ty=clamp(height*(1-opts.Tone/100),32,height-32)
+ const fx=(opts.Pan+100)/200,fy=1-opts.Tone/100
+ const tx=clamp(width*fx,32,width-32),ty=clamp(height*fy,32,height-32)
  const ease=!anchorX||drag||still?1:1-Math.exp(-dt*14)
  anchorX+=(tx-anchorX)*ease;anchorY+=(ty-anchorY)*ease
- const dx=(drag||still?0:3+driftAmount*25)*(Math.sin(phase*.86)+Math.sin(phase*.39)*.48),dy=(drag||still?0:3+driftAmount*22)*(Math.sin(phase*1.18)+Math.cos(phase*.63)*.56)
- orb.style.transform='translate3d('+(anchorX+dx-60)+'px,'+(anchorY+dy-60)+'px,0)'
+ const dx=(drag||still?0:1+driftAmount*10)*(Math.sin(phase*.86)+Math.sin(phase*.39)*.48),dy=(drag||still?0:1+driftAmount*9)*(Math.sin(phase*1.18)+Math.cos(phase*.63)*.56)
+ orb.style.left='clamp(32px,'+(fx*100)+'%,calc(100% - 32px))'
+ orb.style.top='clamp(32px,'+(fy*100)+'%,calc(100% - 32px))'
+ orb.style.transform='translate3d('+(dx-46)+'px,'+(dy-46)+'px,0)'
  while(queued.length&&queued[0].t<=now){
   const q=queued.shift()
-  if(q.j!=null)position=q.j;else flash[q.l]=q.v
+  if(q.j!=null)position=q.j;else if(sounding)flash[q.l]=Math.max(flash[q.l],q.v)
  }
  const beat=sharedBeat651(now)
  const head=tau*beat/4-Math.PI/2
@@ -16396,7 +16471,7 @@ function paint(t){
  g.globalCompositeOperation='lighter'
  const energy=Math.max(...flash)
  if(!still){
-  g.globalCompositeOperation='source-over';g.globalAlpha=Math.exp(-dt*12)*.88
+  g.globalCompositeOperation='source-over';g.globalAlpha=Math.exp(-dt*16)*.68
   g.drawImage(tail,-120,-120);g.globalAlpha=1;g.globalCompositeOperation='lighter'
  }
  const radius=73+energy*26
@@ -16415,22 +16490,22 @@ function paint(t){
    return [Math.cos(a)*r+4*Math.sin(sway+a),Math.sin(a)*r*(.78+.16*Math.sin(sway*.85))+6*Math.cos(a+sway)]
   }
   g.strokeStyle=g.fillStyle=colors[l];g.lineWidth=1.05
-  g.globalAlpha=(sounding?.26:.15)+hit*.39;g.beginPath()
+  g.globalAlpha=(sounding?.20:.12)+hit*.33;g.beginPath()
   for(let n=0;n<=80;n++){const [x,y]=point(n*tau/80);g.lineTo(x,y)}g.stroke();g.globalAlpha=.056+hit*.065;g.lineWidth=5+hit*4;g.stroke()
   for(let j=0;j<16;j++){
    if(!pat[l*16+j])continue
    const angle=tau*j/16-Math.PI/2,[x,y]=point(angle),near=sounding?Math.max(0,Math.cos(angle-head))**18:0
-   g.globalAlpha=.46+.42*near;g.beginPath();g.arc(x,y,1.75+near*2.3,0,tau);g.fill()
+   g.globalAlpha=.31+.40*near;g.beginPath();g.arc(x,y,1.75+near*2.3,0,tau);g.fill()
   }
   if(sounding){
    const [x,y]=point(head)
    g.globalAlpha=.8;g.beginPath();g.arc(x,y,1.9+hit*2.8,0,tau);g.fill()
   }
-  flash[l]*=Math.exp(-dt*8)
+  flash[l]*=Math.exp(-dt*(l===2?22:14))
  }
  if(selected){
   g.strokeStyle='#ffdd9e';g.lineWidth=1.7;g.globalAlpha=.85
-  for(let j=0;j<4;j++){const a=j*tau/4+phase*.87;g.beginPath();g.arc(0,0,81+energy*12,a-.19,a+.19);g.stroke()}
+  for(let j=0;j<4;j++){const a=j*tau/4+phase*.49;g.beginPath();g.arc(0,0,81+energy*12,a-.19,a+.19);g.stroke()}
  }
  g.restore()
  if(!panel.hidden){
@@ -16449,7 +16524,59 @@ window.beatPod650={command:async action=>{
  if(action==='play'&&!running)await play(true)
  if(action==='regenerate')generate()
 },aim:(x,y)=>aim=[x,y],open,transport:on=>{if(placed&&follow)play(on)},spatial:()=>placed&&running&&gain?spatial:null,
- snapshot:()=>placed?{opts:{...opts},pat:[...pat],follow,locks:[...locks]}:null,
- restore:d=>{select650(false);play(false);panel.hidden=true;placed=false;orb.hidden=true;if(!d||!Array.isArray(d.pat)||d.pat.length!==48)return;pat=d.pat.map(Boolean);for(const k in opts)if(Number.isFinite(d.opts?.[k]))opts[k]=clamp(d.opts[k],k==='Pan'?-100:0,100);follow=!!d.follow;placed=true;orb.hidden=false;locks=new Set(Array.isArray(d.locks)?d.locks.filter(n=>Number.isInteger(n)&&n>=0&&n<48):[]);update();reflect()}}
+ cloudPort:()=>cloud?.node.port,selected:()=>selected,running:()=>running,snapshot:()=>placed?{cloudOn,opts:{...opts},pat:[...pat],follow,locks:[...locks]}:null,
+ restore:d=>{cloudOn=!!d?.cloudOn;select650(false);play(false);panel.hidden=true;placed=false;orb.hidden=true;if(!d||!Array.isArray(d.pat)||d.pat.length!==48)return;pat=d.pat.map(Boolean);for(const k in opts)if(Number.isFinite(d.opts?.[k]))opts[k]=clamp(d.opts[k],k==='Pan'?-100:0,100);follow=!!d.follow;placed=true;orb.hidden=false;locks=new Set(Array.isArray(d.locks)?d.locks.filter(n=>Number.isInteger(n)&&n>=0&&n<48):[]);update();reflect()}}
+})()
+</script><script>;(()=>{
+const panel=document.createElement('section')
+panel.id='quest654';panel.hidden=true;panel.setAttribute('aria-label','Play tutorial')
+panel.innerHTML='<header><span></span><i></i><button aria-label="Exit tutorial">×</button></header><strong></strong><p aria-live="polite"></p><footer><button></button><button>Skip →</button></footer>'
+document.body.append(panel)
+const [exit,action,skip]=panel.querySelectorAll('button'),title=panel.querySelector('strong'),hint=panel.querySelector('p'),dots=panel.querySelector('i')
+const active=()=>state.voices.filter(v=>!v.dead&&!v.releaseAt).length
+const play=()=>document.body.classList.contains('living-preview')
+const tasks=[
+ ['Light the sky','Tap the field to place a constellation. Each circle is a voice.','Place stars',()=>{if(!active())spawnConstellation({x:sky.width*.5,y:sky.height*.5})},()=>active()>0,'#playTools'],
+ ['Find a pulse','Move Density to the right. At +75 the voices pulse twice per beat.','Try +75',()=>window.density654(75),()=>state.voices.some(v=>!v.dead&&v.density>0),'#d64'],
+ ['Add a satellite','Open Groove from the field menu. Drag up for more percussion.','Open Groove',()=>beatPod650.open(false),()=>!!beatPod650.snapshot(),'#pod650'],
+ ['Leave a trace','Tap or draw steps. Drift moves the sound around your edits.','Show steps',()=>beatPod650.open(false),()=>!!beatPod650.snapshot()?.locks.length,'#steps650'],
+ ['Catch the beat','Choose 1 beat in Looper. The clock runs before you start the sequence.','Set 1 beat',()=>{if(!$('groove650').hidden)$('close650').click();if(!document.body.dataset.livingPhraseOpen)$('directLoops').click();window.grid654(1);$('loopGrid649').scrollIntoView({block:'nearest'})},()=>+$('loopGrid649').value>0,'#directLoops'],
+ ['Make a loop','Tap an empty slot, play and tap again to finish. Record Groove is off by default.','Show Looper',()=>{if(!document.body.dataset.livingPhraseOpen)$('directLoops').click()},()=>instrumentLoops().includes('playing'),'#directLoops'],
+ ['Bring in harmony','Start the sequencer. It joins a running quantized loop on the grid.','Play sequence',()=>{if(!state.keyboard.playing)toggleSequence()},()=>state.keyboard.playing&&!state.keyboard.paused,'#mainPlay']
+]
+let step=0,timer=0,earned=[],target,until=0,completed=false
+function quit(){
+ clearInterval(timer);panel.hidden=true;target?.classList.remove('questLight654');delete document.body.dataset.lesson
+}
+function draw(){
+ target?.classList.remove('questLight654')
+ const task=tasks[step]
+ document.body.dataset.lesson=String(step)
+ dots.textContent=tasks.map((_,i)=>earned[i]?'✦':i===step?'◇':'·').join(' ')
+ panel.querySelector('span').textContent=task?'PLAY　'+(step+1)+' / '+tasks.length:'PLAY　'+earned.filter(Boolean).length+' stars'
+ completed=false;until=performance.now()+750
+ if(!task){title.textContent='Your sky is yours';hint.textContent='Keep playing. Press / for commands or Tab for Studio. Your sounds stay in place.';action.textContent='Keep playing';skip.hidden=true;clearInterval(timer);return}
+ title.textContent=task[0];hint.textContent=task[1];action.textContent=task[2];skip.hidden=false
+ target=document.querySelector(task[5]);target?.classList.add('questLight654')
+ panel.classList.toggle('east',step===2||step===3)
+}
+function tick(){
+ if(!play()){quit();return}
+ if(performance.now()<until||!tasks[step])return
+ if(completed){step++;draw();return}
+ if(tasks[step][4]()){
+  earned[step]=true;completed=true;title.textContent='✦  '+tasks[step][0];until=performance.now()+950
+  if(!window.quietMotion64)dots.animate([{color:'#fff',transform:'scale(1.16)'},{color:'#ebcf98',transform:'scale(1)'}],{duration:680})
+ }
+}
+exit.onclick=quit
+skip.onclick=()=>{step++;draw()}
+action.onclick=()=>{if(!tasks[step])return quit();if(completed){step++;draw();return}try{tasks[step][3]()}catch{hint.textContent='Try the highlighted control or skip this step.'}}
+document.addEventListener('living:view',()=>{if(!play())quit()})
+window.addEventListener('keydown',e=>{if(!panel.hidden&&e.key==='Escape')quit()})
+window.quest654=()=>{
+ quit();if(!play())document.querySelector('[data-living-action=toggle]').click()
+ step=0;earned=[];panel.hidden=false;draw();timer=setInterval(tick,180)
+}
 })()
 </script></body></html>
