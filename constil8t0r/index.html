@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.6.3 beta"><title>constil8t0R v6.6.3 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.6.3', donationURL:''});
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.6.4 beta"><title>constil8t0R v6.6.4 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.6.4', donationURL:''});
 </script>
 <script id="v6161-platform-gate">
 (()=>{
@@ -2797,7 +2797,7 @@ function densityAmp(v,t){
 }
 function schedulePitch(v,now){
 
- const note=v.midi;
+ const note=v.midi+(v.midiChannel664==null?0:bends664[v.midiChannel664]);
  if(v.scheduledMidi!==note){
   v.scheduledMidi=note;
   v.scheduledHz=midiHz(clamp(note,35,100));
@@ -4935,8 +4935,11 @@ function leadSend(a,v){
  }
  v.dryGate.connect(leadChorus)
 }
+function midiLock664(keyId){
+ return !!$('keyboardScaleLock')?.checked&&(!String(keyId).startsWith('midi')||state.keyboard.follow!==false)
+}
 function playLiveAdsr(note,keyId,velocity=1){
- note=quantizePerformanceNote(note)+($('keyboardScaleLock')?.checked?0:Number($('freeTune663')?.value||0));
+ note=(midiLock664(keyId)?quantizePerformanceNote(note):note)+($('keyboardScaleLock')?.checked?0:Number($('freeTune663')?.value||0));
  if(liveAdsrNotes.has(keyId))return;
  startAudio();if(!state.audio)return;if(!state.keyboard.enabled)setKeyboardEnabled(true);
  const midi=clamp(note,minMidi,maxMidi);
@@ -4946,7 +4949,7 @@ function playLiveAdsr(note,keyId,velocity=1){
    if(selected.length>1){const values=selected.map(v=>v.midi).sort((a,b)=>a-b);offsets=values.map(n=>n-values[0]);}
    else{offsets=(toneTable[state.quality]||toneTable.major).slice();}
  }
- const pitches=adsrChordPitches(midi,offsets,!!$('keyboardScaleLock')?.checked);
+ const pitches=adsrChordPitches(midi,offsets,midiLock664(keyId));
  const ids=[],a=state.audio,panMid=(Math.random()-.5)*.6,group=state.nextId;
  for(let i=0;i<pitches.length;i++){
    if(!availableVoiceSlots())break;
@@ -5059,7 +5062,7 @@ $('adsrShape').addEventListener('keydown',e=>{
 });
 drawAdsrShape();
 function playSingleNote(note,keyId,velocity=1){
- note=quantizePerformanceNote(note);
+ if(midiLock664(keyId))note=quantizePerformanceNote(note);
  if(!Number.isFinite(note))return;
  startAudio();if(!state.audio)return;if(!state.keyboard.enabled)setKeyboardEnabled(true);
  if(soloNotes.has(keyId))return;
@@ -5166,6 +5169,13 @@ const chromaticKeys=['a','w','s','e','d','f','t','g','y','h','u','j'];
 // Versioned MIDI learn mappings. No SysEx, no background polling, no external service.
 const MIDI_STORAGE_KEY='constil8t0r.midi-learn.v1';
 const midiLearnTargets=[
+ ['density','Density','jamDensity'],['adsrA','ADSR Attack','adsrAttack'],['adsrD','ADSR Decay','adsrDecay'],['adsrS','ADSR Sustain','adsrSustain'],['adsrR','ADSR Release','adsrRelease'],
+ ['modeChord','Chords',null],['modeNotes','Notes',null],['modeAdsr','ADSR',null],['follow','Follow / Free',null],
+ ['field','Grain Field',null],['radius','Field radius','morphRadius'],['grainMix','Grain mix','morphMix'],['grainTexture','Grain texture','morphCharacter'],
+ ['drumPlay','Groove play / stop',null],['drumRegen','Groove regenerate',null],['autoSend','Groove auto send',null],
+ ...['Level','Attack','Activity','Pan','Tone','Drift','FX'].map(k=>['drum'+k,'Groove '+(k==='FX'?'send':k),'pod'+k]),
+ ['drumFilter','Groove filter','podFilter664'],['orbit','Orbit speed','mcHz'],['tape','Tape speed','tapeFine659'],
+ ...[0,1,2,3].flatMap(i=>[['take'+i,'Loop '+(i+1)+' rec / play',null],['volume'+i,'Loop '+(i+1)+' level','loopVolume'+(i+1)],['cut'+i,'Loop '+(i+1)+' filter','loopFilter664_'+i]]),
  ['gravity','Gravity','quickGravityAmount'],['motion','Movement','motion'],['attack','Spawn Attack','spawnAttack'],['release','Global Release','releaseSec'],
  ['fx1','FX1 Shimmer',null],['fx2','FX2 Grain',null],['fx3','FX3 Space',null],
  ['filter','DJ Filter','djFilter'],['shift','Chord Shift','mainChordGlide'],['bloom','Chord Bloom','mainChordBloom'],
@@ -5178,29 +5188,58 @@ function midiLoadMappings(){try{const m=JSON.parse(localStorage.getItem(MIDI_STO
 function midiSaveMappings(){try{localStorage.setItem(MIDI_STORAGE_KEY,JSON.stringify(midiLearnMappings))}catch(_){}}
 function midiRenderLearnRows(){const container=$('midiLearnRows');if(!container)return;container.replaceChildren();for(const [id,label] of midiLearnTargets){const row=document.createElement('div');row.className='midi-learn-row';const name=document.createElement('span');name.className='midi-name';name.textContent=label;const assignment=document.createElement('span');assignment.className='midi-assignment';const m=midiLearnMappings[id];assignment.textContent=m?`${m.type==='cc'?'CC':'N'}${m.number} · ch${m.channel+1}${m.mode==='relative'?' rel':''}`:'—';const learn=document.createElement('button');learn.type='button';learn.textContent=midiLearningTarget===id?'Listening…':'Learn';learn.classList.toggle('learning',midiLearningTarget===id);learn.addEventListener('click',()=>{midiLearningTarget=midiLearningTarget===id?null:id;$('midiLearnStatus').textContent=midiLearningTarget?'Move a knob, fader or press a pad for '+label:'MIDI learn cancelled';midiRenderLearnRows()});const clear=document.createElement('button');clear.type='button';clear.className='midi-clear';clear.textContent='×';clear.title='Unmap '+label;clear.disabled=!m;clear.addEventListener('click',()=>{delete midiLearnMappings[id];midiSaveMappings();midiRenderLearnRows()});row.append(name,assignment,learn,clear);container.append(row)}}
 function midiApplyValue(id,value,mode){const def=midiLearnDefs[id];if(!def)return;const input=def.control?$(def.control):null;
- if(input){const min=Number(input.min||0),max=Number(input.max||100),step=Number(input.step||1)||1;let newValue;if(mode==='relative')newValue=Number(input.value)+(value*step*(max-min>150?3:1));else newValue=min+(max-min)*value/127;newValue=Math.max(min,Math.min(max,newValue));newValue=Math.round(newValue/step)*step;input.value=String(newValue);input.dispatchEvent(new Event('input',{bubbles:true}));if(input.id==='gravity')$('quickGravityAmount').value=input.value;return;}
+ if(input){if(input.disabled)return;const min=Number(input.min||0),max=Number(input.max||100),step=Number(input.step||1)||1;let newValue;if(mode==='relative')newValue=Number(input.value)+(value*step*(max-min>150?3:1));else newValue=min+(max-min)*value/127;newValue=Math.max(min,Math.min(max,newValue));newValue=min+Math.round((newValue-min)/step)*step;if(id==="density"){window.density654(newValue);return}input.value=String(newValue);input.dispatchEvent(new Event('input',{bubbles:true}));if(input.id==='gravity')$('quickGravityAmount').value=input.value;return;}
  if(id==='fx1'||id==='fx2'||id==='fx3'){setFxAmount(id==='fx1'?'shimmer':id==='fx2'?'grain':'plate',Math.max(0,Math.min(100,mode==='relative'?Number($(id==='fx1'?'fx1Slot':id==='fx2'?'fx2Slot':'plateSlot').getAttribute('aria-valuenow'))+value*2:value/127*100)));return}
  const pressed=mode==='relative'?value>0:value>63;if(!pressed)return;
+ if(id==='modeChord'||id==='modeNotes'||id==='modeAdsr'){setInputMode(({modeChord:'chord',modeNotes:'single',modeAdsr:'adsr'})[id]);return}
+ if(id==='follow'){const f=$('follow243');f.value=f.value==='Follow'?'Free':'Follow';f.onchange();return}
+ if(id==='field'){document.querySelector('[data-quick=morph]').click();return}
+ if(id==='drumPlay'){beatPod650.command(beatPod650.running()?'stop':'play');return}
+ if(id==='drumRegen'){$('regen650').click();return}
+ if(id==='autoSend'){$('throws664').click();return}
+ if(id.startsWith('take')){$('livingLoopSlot'+(+id.slice(4)+1)).click();return}
  if(id==='play'){if(!state.keyboard.playing)toggleSequence();else if(state.keyboard.paused)pauseSequence()}
  else if(id==='pause'){if(state.keyboard.playing)pauseSequence()}
  else if(id==='stop'){if(state.keyboard.playing)stopSequence()}
  else if(id==='thin')$('quickThinCluster').click();else if(id==='clear')releaseAll();
 }
 function midiMappedEvent(data){if(!data||data.length<3)return false;const command=data[0]&0xf0,channel=data[0]&15,n=data[1],v=data[2];if(command!==0xb0&&command!==0x90)return false;
- if(midiLearningTarget){if(command===0x90&&v===0)return true;const id=midiLearningTarget;const mode=command===0xb0?$('midiEncoderMode').value:'absolute';const type=command===0xb0?'cc':'note';for(const [key,m] of Object.entries(midiLearnMappings))if(m.type===type&&m.channel===channel&&m.number===n)delete midiLearnMappings[key];midiLearnMappings[id]={type,number:n,channel,mode};midiLearningTarget=null;midiSaveMappings();midiRenderLearnRows();$('midiLearnStatus').textContent=midiLearnDefs[id].label+' assigned to '+(type==='cc'?'CC ':'Note ')+n;return true}
+ if(midiLearningTarget){if(command===0x90&&v===0)return true;const id=midiLearningTarget;const mode=command===0xb0?$('midiEncoderMode').value:'absolute';const type=command===0xb0?'cc':'note';for(const [key,m] of Object.entries(midiLearnMappings))if(m.type===type&&m.channel===channel&&m.number===n)delete midiLearnMappings[key];midiLastCC.delete(id);midiLearnMappings[id]={type,number:n,channel,mode};midiLearningTarget=null;midiSaveMappings();midiRenderLearnRows();$('midiLearnStatus').textContent=midiLearnDefs[id].label+' assigned to '+(type==='cc'?'CC ':'Note ')+n;return true}
  for(const [id,m] of Object.entries(midiLearnMappings)){if(m.channel!==channel||m.number!==n||m.type!==(command===0xb0?'cc':'note'))continue;
   if(command===0x90&&v===0)return true;
+  if(!midiLearnDefs[id].control&&!['fx1','fx2','fx3'].includes(id)&&m.mode!=='relative'){
+   if(command===0xb0){const before=midiLastCC.get(id)||0;midiLastCC.set(id,v);if(before>=64||v<64)return true}
+   midiApplyValue(id,127,'absolute');return true
+  }
   if(command===0xb0&&m.mode==='relative'){const delta=v===64?0:v<64?v:v-128;if(delta!==0)midiApplyValue(id,delta,'relative')}
   else midiApplyValue(id,v,'absolute');return true;
  }return false;
 }
 midiLoadMappings();midiRenderLearnRows();
-$('midiClearMappings').onclick=()=>{if(!confirm('Clear all MIDI assignments?'))return;midiLearnMappings={};midiLearningTarget=null;midiSaveMappings();midiRenderLearnRows();$('midiLearnStatus').textContent='Mappings cleared'};
+$('midiClearMappings').onclick=()=>{if(!confirm('Clear all MIDI assignments?'))return;midiLastCC.clear();midiLearnMappings={};midiLearningTarget=null;midiSaveMappings();midiRenderLearnRows();$('midiLearnStatus').textContent='Mappings cleared'};
 window.constilMidiMappings={get:()=>JSON.parse(JSON.stringify(midiLearnMappings)),set:(data)=>{if(!data||typeof data!=='object')return;midiLearnMappings={};for(const [id,m] of Object.entries(data))if(Object.hasOwn(midiLearnDefs,id)&&m&&['cc','note'].includes(m.type)&&Number.isInteger(m.number)&&m.number>=0&&m.number<128)midiLearnMappings[id]={type:m.type,number:m.number,channel:Math.max(0,Math.min(15,Number(m.channel)||0)),mode:m.mode==='relative'?'relative':'absolute'};midiSaveMappings();midiRenderLearnRows()}};
 // Keep ownership through pedal holds and mode changes. Releasing MIDI must
 // never silence a key still held by the player on the computer keyboard.
-const midiNotes=new Map(),pedals=new Set();
-let midiPort=null;
+const midiNotes=new Map(),pedals=new Set(),bends664=new Float32Array(16);
+let midiPort=null,preferredMidi664=''
+const midiDialog=document.createElement('dialog');midiDialog.id='midi664'
+midiDialog.innerHTML='<header>MIDI <button type="button">Done</button></header><p>Follow snaps incoming Notes and ADSR to the playing chord or current scale. Scale and Free pass MIDI pitches through. Pitch bend spans two semitones.</p>'
+document.body.append(midiDialog)
+midiDialog.querySelector('button').onclick=()=>midiDialog.close()
+const learnDetails=$('midiLearnDetails'),connection664=$('midiConnect').parentElement
+const home664=document.createComment('MIDI Learn');learnDetails.before(home664)
+function openMidi664(){
+ if(midiDialog.open)return
+ midiDialog.append(connection664,learnDetails);learnDetails.open=true;midiDialog.showModal()
+}
+function cancelLearn664(){
+ if(!midiLearningTarget)return
+ midiLearningTarget=null;midiRenderLearnRows();$('midiLearnStatus').textContent='MIDI learn cancelled'
+}
+learnDetails.addEventListener('toggle',()=>{if(!learnDetails.open)cancelLearn664()})
+midiDialog.onclose=()=>{cancelLearn664();home664.after(connection664,learnDetails);document.dispatchEvent(new Event('midi:closed'))}
+window.openMidi664=openMidi664
+
 const midiChannel=document.createElement('select'),panicMidi=document.createElement('button');
 midiChannel.id='midiChannel';midiChannel.setAttribute('aria-label','MIDI channel');
 midiChannel.add(new Option('All channels','all'));
@@ -5214,12 +5253,14 @@ function midiHeld(key){
 function endMidi(id){
  const n=midiNotes.get(id);if(!n)return;
  midiNotes.delete(id);
+ for(const v of state.voices)if(v.midiOwner664===id){delete v.midiOwner664;delete v.midiChannel664}
  if(n.mode==='adsr')stopLiveAdsr(id);
  else if(n.mode==='single')stopSingleNote(id);
  else if(!playedKeys.has(n.key))releaseKeyboardKey(n.key);
 }
 function releaseMidi(channel){
- if(channel==null)pedals.clear();else pedals.delete(channel);
+ midiLastCC.clear()
+ if(channel==null){pedals.clear();bends664.fill(0)}else{pedals.delete(channel);bends664[channel]=0}
  for(const [id,n] of midiNotes)if(channel==null||channel===n.channel)endMidi(id);
 }
 panicMidi.onclick=midiChannel.onchange=()=>releaseMidi();
@@ -5230,6 +5271,8 @@ function onMidiMessage(e){
  const [status,note,vel]=data,cmd=status&240,channel=status&15;
  if(midiChannel.value!=='all'&&Number(midiChannel.value)!==channel)return;
  const id='midi'+channel+'-'+note;
+ if(cmd===224){bends664[channel]=((vel*128+note)-8192)/4096;return}
+ if(cmd===176&&note===121){releaseMidi(channel);return}
  if(cmd===128||cmd===144&&!vel){
   if(pedals.has(channel)&&midiNotes.has(id))midiNotes.get(id).deferred=true;
   else endMidi(id);
@@ -5255,6 +5298,8 @@ function onMidiMessage(e){
   state.keyboard.octave=clamp(Math.floor(note/12)-1,2,6);$('octave').value=state.keyboard.octave;
   state.keyboard.heldKeys.add(key);triggerKey(key);
  }
+ const ids=mode==='adsr'?liveAdsrNotes.get(id):mode==='single'?soloNotes.get(id)?.ids:null
+ if(ids)for(const v of state.voices)if(ids.includes(v.id)){v.midiOwner664=id;v.midiChannel664=channel}
 }
 function selectMidi(port){
  if(port!==midiPort){
@@ -5266,21 +5311,22 @@ function selectMidi(port){
 }
 function populateMidiInputs(initial=false){
  const inputs=[...midiAccess.inputs.values()].filter(i=>i.state!=='disconnected');
- const port=inputs.find(i=>i.id===midiPort?.id)||(initial&&inputs.length===1?inputs[0]:null);
+ const port=inputs.find(i=>i.id===(midiPort?.id||preferredMidi664))||(!preferredMidi664&&inputs.length===1?inputs[0]:null);
+ if(port)preferredMidi664=port.id;
  midiInputSelect.replaceChildren(new Option('Choose input',''));
  for(const input of inputs)midiInputSelect.add(new Option(input.name||'MIDI Input',input.id));
  midiInputSelect.hidden=!inputs.length;midiInputSelect.value=port?.id||'';
  selectMidi(port);
  if(!inputs.length)midiStatus.textContent='No MIDI inputs found · connect a keyboard';
 }
-midiInputSelect.onchange=()=>selectMidi(midiAccess?.inputs.get(midiInputSelect.value)||null);
+midiInputSelect.onchange=()=>{preferredMidi664=midiInputSelect.value||'none';selectMidi(midiAccess?.inputs.get(midiInputSelect.value)||null)};
 if(!navigator.requestMIDIAccess){
  midiStatus.textContent='Web MIDI unavailable · use the on-screen keyboard';
  $('midiConnect').disabled=true;
 }
 $('midiConnect').onclick=async()=>{
  if(midiAccess){
-  midiAccess.onstatechange=null;midiAccess=null;selectMidi(null);midiInputSelect.hidden=true;
+  preferredMidi664='';cancelLearn664();midiAccess.onstatechange=null;midiAccess=null;selectMidi(null);midiInputSelect.hidden=true;
   midiStatus.textContent='MIDI disconnected';$('midiConnect').textContent='Connect MIDI';return;
  }
  $('midiConnect').disabled=true;
@@ -8331,7 +8377,7 @@ body:not(.compact-view) #xyFullscreenFloat{top:12px!important;right:132px!import
  m.wet=Number.isFinite(+m.wet)?Math.max(0,Math.min(1,+m.wet)):.7;
  m.mix=Number.isFinite(+m.mix)?Math.max(0,Math.min(1,+m.mix)):.56;
  m.sync=!!m.sync;
- m.character=Number.isFinite(+m.character)?Math.max(0,Math.min(1,+m.character)):.25;
+ m.character=Number.isFinite(+m.character)?Math.max(0,Math.min(1,+m.character)):.85;
  const wrap=document.querySelector('.canvaswrap');if(!wrap)return;
  const lane=document.createElement('div');lane.className='morph-lanes proximity-haze';wrap.append(lane);
  const threads=document.createElement('canvas');threads.className='morph-threads';threads.setAttribute('aria-hidden','true');wrap.append(threads);
@@ -8343,7 +8389,7 @@ body:not(.compact-view) #xyFullscreenFloat{top:12px!important;right:132px!import
   <div class="morph-row"><span>ACTIVE</span><label class="toggle"><input id="morphEnabled" type="checkbox" aria-label="Enable proximity grain field"> ON</label></div>
   <label>RADIUS <output id="morphRadiusValue">82%</output><input id="morphRadius" type="range" min="4" max="100" value="82" aria-label="Field radius"></label>
   <label>MIX <output id="morphMixValue">56%</output><input id="morphMix" type="range" min="0" max="100" value="56" aria-label="Dry to granular balance"></label>
-  <label>TEXTURE <output id="morphCharacterValue">25%</output><input id="morphCharacter" type="range" min="0" max="100" value="25" aria-label="Texture from slow cloud to rhythmic and glitchy freeze"></label>
+  <label>TEXTURE <output id="morphCharacterValue">85%</output><input id="morphCharacter" type="range" min="0" max="100" value="85" aria-label="Texture from slow cloud to rhythmic and glitchy freeze"></label>
   <label>VOLUME <output id="morphOutputValue">0 dB</output><input id="morphOutput" type="range" min="-24" max="3" step="1" value="0" aria-label="Grain field output volume"></label>
   <div class="prox-extra" hidden>
    <div class="prox-divider"></div>
@@ -9348,10 +9394,22 @@ body.overview149 :is(.controls>.panel,.voice-mini-edit,.floating-keyboard,.keybo
  let manual=null,lastTool=state.xyTool,lastSelection='',overview=false;
  function sync(){const selection=state.voices.filter(v=>state.selected.has(v.id)&&!v.dead&&!v.releaseAt).map(v=>v.id).join(',');const tool=state.xyTool;
  if(tool!==lastTool){if(manual!==true)manual=null;lastTool=tool;}
- if(selection!==lastSelection){if(manual===false)manual=null;lastSelection=selection;}
+ const changed=selection!==lastSelection;
+ if(changed){if(manual===false)manual=null;lastSelection=selection;}
  const show=document.body.classList.contains('constil-started')&&!!selection&&(manual===true||(manual!==false&&tool==='select'));
+ if(show&&changed)document.dispatchEvent(new Event('voice:reveal664'))
  panel.classList.toggle('context149-hidden',!show);panel.classList.toggle('context149-open',show);button.setAttribute('aria-pressed',String(show));button.title=show?'Hide voice controls':'Show selected voice controls (pinned until closed)';}
  button.addEventListener('click',()=>{if(!lastSelection){setXYTool('select');setStatus('Select a voice or cluster to edit');return;}manual=button.getAttribute('aria-pressed')!=='true';sync();});
+ document.addEventListener('pointerup',e=>{
+  if(e.target!==document.getElementById('sky'))return
+  requestAnimationFrame(()=>{
+   if(!state.selected.size||state.xyTool==='delete')return
+   if(state.xyTool==='select'||e.shiftKey||e.ctrlKey||e.metaKey){
+    manual=state.xyTool==='select'?null:true;sync()
+    document.dispatchEvent(new Event('voice:reveal664'))
+   }
+  })
+ },true)
  const count=updateCount;updateCount=function(){count();sync()};const workstation=updateWorkstation;updateWorkstation=function(){workstation();sync()};const tool=setXYTool;setXYTool=function(value){tool(value);sync()};
  new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['class']});sync();
  function clear(){overview=false;document.body.classList.remove('overview149');}
@@ -9783,7 +9841,10 @@ body:not(.constil-started) #touchPalette{visibility:hidden}
  const mapping=document.getElementById('panel-mapping');
  const mappingHome=connection.parentElement;
  document.querySelector('.performance-rail.right').prepend(midiBox);
+ const learn=document.createElement('button');learn.textContent='MIDI Learn';learn.onclick=window.openMidi664;midiBox.append(learn)
+ document.addEventListener('midi:closed',placeMidi)
  function placeMidi(){
+  if(document.getElementById('midi664').open)return
   if(!mapping.classList.contains('is-hidden')&&mapping.getClientRects().length){
    if(connection.parentElement!==mappingHome)mappingHome.insertBefore(connection,document.getElementById('midiLearnDetails'));
   }else if(connection.parentElement!==midiBox)midiBox.querySelector('p').before(connection);
@@ -10545,6 +10606,8 @@ body.living-preview #capacityRow{display:flex;align-items:center;gap:12px;font:5
  keysButton.title='Show or hide keyboard';keysButton.setAttribute('aria-label','Keyboard');
  keysButton.onclick=()=>{gallery(false);showKeys(strip.hidden)};actions.append(keysButton);
  keysButton.innerHTML='<svg width="32" height="20" viewBox="0 0 32 20" aria-hidden="true"><rect x="1" y="1" width="30" height="18" rx="2" fill="currentColor"/><path stroke="#102328" d="M7 1v18M13 1v18M19 1v18M25 1v18"/><path stroke="#102328" stroke-width="3.5" d="M7 1v11M13 1v11M25 1v11"/></svg>';
+ const midi664=document.createElement('button');midi664.textContent='MIDI';midi664.id='keysMidi664';midi664.title='Connect keyboard and map MIDI';midi664.onclick=window.openMidi664
+ strip.firstChild.lastChild.before(midi664)
  const keysFold=document.createElement('button');
  keysFold.id='foldKeys';keysFold.title='Collapse keyboard';keysFold.textContent='−';
  strip.firstChild.lastChild.before(keysFold);
@@ -11206,11 +11269,11 @@ body[data-instrument-style=monograph] #livingLoopPanel{background:#242424;color:
   const strip=document.createElement('div');strip.className='channelFilter';
   const position=document.createElement('output');position.className='cutoff';strip.append(position);
   const range=document.createElement('input');range.type='range';range.min=-100;range.max=100;range.value=0;
-  range.setAttribute('aria-label',(i<0?'Master Out':'Loop '+(i+1))+' low pass to high pass');strip.append(range);
-  if(i<0)range.id='masterFilter';
+  range.setAttribute('aria-label',(i===-2?'Groove':i<0?'Master Out':'Loop '+(i+1))+' low pass to high pass');strip.append(range);
+  range.id=i===-2?'podFilter664':i<0?'masterFilter':'loopFilter664_'+i;
   const left=makeButton('Close',()=>sweep(-1),strip);
   const seconds=document.createElement('input');seconds.type='number';seconds.min=1;seconds.max=120;seconds.value=12;
-  seconds.setAttribute('aria-label',(i<0?'Master Out':'Loop '+(i+1))+' sweep seconds');
+  seconds.setAttribute('aria-label',(i===-2?'Groove':i<0?'Master Out':'Loop '+(i+1))+' sweep seconds');
   const duration=document.createElement('label');duration.title='Sweep seconds · Drag vertically or scroll';duration.append(seconds,'s');strip.append(duration);
   window.bindSweepDuration(seconds);
   seconds.onchange=()=>seconds.value=clamp(Math.round(+seconds.value||12),1,120);
@@ -11246,6 +11309,7 @@ body[data-instrument-style=monograph] #livingLoopPanel{background:#242424;color:
   s.restoreFilter=set;s.reset=()=>{halt();set(0);seconds.value=12};
   s.halt=halt;paint();
  }
+ window.buildFilter664=filterStrip
  const rows=slots.map((_,i)=>{
   const row=document.createElement('div');row.className='loop-slot';row.dataset.slot=String(i+1);
   const label=document.createElement('span');row.append(label);
@@ -12620,6 +12684,7 @@ body.living-preview #voiceMiniEdit header.panelHandle::before{min-height:20px;mi
 (()=>{
  const by=id=>document.getElementById(id);
  const field=by('sky'),voice=by('voiceMiniEdit'),keys=by('fieldKeys'),deck=by('livingLoopPanel'),monitor=by('loopMonitor'),inspector=by('livingInspector');
+ let atop=false
  const panels=[keys,inspector,deck,monitor,voice];
  const rect=n=>n.getBoundingClientRect();
  const layouts=[new Map(),new Map()],front=panels.slice();
@@ -12632,7 +12697,7 @@ body.living-preview #voiceMiniEdit header.panelHandle::before{min-height:20px;mi
   // The tool palette sits at 155. A short screen can only fit one layer here.
   const base=play()&&((innerHeight<=600&&!inspector.hidden&&!inspector.matches('.edgeFX,.edgeTone'))||(compactDeck()&&!deck.hidden))?156:124
   front.forEach((p,i)=>{
-   const z=String(base+i)
+   const z=String(p===voice&&atop?'1800':base+i)
    if((p!==voice||play())&&p.style.zIndex!==z)p.style.setProperty('z-index',z,'important')
   })
  }
@@ -12904,6 +12969,18 @@ body.living-preview #voiceMiniEdit header.panelHandle::before{min-height:20px;mi
   if(!play())for(const k of ['left','right','top','bottom','margin','z-index'])voice.style.removeProperty(k);
   queue();
  });
+ function resetFront(){
+  if(!atop)return
+  atop=false;voice.classList.remove('raised664');voice.style.removeProperty('z-index');restack()
+ }
+ document.addEventListener('voice:reveal664',()=>requestAnimationFrame(()=>{
+  if(!voice.classList.contains('context149-open')||!state.selected.size)return
+  if(voice.classList.contains('is-minimized'))by('voiceMiniMinimize').click()
+  if(document.body.classList.contains('panels-muted'))document.body.classList.remove('panels-muted')
+  raise(voice);atop=true;voice.classList.add('raised664');voice.style.setProperty('z-index','1800','important');queue()
+ }))
+ document.addEventListener('pointerdown',e=>{if(!voice.contains(e.target)&&e.target!==field)resetFront()},true)
+ document.addEventListener('living:view',resetFront)
  window.addEventListener('resize',queue);queue();
 })();
 </script>
@@ -16376,6 +16453,18 @@ html body #pod650 canvas{position:absolute!important;left:-17px!important;top:-1
 .fxRow663{display:flex;align-items:center;justify-content:space-between;font:12px system-ui;margin:6px 0;color:#b5ccc9}
 #texture663,#freeTune663,#note663{width:auto;max-width:98px;min-width:0;background:#102127;color:#a5dacf;border:1px solid #436365;border-radius:5px;padding:4px;font:12px system-ui}
 body[data-lesson="6"] :is(#mcPanel,.mcLaunch){box-shadow:inset 0 0 0 2px #9ce2ce,0 0 18px #7bd8c955!important}
+#midi664{width:min(470px,90vw);max-height:80dvh;overflow:auto;background:#101f26;color:#dcece9;border:1px solid #517370;border-radius:10px;padding:18px;font:14px/1.5 system-ui}
+#midi664::backdrop{background:#030a1199}
+#midi664 header{display:flex;align-items:center;justify-content:space-between}
+#midi664 p{color:#adcbc6}
+#midi664 button,#midi664 select,#throws664{background:#16282c;color:#daeee7;border:1px solid #42605f;border-radius:5px;padding:6px 9px;max-width:100%}
+#midi664 button:hover,#throws664[aria-pressed=true],#throws664:hover{background:#93e4d4;color:#082326}
+#throws664.throwing{box-shadow:0 0 9px #74fee4}
+.fxRow663{flex-wrap:wrap;gap:4px}
+#insert664 .channelFilter{display:grid;grid-template-columns:1fr auto 1fr;gap:5px;align-items:center;text-align:center;margin:8px 0;font:12px system-ui;color:#badad5}
+#insert664 output,#insert664 input[type=range]{grid-column:1/-1;width:100%;margin:0}
+#insert664 input[type=number]{width:48px;background:#112229;color:inherit;border:1px solid #405958;padding:4px}
+body.constil-started:not(.panels-muted) #voiceMiniEdit.context149-open.raised664{visibility:visible!important}
 </style><script>;(()=>{
 const orb=document.createElement('button'),panel=document.createElement('section'),wrap=sky.closest('.canvaswrap')
 orb.id='pod650';orb.hidden=true;orb.title='Groove · drag to place · tap to edit · right-click for controls'
@@ -16436,7 +16525,7 @@ function generate(keep=false){
  reflect()
 }
 for(let i=0;i<48;i++){
- const lane=i>>4,step=i%16,name=['Low','Fleck','Dust'][lane]
+ const lane=i>>4,step=i%16,name=['Low','Rim','Dust'][lane]
  if(!step){let l=document.createElement('span');l.textContent=name;grid.append(l)}
  const b=document.createElement('button');buttons.push(b);b.style.setProperty('--ink',colors[lane]);if(step%4===0)b.dataset.quarter='1'
  b.setAttribute('aria-label',name+' step '+(step+1));b.onclick=e=>{if(e.detail)return;pat[i]=!pat[i];locks.add(i);reflect()};grid.append(b)
@@ -16496,18 +16585,44 @@ const texture=document.createElement('select');texture.id='texture663';texture.s
 for(const name of ['Space','Snap','Glitch','Wash','Shimmer'])texture.add(new Option(name,name))
 const fxRow=document.createElement('div');fxRow.className='fxRow663';fxRow.append('FX texture',texture);$('levels650').after(fxRow)
 texture.onchange=()=>update()
+const channel={filter:0}
+const insert=document.createElement('div');insert.id='insert664';fxRow.after(insert)
+window.buildFilter664(channel,-2,insert)
+const sweepTime=insert.querySelector('input[type=number]')
 let space,nearby=0,analyser,bands
+const throws=document.createElement('button')
+throws.id='throws664';throws.textContent='Auto send';throws.title='Occasional beat-synced splashes and swells. FX sets the maximum send.'
+throws.setAttribute('aria-pressed','false');fxRow.append(throws)
+let autoSend=false,curve=null,lastBeat=null,shape=1
+function planSend(beat){
+ if(!autoSend||!space)return
+ if(!curve||beat<lastBeat||beat>=curve.end){
+  const start=Math.ceil(beat-.001)+[0,2,4,8][Math.floor(Math.random()*4)]
+  const swell=Math.random()<.46,duration=swell?(Math.random()<.5?4:8):1
+  curve={start,swell,duration,end:start+duration+1,peak:.68+Math.random()*.32}
+ }
+ lastBeat=beat
+ const u=(beat-curve.start)/curve.duration
+ shape=u<0||u>=1?0:curve.peak*(curve.swell?Math.sin(Math.PI*u)**2:Math.exp(-4*u))
+ throws.classList.toggle('throwing',shape>.12&&opts.FX>0)
+ send.gain.setTargetAtTime(shape*opts.FX*.01,ctx.currentTime,curve.swell?.045:.009)
+}
+function setAutoSend(on){
+ autoSend=on;curve=null;shape=on?0:1
+ throws.setAttribute('aria-pressed',String(on));throws.classList.remove('throwing');ambience()
+}
+throws.onclick=()=>setAutoSend(!autoSend)
 function ambience(){
  if(!space)return
- const f=opts.FX/100,t=ctx.currentTime,k=texture.value
- const set=(p,x)=>p.setTargetAtTime(x,t,.055)
+ const t=ctx.currentTime,k=texture.value
+ const set=(p,x)=>p.setTargetAtTime(x,t,.035)
  const snap=k==='Snap',wash=k==='Wash',shine=k==='Shimmer',glitch=k==='Glitch'
- set(space.dry.gain,1-f*(snap?.13:glitch?.38:.74))
- set(space.shelf.frequency,19000*2**(-f*(snap?.2:glitch?1.3:3.55)))
- set(send.gain,f*(snap?.44:.91));set(space.room.gain,f*(wash?1.15:shine?.98:snap?.045:glitch?.14:.76))
- set(space.high.gain,shine?f*.66:0)
- set(space.comp.threshold,-7-f*(snap?19:13));set(space.comp.ratio,1+f*(snap?5:3))
+ set(send.gain,opts.FX*.01*shape)
+ set(space.room.gain,wash?1.15:shine?.98:snap?.045:glitch?.14:.76)
+ set(space.high.gain,shine?.66:0)
+ set(space.comp.threshold,snap?-26:-20);set(space.comp.ratio,snap?6:4)
  set(space.comp.attack,snap?.018:.004);set(space.comp.release,snap?.055:.21)
+ set(space.shelf.frequency,snap?16500:glitch?11000:wash?4600:8200)
 }
 function update(){
  spatial.pan=opts.Pan/100;spatial.midi=minMidi+(maxMidi-minMidi)*opts.Tone/100
@@ -16519,7 +16634,7 @@ function update(){
 }
 for(const k in opts){
  const l=document.createElement('label')
- l.innerHTML='<span>'+k+'</span><input id="pod'+k+'" type="range" min="'+(k==='Pan'?-100:0)+'" max="'+(k==="Level"?150:100)+'" value="'+opts[k]+'"><output></output>'
+ l.innerHTML='<span>'+(k==='FX'?'Send':k)+'</span><input id="pod'+k+'" type="range" min="'+(k==='Pan'?-100:0)+'" max="'+(k==="Level"?150:100)+'" value="'+opts[k]+'"><output></output>'
  if(k==='Drift')l.title='Raise for wider movement, evolving accents and short repeats. Zero holds the pattern.'
  const input=l.querySelector('input');input.oninput=()=>{
  if((k==='Pan'||k==='Tone')&&!window.quietMotion64){
@@ -16535,20 +16650,23 @@ function build(){
  filter=ctx.createBiquadFilter();filter.Q.value=.49;filter.frequency.value=4000
  gain=ctx.createGain();gain.gain.value=0;send=ctx.createGain();pan=ctx.createStereoPanner()
  const mix=ctx.createGain(),trim=ctx.createGain()
- filter.connect(gain)
+ channel.nodes=loopFilter(ctx,channel);filter.connect(channel.nodes.bus);channel.nodes.filterEndGain.connect(gain)
  const dry=ctx.createGain(),shelf=ctx.createBiquadFilter(),comp=ctx.createDynamicsCompressor(),room=ctx.createGain(),high=ctx.createGain()
  shelf.Q.value=.6;high.gain.value=room.gain.value=0
- gain.connect(comp);comp.connect(shelf).connect(dry).connect(mix);comp.connect(send)
+ gain.connect(dry).connect(mix)
+ send.gain.value=0
+ const wetBus=ctx.createGain()
+ gain.connect(send).connect(shelf).connect(comp).connect(wetBus)
  analyser=ctx.createAnalyser();analyser.fftSize=512;analyser.smoothingTimeConstant=.72;bands=new Uint8Array(256);mix.connect(analyser)
  space={dry,shelf,comp,room,high}
  // Diffuse, damped stereo feedback. The octave return feeds only the room input.
- const diffuse=ctx.createGain();send.connect(diffuse)
+ const diffuse=ctx.createGain();wetBus.connect(diffuse)
  for(let j=0;j<2;j++){
   const pitch=ctx.createDelay(.1),env=ctx.createGain(),len=Math.round(ctx.sampleRate*.064),buf=ctx.createBuffer(2,len,ctx.sampleRate)
   pitch.delayTime.value=0;env.gain.value=0
   for(let i=0;i<len;i++){const x=(i/len+j*.5)%1;buf.getChannelData(0)[i]=(1-x)*.064;buf.getChannelData(1)[i]=Math.sin(Math.PI*x)**2}
   const mod=ctx.createBufferSource(),split=ctx.createChannelSplitter(2);mod.buffer=buf;mod.loop=true;mod.connect(split);split.connect(pitch.delayTime,0);split.connect(env.gain,1);mod.start()
-  comp.connect(pitch).connect(env).connect(high)
+  wetBus.connect(pitch).connect(env).connect(high)
  }
  high.connect(diffuse)
  for(const [i,seconds] of [.071,.097,.131,.163,.211,.257].entries()){
@@ -16562,11 +16680,11 @@ function build(){
  for(const [ms,side,level,hz] of [[11,-.86,.42,5900],[19,.91,.39,4850],[37,.55,.28,3100],[56,-.63,.24,2650],[87,.35,.15,2100],[119,-.4,.09,1600]]){
   const tap=ctx.createDelay(.16),damp=ctx.createBiquadFilter(),amp=ctx.createGain(),p=ctx.createStereoPanner()
   tap.delayTime.value=ms/1000;damp.frequency.value=hz;amp.gain.value=level;p.pan.value=side
-  send.connect(tap).connect(damp).connect(amp).connect(p).connect(mix)
+  wetBus.connect(tap).connect(damp).connect(amp).connect(p).connect(mix)
  }
  const delay=ctx.createDelay(.3),fb=ctx.createGain(),lp=ctx.createBiquadFilter(),returnLevel=ctx.createGain()
  delay.delayTime.value=.073;lp.frequency.value=3500;fb.gain.value=.18;returnLevel.gain.value=.28
- send.connect(delay).connect(lp).connect(fb).connect(delay)
+ wetBus.connect(delay).connect(lp).connect(fb).connect(delay)
  lp.connect(returnLevel).connect(mix)
  feedback654={delay,fb};cloud=null
  spatial.gain=mix;spatial.trim=trim
@@ -16594,7 +16712,7 @@ function cloudUpdate654(now){
 function hit(l,t,v){
  const a=ctx,attack=opts.Attack/100,edge=.00046+.029*(1-attack)**2
  const rnd=1+opts.Drift*.004*(Math.random()-.5),tone=2**((opts.Tone-50)/115)
- const base=(l===0?88:l===1?528:2400)*rnd*tone
+ const base=88*rnd*tone
  const dur=[.126,.087,.048][l]*(1.14-.35*attack)*rnd
  const strike=(source,out,level,len,rise,delay=0,body=false)=>{
   const env=a.createGain(),start=t+delay
@@ -16611,16 +16729,30 @@ function hit(l,t,v){
   out.connect(env).connect(filter);source.start(start);source.stop(start+len+.002)
   source.onended=()=>{source.disconnect();if(out!==source)out.disconnect();env.disconnect()}
  }
- // A damped resonator, a short inharmonic partial, or a quiet filtered Dust hit.
- if(l!==2){
-  const body=a.createOscillator(),ratio=l===0?1.032+.06*rnd:1.021
+ if(l===0){
+  const body=a.createOscillator(),ratio=1.032+.06*rnd
   body.frequency.setValueAtTime(base*ratio,t);body.frequency.exponentialRampToValueAtTime(base,t+.019)
-  strike(body,body,l===0?.41:.174,dur,edge,0,true)
+  strike(body,body,.41,dur,edge,0,true)
   const overtone=a.createOscillator()
-  overtone.frequency.value=base*(l===0?2.29+.42*rnd:1.73)*rnd
-  strike(overtone,overtone,(l===0?.102:.088)*(.28+1.35*attack),dur*.65,edge*.65,.0016)
+  overtone.frequency.value=base*(2.29+.42*rnd)*rnd
+  strike(overtone,overtone,.102*(.28+1.35*attack),dur*.65,edge*.65,.0016)
+ }else if(l===1){
+  // A porous wooden impact opens into scattered, unpitched fibres.
+  const y=opts.Tone/100,grain=y*y,wood=1-grain
+  const fleck=(hz,q,level,len,offset)=>{
+   const src=a.createBufferSource(),res=a.createBiquadFilter()
+   src.buffer=noise;src.playbackRate.value=.78+.46*Math.random()
+   res.type='bandpass';res.frequency.value=Math.min(a.sampleRate*.41,hz*(.92+.16*Math.random()))
+   res.Q.value=q;src.connect(res)
+   strike(src,res,level,len,Math.min(edge*.37,len*.26),offset)
+  }
+  fleck(410*2**(2.2*y),2.9-1.7*y,.64*wood+.13,.062-.035*y,0)
+  fleck(1260*2**(2.22*y),1.15,.19+.22*attack,.023+.012*wood,.0012+.002*Math.random())
+  for(let i=0;i<6;i++){
+   const amount=Math.max(0,Math.min(1,grain*7-i))
+   if(amount)fleck(2100+Math.random()*5500,.65+Math.random(),amount*(.095+.16*Math.random()),.005+.013*Math.random(),.006+(i+Math.random())*(.004+.014*y))
+  }
  }else{
-  // Only Dust feeds the noise filter. Leave Low and Fleck purely tonal.
   const grit=a.createBufferSource(),hp=a.createBiquadFilter()
   grit.buffer=noise;grit.playbackRate.value=.85+Math.random()*.39
   hp.type='highpass';hp.Q.value=.8
@@ -16655,6 +16787,7 @@ function tick(){
  if(held)return
  const now=ctx.currentTime,b=state.transport.bpm/60
  const beat=sharedBeat651(now)
+ if(feedback654)planSend(beat)
  if(last==null||Math.abs(last-beat*4)>4)last=Math.ceil(beat*4-.22)-1
  while(last+1<=(beat+.095*b)*4){
   const n=++last,j=(n%16+16)%16,bar=Math.floor(n/16),drift=opts.Drift/100
@@ -16785,6 +16918,7 @@ $('regen650').onclick=generate;act.onclick=()=>play(!running)
 $('follow650').onclick=()=>{follow=!follow;reflect();if(follow&&state.keyboard.playing)play(true)}
 $('close650').onclick=()=>panel.hidden=true
 function removeNow(){
+ channel.halt()
  clearTimeout(removing);removing=0;resetMotion();play(false);select650(false);g.clearRect(0,0,240,240);placed=false;orb.hidden=panel.hidden=true;orb.classList.remove('leaving660');wake.style.opacity='';halo.style.opacity='';reflect()
 }
 $('remove650').onclick=()=>{
@@ -16967,8 +17101,8 @@ window.beatPod650={removeNow,command:async action=>{
  if(action==='play'&&!running)await play(true)
  if(action==='regenerate')generate()
 },aim:(x,y)=>aim=[x,y],open,transport:on=>{if(placed&&follow)play(on)},spatial:()=>placed&&running&&gain?spatial:null,
- cloudPort:()=>cloud?.node.port,selected:()=>selected,running:()=>running,snapshot:()=>placed?{texture:texture.value,exact,autoBeats:+auto.value,cloudOn,opts:{...opts},pat:[...pat],follow,locks:[...locks]}:null,
- restore:d=>{cancelRemoval();texture.value=d?.texture||"Space";if(!texture.value)texture.value="Space";exact=!!d?.exact;auto.value=String(d?.autoBeats||0);if(!auto.value)auto.value="0";resetMotion();cloudOn=d?.cloudOn!==false;select650(false);play(false);panel.hidden=true;placed=false;orb.hidden=true;if(!d||!Array.isArray(d.pat)||d.pat.length!==48)return;pat=d.pat.map(Boolean);for(const k in opts)if(Number.isFinite(d.opts?.[k]))opts[k]=clamp(d.opts[k],k==='Pan'?-100:0,k==='Level'?150:100);follow=!!d.follow;placed=true;orb.hidden=false;locks=new Set(Array.isArray(d.locks)?d.locks.filter(n=>Number.isInteger(n)&&n>=0&&n<48):[]);update();reflect()}}
+ cloudPort:()=>cloud?.node.port,selected:()=>selected,running:()=>running,snapshot:()=>placed?{filter664:channel.filter,sweep664:+sweepTime.value,autoSend,texture:texture.value,exact,autoBeats:+auto.value,cloudOn,opts:{...opts},pat:[...pat],follow,locks:[...locks]}:null,
+ restore:d=>{cancelRemoval();channel.reset();channel.restoreFilter(clamp(Number(d?.filter664)||0,-100,100));sweepTime.value=clamp(Number(d?.sweep664)||12,1,120);setAutoSend(!!d?.autoSend);texture.value=d?.texture||"Space";if(!texture.value)texture.value="Space";exact=!!d?.exact;auto.value=String(d?.autoBeats||0);if(!auto.value)auto.value="0";resetMotion();cloudOn=d?.cloudOn!==false;select650(false);play(false);panel.hidden=true;placed=false;orb.hidden=true;if(!d||!Array.isArray(d.pat)||d.pat.length!==48)return;pat=d.pat.map(Boolean);for(const k in opts)if(Number.isFinite(d.opts?.[k]))opts[k]=clamp(d.opts[k],k==='Pan'?-100:0,k==='Level'?150:100);follow=!!d.follow;placed=true;orb.hidden=false;locks=new Set(Array.isArray(d.locks)?d.locks.filter(n=>Number.isInteger(n)&&n>=0&&n<48):[]);update();reflect()}}
 })()
 </script><script>;(()=>{
 const panel=document.createElement('section')
