@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.6.4 beta"><title>constil8t0R v6.6.4 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.6.4', donationURL:''});
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.6.5 beta"><title>constil8t0R v6.6.5 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.6.5', donationURL:''});
 </script>
 <script id="v6161-platform-gate">
 (()=>{
@@ -5771,7 +5771,11 @@ window.addEventListener('keydown',e=>{
  if(e.metaKey||e.ctrlKey||e.altKey)return;
  const key=e.key.toLowerCase();
  const typing=e.target instanceof HTMLTextAreaElement||(e.target instanceof HTMLInputElement&&e.target.type!=='range'&&e.target.type!=='checkbox');
- if(typing||e.target.isContentEditable||e.target instanceof HTMLSelectElement)return;
+ // Keep the mixer focused for arrows and digits. Only performance letters bypass its inputs.
+ const mixerNote=Object.hasOwn(KEYBOARD,key)&&!e.shiftKey&&!e.isComposing&&
+  e.target.closest?.('#livingLoopPanel,#loopMonitor,#gridLabel649,#insert664')&&
+  e.target.matches('select,input[type=number]')&&document.body.classList.contains('constil-started');
+ if(e.target.isContentEditable||(!mixerNote&&(typing||e.target instanceof HTMLSelectElement)))return;
  // Keyboard mode is global: clicking a slider, button or dropdown doesn't disarm it.
  if(state.keyboard.enabled&&(key==='z'||key==='x')){e.preventDefault();if(!e.repeat)window.keyGuide237?.octave(key);if(!e.repeat)changeKeyboardOctave(key==='z'?-1:1);return}
  if(Object.hasOwn(KEYBOARD,key)&&document.body.classList.contains('constil-started')&&!e.shiftKey&&!e.isComposing&&!e.defaultPrevented&&!e.target.isContentEditable&&!document.querySelector('dialog[open],.session-dialog:not([hidden]),.shortcut-help-overlay:not([hidden])')){
@@ -8764,6 +8768,7 @@ body.beta-focus .stage-footer .foot-tip{display:none}
  duration.addEventListener('focus',()=>{saved=duration.value;duration.select()});
  duration.addEventListener('blur',commit);
  duration.addEventListener('keydown',e=>{
+  if(duration.closest('#livingLoopPanel,#loopMonitor,#insert664')&&Object.hasOwn(KEYBOARD,e.key.toLowerCase())&&!e.ctrlKey&&!e.metaKey&&!e.altKey)return;
   e.stopPropagation();
   if(e.key==='Escape'||e.key==='Enter'){
    e.preventDefault();if(e.key==='Escape')duration.value=saved;duration.blur();
