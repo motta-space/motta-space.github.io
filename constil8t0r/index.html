@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.6.6 beta"><title>constil8t0R v6.6.6 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.6.6', donationURL:''});
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.6.7 beta"><title>constil8t0R v6.6.7 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.6.7', donationURL:''});
 </script>
 <script id="v6161-platform-gate">
 (()=>{
@@ -16479,6 +16479,10 @@ body.constil-started:not(.panels-muted) #voiceMiniEdit.context149-open.raised664
 #snare666 span{margin-right:4px}
 #snare666 button{font-size:11px;min-height:26px;padding:3px 10px}
 #snare666 button[aria-pressed=true]{background:#85dcca;color:#102527}
+#groove650 #throws664{display:flex;align-items:center;justify-content:space-between;flex:1 0 100%;padding-bottom:9px;position:relative;font:12px system-ui;font-variant-numeric:tabular-nums;overflow:hidden}
+#groove650 #throws664[aria-pressed=true]{background:#142f32;color:#acf1dc;border-color:#62baac;padding-bottom:9px}
+#groove650 #throws664[aria-pressed=true]::after{content:"";position:absolute;bottom:0;left:0;width:var(--send667,0%);height:3px;background:#95ffe4;transition:width 45ms linear}
+#groove650 #throws664:hover{border-color:#cefff5;color:white;background:#245158}
 </style><script>;(()=>{
 const orb=document.createElement('button'),panel=document.createElement('section'),wrap=sky.closest('.canvaswrap')
 orb.id='pod650';orb.hidden=true;orb.title='Groove · drag to place · tap to edit · right-click for controls'
@@ -16672,7 +16676,16 @@ window.buildFilter664(channel,-2,insert)
 const sweepTime=insert.querySelector('input[type=number]')
 let space,nearby=0,analyser,bands
 const throws=document.createElement('button')
-throws.id='throws664';throws.textContent='Auto send';throws.title='Occasional beat-synced splashes and swells. FX sets the maximum send.'
+throws.id='throws664';throws.innerHTML='Auto send <span hidden></span>';throws.title='Beat-synced splashes and swells. Max sets the ceiling. The meter shows the current send.'
+const meter667=throws.firstElementChild
+let lastMeter=-1
+function showSend667(){
+ const level=running&&!paused&&!state.freeze&&send?Math.round(send.gain.value*100):0
+ if(level===lastMeter)return
+ lastMeter=level
+ meter667.textContent=level+'%'
+ throws.style.setProperty('--send667',level+'%')
+}
 throws.setAttribute('aria-pressed','false');fxRow.append(throws)
 let autoSend=false,curve=null,lastBeat=null,shape=1
 function planSend(beat){
@@ -16690,6 +16703,10 @@ function planSend(beat){
 }
 function setAutoSend(on){
  autoSend=on;curve=null;shape=on?0:1
+ meter667.hidden=!on
+ $('podFX').previousElementSibling.textContent=on?'Max':'Send'
+ $('podFX').title=on?'Maximum auto send':'FX send'
+ if(on)showSend667()
  throws.setAttribute('aria-pressed',String(on));throws.classList.remove('throwing');ambience()
 }
 throws.onclick=()=>setAutoSend(!autoSend)
@@ -16792,10 +16809,16 @@ function cloudUpdate654(now){
 }
 function hit(l,t,v){
  const a=ctx,attack=opts.Attack/100,edge=.00046+.029*(1-attack)**2
+ // Leave the middle of the dial unchanged. Stretch the envelope before scheduling it.
+ const soft=Math.max(0,1-attack/.5)**2,snap=Math.max(0,(attack-.7)/.3)**2
  const rnd=1+opts.Drift*.004*(Math.random()-.5),tone=2**((opts.Tone-50)/115)
  const base=(l===1?528:88)*rnd*tone
  const dur=[.126,.087,.048][l]*(1.14-.35*attack)*rnd
  const strike=(source,out,level,len,rise,delay=0,body=false)=>{
+  len*=1+2.15*soft-.14*snap
+  rise=Math.min(len*.42,rise*(1+2.4*soft-.46*snap))
+  // Offset the extra energy of the longer onset and tail.
+  level*= (1+(l===2?0:body?.035:.115)*snap)/Math.sqrt(1+2.2*soft)
   const env=a.createGain(),start=t+delay
   env.gain.setValueAtTime(0,start)
   const peak=Math.max(.0002,level*v)
@@ -16811,7 +16834,7 @@ function hit(l,t,v){
   source.onended=()=>{source.disconnect();if(out!==source)out.disconnect();env.disconnect()}
  }
  if(l===0||l===1&&classic666){
-  const body=a.createOscillator(),ratio=l===0?1.032+.06*rnd:1.021
+  const body=a.createOscillator(),ratio=l===0?1.032+.06*rnd+.04*snap:1.021
   body.frequency.setValueAtTime(base*ratio,t);body.frequency.exponentialRampToValueAtTime(base,t+.019)
   strike(body,body,l===0?.41:.174,dur,edge,0,true)
   const overtone=a.createOscillator()
@@ -17084,6 +17107,7 @@ document.addEventListener('living:view',()=>{layout654();requestAnimationFrame(l
 const sizeObserver=new ResizeObserver(layout654)
 sizeObserver.observe(sky)
 function paint(t){
+ if(autoSend&&!panel.hidden&&!document.hidden)showSend667()
  requestAnimationFrame(paint)
  if(!placed||document.hidden)return
  const dt=Math.min(.09,(t-lastDraw)/1000);lastDraw=t
