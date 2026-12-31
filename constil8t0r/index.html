@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.6.9 beta"><title>constil8t0R v6.6.9 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.6.9', donationURL:''});
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.7.0 beta"><title>constil8t0R v6.7.0 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.7.0', donationURL:''});
 </script>
 <script id="v6161-platform-gate">
 (()=>{
@@ -16249,6 +16249,8 @@ function wake(o,x,y,t,hue,energy,life,width){
 // Horizon: a side tap only. Nothing here is inserted into the playback path.
 const horizon668=(()=>{
  let bus,probe,bass=0,air=0,power=0,travel=0,center=.5,height=.52,weight=0
+ const layer=document.createElement('canvas'),ink=layer.getContext('2d')
+ let fold=0,activity=0,previous=0,hush=0,focusX=0,focusY=0
  const bins=new Uint8Array(512),tau=2*Math.PI
  const frac=x=>x-Math.floor(x)
  const lines=Array.from({length:280},(_,i)=>{
@@ -16261,7 +16263,7 @@ const horizon668=(()=>{
  for(const [x,c] of [[0,'#e1faff'],[.13,'#83cef1cb'],[.37,'#497bc078'],[.67,'#494d9a30'],[1,'#39409b00']])halo.addColorStop(x,c)
  g.fillStyle=halo;g.fillRect(0,0,128,128)
  function detach(){if(probe)try{bus.disconnect(probe)}catch{}bus=probe=null}
- return (W,H,dt,active,detail,still)=>{
+ return (W,H,dt,active,detail,still,pointer)=>{
   const mix=state.performance?.finalMix
   if(!detail||still||!mix||!document.body.classList.contains('constil-started')){
    detach();return
@@ -16298,44 +16300,62 @@ const horizon668=(()=>{
   const beat=sharedBeat651(mix.context.currentTime)
   const pulse=(.5+.5*Math.cos(tau*beat))**3
   const energy=power*(.83+.48*weight)
-  travel+=dt*(.006+state.transport.bpm/60*(.035+.068*energy+.032*bass))
+  // Fast attacks accelerate the field. A held chord settles back to a slow drift.
+  const onset=Math.max(0,target-previous-.035)+Math.max(0,airIn-air-.018)
+  previous=target
+  activity=Math.min(1,activity*Math.exp(-dt/1.45)+onset*.92)
+  const tempo=clamp(state.transport.bpm/80,.55,1.8)
+  travel+=dt*(.004+tempo*(.017*energy+.067*activity*power))
+  fold+=dt*(.14+.09*energy+.13*activity)*Math.sqrt(tempo)
+  const open=.5-.5*Math.cos(fold)
+  const editing=pointer&&performance.now()-pointer.t<1150
+  if(editing){
+   focusX=pointer.x;focusY=pointer.y
+  }
+  hush=ease(hush,editing?.88:0,editing?20:2)
+  const scale=Math.min(1,1680/W,1050/H)
+  if(layer.width!==Math.ceil(W*scale)||layer.height!==Math.ceil(H*scale)){
+   layer.width=Math.ceil(W*scale);layer.height=Math.ceil(H*scale)
+  }
+  ink.setTransform(scale,0,0,scale,0,0)
+  ink.clearRect(0,0,W,H)
   const light=Math.min(1,.025+energy*(.84+.16*pulse)+bass*.14)
   const X=W*(center+.046*Math.sin(travel*1.7)),Y=H*(height+.032*Math.sin(travel*2.1))
-  cx.save();cx.translate(X,Y);cx.rotate(.055*Math.sin(travel*1.35)-.035)
-  cx.globalCompositeOperation='lighter'
-  function shine(x,y,w,h,a){cx.globalAlpha=a;cx.drawImage(glow,x-w/2,y-h/2,w,h)}
+  ink.save();ink.translate(X,Y);ink.rotate(.055*Math.sin(travel*1.35)-.035)
+  ink.globalCompositeOperation='lighter'
+  function shine(x,y,w,h,a){ink.globalAlpha=a;ink.drawImage(glow,x-w/2,y-h/2,w,h)}
   if(mc){
-   cx.save();cx.setTransform(1,0,0,1,0,0)
+   ink.save();ink.setTransform(scale,0,0,scale,0,0)
    for(const p of mc)shine(30+p.x*(W-60),25+p.y*(H-50),W*.32,H*.22,.15*p.level*power)
-   cx.restore()
+   ink.restore()
   }
-  shine(0,0,W*1.55,H*(.66+bass*.4),light*.32)
-  shine(0,0,W*.95,H*(.064+.074*power),light*.36)
+  shine(0,0,W*1.55,H*(.66+bass*.4),light*.22)
+  shine(0,0,W*.95,H*(.064+.074*power),light*.13)
   for(let i=0;i<5;i++){
    const sign=i%2?1:-1,phase=travel*(1.4+i*.12)+i*2.7
-   const x=sign*W*(.25+.13*Math.cos(phase)),y=H*(.07+.11*Math.sin(phase*1.8))*sign
-   cx.save();cx.translate(x,y);cx.rotate(Math.atan(y/x)*.67)
-   shine(0,0,W*.67,H*.09,light*(.09+.055*Math.cos(phase)))
-   cx.restore()
+   const x=sign*W*(.36+.07*Math.cos(phase)),y=H*(.06+.16*open)*Math.sin(phase+fold*.66)*sign
+   ink.save();ink.translate(x,y);ink.rotate(Math.atan(y/x)*.67)
+   shine(0,0,W*.82,H*(.14+.14*open),light*(.128+.038*Math.cos(phase)))
+   ink.restore()
   }
   const count=W<800?154:lines.length
   for(let i=0;i<count;i++){
    const [u,v,s,r]=lines[i],side=i%2?1:-1
    const z=frac(u+travel*(.43+.75*s)),d=z*z
-   const span=(.34+.46*weight+.22*power)
+   const span=(.38+.36*weight+.17*power)*(.7+.6*open)
    const slope=(2*v-1)**3*span
-   const bend=.06*Math.sin(5*v+travel*2+side)+.035*Math.sin(travel*3+9*v)
+   const bend=.14*Math.sin(fold+side)*side+.06*Math.sin(5*v+travel*2+side)+.035*Math.sin(travel*3+9*v)
    const dx=side*W*.82*d,dy=H*(slope*d+bend*d*d+(r-.5)*.032)
    const len=.04+.32*s*s+.1*air
-   const alpha=light*(.115+.41*r*r)*Math.sin(z*Math.PI)
-   cx.globalAlpha=alpha
-   cx.strokeStyle=i%9===0?'#889cff':i%4===0?'#8fe6fb':'#d9e7f2'
-   cx.lineWidth=.82+d*.96
-   cx.beginPath();cx.moveTo(dx,dy);cx.lineTo(dx*(1+len),dy+H*d*len*(slope+2*bend*d));cx.stroke()
+   const alpha=light*(.095+.32*r*r)*Math.sin(z*Math.PI)
+   ink.globalAlpha=alpha
+   ink.strokeStyle=i%9===0?'#889cff':i%4===0?'#8fe6fb':'#d9e7f2'
+   ink.lineWidth=.82+d*.96
+   ink.beginPath();ink.moveTo(dx,dy);ink.lineTo(dx*(1+len),dy+H*d*len*(slope+2*bend*d));ink.stroke()
    if(i%7===0&&d>.002){
-    cx.globalAlpha=alpha*.48
-    cx.beginPath();cx.moveTo(dx*.12,H*((r-.5)*.032+slope*d*.12+bend*d*d*.0144))
-    cx.quadraticCurveTo(dx*.56,dy-H*d*(slope*.44+bend*d*.88),dx,dy);cx.stroke()
+    ink.globalAlpha=alpha*.48
+    ink.beginPath();ink.moveTo(dx*.12,H*((r-.5)*.032+slope*d*.12+bend*d*d*.0144))
+    ink.quadraticCurveTo(dx*.56,dy-H*d*(slope*.44+bend*d*.88),dx,dy);ink.stroke()
    }
   }
   // Opposing perspective planes carry fine scan lines and refracted fragments.
@@ -16345,17 +16365,31 @@ const horizon668=(()=>{
     const z=frac(u+travel*.41),d=z*z
     const x=(v-.5)*W*1.65*d,y=side*H*(.022+d*(.16+.48*r))
     const width=W*d*(.04+s*.33)
-    const a=light*Math.sin(z*Math.PI)*(.12+.32*s+.42*air)
-    cx.globalAlpha=a;cx.fillStyle='#b8e4f9';cx.fillRect(x,y,width,.86)
+    const a=light*Math.sin(z*Math.PI)*(.09+.26*s+.33*air)
+    ink.globalAlpha=a;ink.fillStyle='#b8e4f9';ink.fillRect(x,y,width,.86)
     if(i%3)continue
     for(let j=0;j<6;j++){
-     cx.globalAlpha=a*(1-j/7)
-     cx.fillStyle=['#687cff','#67dffd','#e9f4ff','#f9edcf','#ab97ff','#8695ff'][j]
-     cx.fillRect(x+width*(.32+.06*Math.sin(j+travel)),y+side*(j+1)*1.8,width*(.09+.45*r),1)
+     ink.globalAlpha=a*(1-j/7)
+     ink.fillStyle=['#687cff','#67dffd','#e9f4ff','#f9edcf','#ab97ff','#8695ff'][j]
+     ink.fillRect(x+width*(.32+.06*Math.sin(j+travel)),y+side*(j+1)*1.8,width*(.09+.45*r),1)
     }
    }
   }
-  cx.restore()
+  ink.restore()
+  // Attenuate only the background layer, never the instrument or the MC controls.
+  ink.save()
+  ink.globalCompositeOperation='destination-out'
+  function shade(x,y,rx,ry,amount){
+   ink.save();ink.translate(x,y);ink.scale(rx,ry)
+   const mask=ink.createRadialGradient(0,0,0,0,0,1)
+   mask.addColorStop(0,'#000');mask.addColorStop(.28,'#000e');mask.addColorStop(1,'#0000')
+   ink.globalAlpha=amount;ink.fillStyle=mask;ink.fillRect(-1,-1,2,2);ink.restore()
+  }
+  shade(W*.5,H*.5,W*.39,H*.49,.68+.11*open)
+  if(hush>.01){const radius=Math.min(W,H)*.27;shade(focusX,focusY,radius,radius,hush)}
+  ink.restore()
+  cx.save();cx.globalAlpha=1;cx.globalCompositeOperation='lighter'
+  cx.drawImage(layer,0,0,W,H);cx.restore()
  }
 })()
 
@@ -16369,7 +16403,7 @@ window.skyFlow646=(time,W,H,pointer,detail)=>{
  cx.globalAlpha=detail?.15:.07
  cx.drawImage(fog,-W*.1+W*.033*Math.sin(t*.071)-px*12,-H*.1+H*.046*Math.sin(t*.087)-py*10,W*1.2,H*1.2)
  atmosphere(time,t,dt,W,H,detail,still)
- horizon668(W,H,dt,active,detail,still)
+ horizon668(W,H,dt,active,detail,still,lastPointer||pointer)
  for(let i=0;i<(detail?98:26);i++){
   const [u,v,z,a]=stars[i],d=z*z,x=((u+t*(.00048+.0037*d)+1)%1)*W-22*px*d
   const y=(i%3?v:.8-((u+t*(.00048+.0037*d))%1)*.55+.14*Math.sin(a)) *H+Math.sin(a+t*(.09+d*.2))*10-18*py*d
