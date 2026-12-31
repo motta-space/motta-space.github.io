@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="description" content="Play constil8t0R, a spatial synthesizer by Motta Space. Shape chords, build grooves and record loops in your browser."><meta property="og:title" content="constil8t0R · Spatial Harmonic Synthesizer"><meta property="og:type" content="website"><meta property="og:description" content="Draw constellations of sound, play chords and record loops. Open beta by Motta Space."><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.7.3 beta"><title>constil8t0R v6.7.3 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.7.3', donationURL:''});
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="description" content="Play constil8t0R, a spatial synthesizer by Motta Space. Shape chords, build grooves and record loops in your browser."><meta property="og:title" content="constil8t0R · Spatial Harmonic Synthesizer"><meta property="og:type" content="website"><meta property="og:description" content="Draw constellations of sound, play chords and record loops. Open beta by Motta Space."><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.7.4 beta"><title>constil8t0R v6.7.4 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.7.4', donationURL:''});
 </script>
 <script id="v6161-platform-gate">
 (()=>{
@@ -16759,6 +16759,32 @@ body.constil-started:not(.panels-muted) #voiceMiniEdit.context149-open.raised664
 #groove650 #throws664[aria-pressed=true]{background:#142f32;color:#acf1dc;border-color:#62baac;padding-bottom:9px}
 #groove650 #throws664[aria-pressed=true]::after{content:"";position:absolute;bottom:0;left:0;width:var(--send667,0%);height:3px;background:#95ffe4;transition:width 45ms linear}
 #groove650 #throws664:hover{border-color:#cefff5;color:white;background:#245158}
+
+html body #groove650{width:min(380px,calc(100vw - 16px));background:linear-gradient(140deg,#132c349c,#08151da8)!important;backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);padding:13px;scrollbar-width:thin}
+#groove650 *{box-sizing:border-box}
+html body #groove650 :is(button,select):not(#steps650 button){background:#11232c99!important;border:1px solid #90c6c142!important;border-radius:6px!important;color:#d3e6e5!important;font:500 11px system-ui!important;min-height:28px;cursor:pointer}
+html body #groove650 button[aria-pressed=true]:not(#steps650 button){background:#36736d88!important;border-color:#84e2cf99!important;color:#b9ffef!important}
+#groove650 .controls650{display:grid;grid-template-columns:1fr 1.65fr 1fr 1.2fr;gap:5px}
+#groove650 #snare666{display:grid;grid-template-columns:46px 1fr 1fr}
+#groove650 #steps650{margin:11px 0;grid-template-columns:48px repeat(16,minmax(0,1fr))}
+#groove650 #levels650,.fxRow663{border-top:1px solid #9de0dc26;padding-top:8px}
+#groove650 #levels650 label{display:grid;grid-template-columns:46px minmax(0,1fr) 35px;gap:5px;margin:0;height:31px}
+#groove650 #levels650 label>*{width:100%;margin:0;line-height:16px;align-self:center}
+#groove650 #levels650 label output{color:#a7e4da;font-size:11px}
+html body #groove650 input[type=range]{accent-color:#91dbcc!important;cursor:pointer;vertical-align:middle}
+#groove650 .fxRow663{display:grid;grid-template-columns:1fr 1fr;gap:7px;align-items:center;font-size:11px}
+#groove650 #texture663{width:100%;padding:3px 7px}
+html body #groove650 #throws664{grid-column:1/-1;justify-content:flex-start;padding:6px 9px;gap:8px;height:34px}
+#groove650 #throws664 span{order:1;color:#a8ffeb;font-variant-numeric:tabular-nums}
+#groove650 #throws664 b{order:2;margin-left:auto;font-weight:500}
+#groove650 #throws664 i{order:3;display:flex;background:#536771;width:29px;height:16px;border-radius:12px;padding:3px}
+#groove650 #throws664 i:before{content:'';width:10px;height:10px;border-radius:50%;background:#eefafa}
+#groove650 #throws664[aria-pressed=true] i{background:#96e7d4;justify-content:flex-end}
+#groove650 #throws664[aria-pressed=true] i:before{background:#123335}
+#groove650 #insert664 .channelFilter{margin:9px 0;gap:5px}
+#groove650 footer{border-top:1px solid #9de0dc26;padding-top:9px;font-size:11px}
+@media(max-width:365px){#groove650 #levels650{grid-template-columns:1fr}#groove650 header{letter-spacing:.7px;gap:4px}#groove650 .controls650{grid-template-columns:1fr 1fr}}
+#groove650 .fxRow663{column-gap:13px}html body #groove650 #texture663{width:100%!important;max-width:none!important;justify-self:end}
 </style><script>;(()=>{
 const orb=document.createElement('button'),panel=document.createElement('section'),wrap=sky.closest('.canvaswrap')
 orb.id='pod650';orb.hidden=true;orb.title='Groove · drag to place · tap to edit · right-click for controls'
@@ -16952,7 +16978,7 @@ window.buildFilter664(channel,-2,insert)
 const sweepTime=insert.querySelector('input[type=number]')
 let space,nearby=0,analyser,bands
 const throws=document.createElement('button')
-throws.id='throws664';throws.innerHTML='Auto send <span hidden></span>';throws.title='Beat-synced splashes and swells. Max sets the ceiling. The meter shows the current send.'
+throws.setAttribute('aria-label','Auto send');throws.id='throws664';throws.innerHTML='<span hidden></span>Auto send <b aria-hidden="true">Off</b><i aria-hidden="true"></i>';throws.title='Beat-synced splashes and swells. FX limit sets the ceiling. The meter shows the current send.'
 const meter667=throws.firstElementChild
 let lastMeter=-1
 function showSend667(){
@@ -16979,8 +17005,8 @@ function planSend(beat){
 }
 function setAutoSend(on){
  autoSend=on;curve=null;shape=on?0:1
- meter667.hidden=!on
- $('podFX').previousElementSibling.textContent=on?'Max':'Send'
+ meter667.hidden=!on;throws.querySelector('b').textContent=on?'On':'Off'
+ $('podFX').previousElementSibling.textContent=on?'FX limit':'Send'
  $('podFX').title=on?'Maximum auto send':'FX send'
  if(on)showSend667()
  throws.setAttribute('aria-pressed',String(on));throws.classList.remove('throwing');ambience()
