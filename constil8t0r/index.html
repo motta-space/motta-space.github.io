@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.7.0 beta"><title>constil8t0R v6.7.0 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.7.0', donationURL:''});
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.7.1 beta"><title>constil8t0R v6.7.1 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.7.1', donationURL:''});
 </script>
 <script id="v6161-platform-gate">
 (()=>{
@@ -1705,10 +1705,17 @@ document.addEventListener('DOMContentLoaded',()=>{
  <nav><button data-mode="chord">Chords</button><button data-mode="single">Notes</button><button data-mode="adsr">ADSR</button></nav>
  <p id="mode"></p><div id="board"></div><p id="loops"></p>
  <details><summary>Gestures &amp; dots</summary><p>/ opens Performance commands · Tab switches views · Right-click for tools · Shift-drag to select · <span id="all"></span> · Delete releases selection.</p><p>Gold ring = destination. Solid dot = active pitch in this register. Mint = pressed key.</p></details>
+ <nav id="quality" aria-label="Visual quality"><strong>Visual quality</strong><button>Auto</button><button>Eco</button><button>Balanced</button><button>Cinematic</button></nav>
  <footer><button id="learn">Hints</button><button id="present">Presentation</button><button id="reset">Reset hints</button><button id="walk">Quick tour</button><button id="commands">/ Commands</button></footer>
  </section><aside hidden><span id="tip"></span><button id="next">Next</button><button id="skip" aria-label="Dismiss suggestions">×</button></aside><output hidden><kbd></kbd><span></span></output>`;
  const q=s=>root.querySelector(s),board=q('#board'),toast=q('output');
  guide=q('section');
+ const qualityButtons=[...q('#quality').querySelectorAll('button')]
+ function reflectQuality(){
+  for(const btn of qualityButtons)btn.setAttribute('aria-pressed',String(btn.textContent===skyQuality671.mode))
+ }
+ for(const btn of qualityButtons)btn.onclick=()=>{skyQuality671.set(btn.textContent);reflectQuality()}
+ reflectQuality()
  let learn=true,present=false,counts={},timer,source,sticky=false;
  try{const prefs=JSON.parse(localStorage.getItem('constil.guide237')||'{}');learn=prefs.learn!==false;counts=prefs.counts||{}}catch{}
  host.dataset.learn=String(learn);
@@ -4092,6 +4099,55 @@ musicClock.add(()=>{
  const t=performance.now(),dt=state.lastTime?Math.min(.08,(t-state.lastTime)/1000):.025;
  state.lastTime=t;advanceScene(t,dt)
 });
+// Adapt drawing only. Voice updates, transport, input and routing stay independent.
+const skyQuality671=(()=>{
+ const names=['Eco','Balanced','Cinematic'],key='constil.visualQuality'
+ let mode='Auto',tier=1,effective=1,last=0,painted=0,lastInput=0,hot=0,cool=0,slow=0,ms=0,elapsed=0,samples=0,drops=0,idle=false
+ const profile=[
+  {width:780,height:450,scale:.64,lines:86,dust:52,stars:40,period:76},
+  {width:1280,height:760,scale:.86,lines:175,dust:126,stars:72,period:43},
+  {width:1920,height:1200,scale:1,lines:280,dust:202,stars:98,period:0}
+ ]
+ function reset(){elapsed=samples=ms=slow=0}
+ function choose(value){
+  mode=names.includes(value)?value:'Auto'
+  tier=mode==='Auto'?1:names.indexOf(mode);effective=tier;hot=cool=0;reset()
+ }
+ try{choose(localStorage.getItem(key))}catch{}
+ const wake=()=>{lastInput=performance.now()}
+ for(const type of ['pointermove','pointerdown','keydown','wheel','resize'])window.addEventListener(type,wake,{passive:true,capture:true})
+ document.addEventListener('visibilitychange',()=>{last=0;reset();wake()})
+ function sample(delta,cost,mc,drop){
+  if(mode!=='Auto')return
+  if(drop){tier=0;hot=cool=0;reset();return}
+  ms+=cost;samples++;elapsed+=delta
+  if(delta>55)slow++
+  if(elapsed<1200)return
+  const mean=ms/samples,late=slow/samples
+  hot=late>.2||mean>(mc?11:17)?hot+1:0
+  cool=late<.04&&mean<(mc?5:9)?cool+1:0
+  if(hot>=2){tier=Math.max(0,tier-1);hot=cool=0}
+  else if(cool>=7){tier=Math.min(mc?1:2,tier+1);cool=0}
+  reset()
+ }
+ function frame(t){
+  const delta=last?t-last:33;last=t
+  const route=window.spatial243?.read(),mc=!!route&&route.route!=='Stereo'
+  const quiet=!mc&&!state.voices.length&&!state.morph.enabled&&!state.keyboard.playing&&!window.beatPod650?.running()&&!window.instrumentLoops?.().some(s=>s==='playing'||s==='recording')
+  if(!quiet)lastInput=t
+  idle=quiet&&t-lastInput>5000&&document.body.classList.contains('constil-started')
+  const count=state.audio?.playbackStats?.underrunEvents||0
+  if(!idle&&delta<500)sample(delta,paintCost,mc,count>drops)
+  drops=count
+  effective=mode==='Auto'?Math.min(tier,mc?(route.speakers>4?0:1):2):tier
+  if(idle&&t-painted<120)return false
+  painted=t;return true
+ }
+ let paintCost=0
+ return {frame,record:n=>paintCost=n,get config(){return profile[effective]},get mode(){return mode},
+  get label(){return names[effective]},set(value){choose(value);wake();try{localStorage.setItem(key,mode)}catch{}}}
+})()
+
 function draw(t){
  requestAnimationFrame(draw);
  if(document.hidden)return;
@@ -4100,8 +4156,11 @@ function draw(t){
  const dt=state.lastTime?Math.min(.08,(t-state.lastTime)/1000):.016;state.lastTime=t;
  advanceScene(t,dt);
  monitorAudio(t);
+ if(!skyQuality671.frame(t))return;
+ const startPaint=performance.now();
  paintScene(t,dt);
  window.paintNucleus?.(t,sky.width,sky.height);
+ skyQuality671.record(performance.now()-startPaint);
 }
 requestAnimationFrame(draw);
 // Snapshot the current constellation as a transposable chord shape. A=C maps to the untransposed shape.
@@ -16197,7 +16256,7 @@ function atmosphere(time,t,dt,W,H,detail,still){
  const sources=[]
  for(const v of state.voices)if(!v.dead&&!v.releaseAt)sources.push([panX(v.pan),midiY(clamp(v.midi,minMidi,maxMidi)),Math.min(1,.2+Math.sqrt(Math.max(0,v.visualEnvelope||0)))])
  const R=Math.min(172,Math.max(92,H*.23)),scale=R/150
- for(let i=0;i<(detail?dust.length:64);i++){
+ for(let i=0;i<(detail?skyQuality671.config.dust:42);i++){
   const p=dust[i],z=p.z,ang=p.phase
   const x=(p.u+.044*Math.sin(t*.19+ang)+.028*Math.cos(t*.09+ang*3))*W-px*23*z
   const y=(p.v+.055*Math.cos(t*.153+ang))*H-py*17*z
@@ -16250,6 +16309,7 @@ function wake(o,x,y,t,hue,energy,life,width){
 const horizon668=(()=>{
  let bus,probe,bass=0,air=0,power=0,travel=0,center=.5,height=.52,weight=0
  const layer=document.createElement('canvas'),ink=layer.getContext('2d')
+ let cachedAt=-1000,cachedW=0,cachedH=0,cachedConfig=null
  let fold=0,activity=0,previous=0,hush=0,focusX=0,focusY=0
  const bins=new Uint8Array(512),tau=2*Math.PI
  const frac=x=>x-Math.floor(x)
@@ -16266,13 +16326,20 @@ const horizon668=(()=>{
  return (W,H,dt,active,detail,still,pointer)=>{
   const mix=state.performance?.finalMix
   if(!detail||still||!mix||!document.body.classList.contains('constil-started')){
-   detach();return
+   detach();cachedAt=-1000;return
   }
   if(mix!==bus){
    detach();bus=mix;probe=mix.context.createAnalyser()
    probe.fftSize=1024;probe.smoothingTimeConstant=.48
    probe.minDecibels=-85;probe.maxDecibels=-12;mix.connect(probe)
   }
+  const config=skyQuality671.config,now=performance.now()
+  if(now-cachedAt<config.period&&cachedConfig===config&&cachedW===W&&cachedH===H){
+   cx.save();cx.globalAlpha=1;cx.globalCompositeOperation='lighter'
+   cx.drawImage(layer,0,0,W,H);cx.restore();return
+  }
+  dt=Math.min(.16,(now-cachedAt)/1000)
+  cachedAt=now;cachedConfig=config;cachedW=W;cachedH=H
   probe.getByteFrequencyData(bins)
   function band(lo,hi){
    let sum=0
@@ -16313,7 +16380,7 @@ const horizon668=(()=>{
    focusX=pointer.x;focusY=pointer.y
   }
   hush=ease(hush,editing?.88:0,editing?20:2)
-  const scale=Math.min(1,1680/W,1050/H)
+  const scale=Math.min(config.scale,config.width/W,config.height/H)
   if(layer.width!==Math.ceil(W*scale)||layer.height!==Math.ceil(H*scale)){
    layer.width=Math.ceil(W*scale);layer.height=Math.ceil(H*scale)
   }
@@ -16338,7 +16405,7 @@ const horizon668=(()=>{
    shine(0,0,W*.82,H*(.14+.14*open),light*(.128+.038*Math.cos(phase)))
    ink.restore()
   }
-  const count=W<800?154:lines.length
+  const count=Math.min(config.lines,W<800?154:lines.length)
   for(let i=0;i<count;i++){
    const [u,v,s,r]=lines[i],side=i%2?1:-1
    const z=frac(u+travel*(.43+.75*s)),d=z*z
@@ -16360,7 +16427,7 @@ const horizon668=(()=>{
   }
   // Opposing perspective planes carry fine scan lines and refracted fragments.
   for(let side of [-1,1]){
-   for(let i=0;i<34;i++){
+   for(let i=0;i<(config.lines<100?16:34);i++){
     const [u,v,s,r]=lines[i+(side+1)*34]
     const z=frac(u+travel*.41),d=z*z
     const x=(v-.5)*W*1.65*d,y=side*H*(.022+d*(.16+.48*r))
@@ -16404,7 +16471,7 @@ window.skyFlow646=(time,W,H,pointer,detail)=>{
  cx.drawImage(fog,-W*.1+W*.033*Math.sin(t*.071)-px*12,-H*.1+H*.046*Math.sin(t*.087)-py*10,W*1.2,H*1.2)
  atmosphere(time,t,dt,W,H,detail,still)
  horizon668(W,H,dt,active,detail,still,lastPointer||pointer)
- for(let i=0;i<(detail?98:26);i++){
+ for(let i=0;i<(detail?skyQuality671.config.stars:26);i++){
   const [u,v,z,a]=stars[i],d=z*z,x=((u+t*(.00048+.0037*d)+1)%1)*W-22*px*d
   const y=(i%3?v:.8-((u+t*(.00048+.0037*d))%1)*.55+.14*Math.sin(a)) *H+Math.sin(a+t*(.09+d*.2))*10-18*py*d
   cx.fillStyle=i%6?'#bee4ea':'#e7d0bc';cx.globalAlpha=(.046+d*.23)*(.76+.24*Math.sin(a+t*.51))*Math.min(1,Math.max(0,Math.min(x,W-x)/45))
