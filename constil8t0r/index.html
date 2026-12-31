@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.6.8 beta"><title>constil8t0R v6.6.8 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.6.8', donationURL:''});
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.6.9 beta"><title>constil8t0R v6.6.9 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.6.9', donationURL:''});
 </script>
 <script id="v6161-platform-gate">
 (()=>{
@@ -14110,6 +14110,20 @@ function sync(){
  paint()
 }
 // Render-only proximity. No signal routing or pitch state is changed.
+// Meter packets already include the routed loop pair and post-field output.
+let skySignals=[],skyTime=-Infinity
+window.spatialSky669=()=>{
+ if(route==='Stereo'||!node)return null
+ const lit=[],fresh=performance.now()-skyTime<450
+ for(let i=0;i<count;i++){
+  const peak=fresh?(skySignals[i]||0)*volume.gain.value:0
+  if(peak>.0001){
+   const [x,y]=layout(i)
+   lit.push({x,y,level:Math.tanh(peak*5)})
+  }
+ }
+ return lit
+}
 window.speakerWake646=draw=>{
  if(field.hidden||mode==='Linear')return
  for(let i=0;i<count;i++){const [x,y]=layout(i);draw(i,x,y,lastActive[i])}
@@ -14267,7 +14281,7 @@ function detach(){
  if(node){node.onprocessorerror=null;node.port.onmessage=null}
  for(const [v,id] of slots)for(const n of [v.gain,v.subGain])try{n?.disconnect(node,0,id)}catch{}
  node?.port.postMessage({stop:true});slots.clear();for(const n of [node,split,merger,volume,...paths])n?.disconnect()
- node=split=merger=volume=null;paths=[];lastActive=[];for(const b of el('Strip').children)b.style.setProperty('--signal','0%')
+ node=split=merger=volume=null;paths=[];lastActive=[];skySignals=[];for(const b of el('Strip').children)b.style.setProperty('--signal','0%')
  if(a&&original){if(a.destination.channelCount!==original)a.destination.channelCount=original;if(a.destination.channelInterpretation!==oldInterpretation)a.destination.channelInterpretation=oldInterpretation;original=0}
  if(gate){
   // A processor failure or immediate exit can precede the delayed MC fade.
@@ -14355,6 +14369,7 @@ async function apply(target){
     }
     // The strip is ordered by speaker. The meter stream is ordered by output.
     const signals=receivers.map((r,i)=>data.outputPeaks?.[r.out-1]??data.peaks[i])
+    skySignals=signals;skyTime=performance.now()
     lastActive=signals.map(v=>v>.0001)
     if(!panel.hidden)for(let i=0;i<count;i++){
      const value=clamp(1+Math.log10(Math.max(signals[i],.00001))/3,0,1)
@@ -16264,15 +16279,22 @@ const horizon668=(()=>{
   }
   const ease=(v,n,rate)=>v+(n-v)*(1-Math.exp(-dt*rate))
   const low=band(1,5),mid=band(5,43),high=band(43,230)
-  const target=mix.context.state==='running'?Math.tanh(low*1.35+mid*2.7+high*2):0
+  const mc=window.spatialSky669?.()
+  let sum=0,mx=0,my=0,squares=0
+  if(mc)for(const {x,y,level} of mc){
+   sum+=level;mx+=level*x;my+=level*y;squares+=level*level
+  }
+  const spatialEnergy=Math.tanh(Math.sqrt(squares))
+  const target=mix.context.state==='running'?(mc?spatialEnergy:Math.tanh(low*1.35+mid*2.7+high*2)):0
   power=ease(power,target,target>power?8:2)
-  bass=ease(bass,low,low>bass?14:4);air=ease(air,high,high>air?12:3)
+  const bassIn=mc?spatialEnergy*(.3+.7*low):low,airIn=mc?high*spatialEnergy:high
+  bass=ease(bass,bassIn,bassIn>bass?14:4);air=ease(air,airIn,airIn>air?12:3)
   let n=0,x=0,y=0
   for(const v of state.voices)if(!v.dead&&!v.releaseAt){n++;x+=v.pan;y+=midiY(clamp(v.midi,minMidi,maxMidi))/H}
   const groove=window.beatPod650?.spatial()
-  weight=ease(weight,Math.min(1,(n+active*3+(groove?3:0))/14),1.6)
-  center=ease(center,.5+.13*(x+(groove?.pan||0))/(n+1),.7)
-  height=ease(height,.52+.2*(n?y/n-.5:0),.7)
+  weight=ease(weight,mc?Math.min(1,sum*.4):Math.min(1,(n+active*3+(groove?3:0))/14),1.6)
+  center=ease(center,mc?(sum ? .5+.38*(mx/sum-.5):.5):.5+.13*(x+(groove?.pan||0))/(n+1),.7)
+  height=ease(height,mc?(sum ? .5+.32*(my/sum-.5):.5):.52+.2*(n?y/n-.5:0),.7)
   const beat=sharedBeat651(mix.context.currentTime)
   const pulse=(.5+.5*Math.cos(tau*beat))**3
   const energy=power*(.83+.48*weight)
@@ -16282,6 +16304,11 @@ const horizon668=(()=>{
   cx.save();cx.translate(X,Y);cx.rotate(.055*Math.sin(travel*1.35)-.035)
   cx.globalCompositeOperation='lighter'
   function shine(x,y,w,h,a){cx.globalAlpha=a;cx.drawImage(glow,x-w/2,y-h/2,w,h)}
+  if(mc){
+   cx.save();cx.setTransform(1,0,0,1,0,0)
+   for(const p of mc)shine(30+p.x*(W-60),25+p.y*(H-50),W*.32,H*.22,.15*p.level*power)
+   cx.restore()
+  }
   shine(0,0,W*1.55,H*(.66+bass*.4),light*.32)
   shine(0,0,W*.95,H*(.064+.074*power),light*.36)
   for(let i=0;i<5;i++){
