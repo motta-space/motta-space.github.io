@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="description" content="Play constil8t0R, a spatial synthesizer by Motta Space. Shape chords, build grooves and record loops in your browser."><meta property="og:title" content="constil8t0R · Spatial Harmonic Synthesizer"><meta property="og:type" content="website"><meta property="og:description" content="Draw constellations of sound, play chords and record loops. Open beta by Motta Space."><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.7.15 beta"><title>constil8t0R v6.7.15 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.7.15', donationURL:''});
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="description" content="Play constil8t0R, a spatial synthesizer by Motta Space. Shape chords, build grooves and record loops in your browser."><meta property="og:title" content="constil8t0R · Spatial Harmonic Synthesizer"><meta property="og:type" content="website"><meta property="og:description" content="Draw constellations of sound, play chords and record loops. Open beta by Motta Space."><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.7.16 beta"><title>constil8t0R v6.7.16 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.7.16', donationURL:''});
 </script>
 <script id="v6161-platform-gate">
 (()=>{
@@ -18386,4 +18386,19 @@ html body #adsrSculpture .stage15:after{content:"";position:absolute;bottom:0;le
 html body #adsrSculpture .stage15 div{display:flex;align-items:baseline;justify-content:center;gap:3px}
 html body #adsrSculpture .env168-values .stage15 input{font:500 13px/24px system-ui;font-variant-numeric:tabular-nums;text-align:right;min-height:24px;height:24px;margin:0;padding:0;width:5ch;background:transparent;color:#e5fcf8;border:none;box-shadow:none;cursor:text;user-select:text}
 html body #adsrSculpture .stage15 small{font:11px system-ui;color:#95d7c2;width:18px;text-align:left}
-</style></body></html>
+</style><style>
+#subHorizon{bottom:12px;align-items:center;gap:10px;right:max(24px,3%);left:max(24px,3%)}
+#subHorizon span{flex:none;padding:0;line-height:12px;letter-spacing:.16em}
+#subHorizon .subHorizonWave{margin-bottom:5px}
+.playEdge16{display:none;pointer-events:none;user-select:none}
+@media (any-hover:hover) and (any-pointer:fine){
+ body.constil-started.living-preview:not(.panels-muted) .playEdge16{
+ display:flex;align-items:center;justify-content:center;gap:7px;position:fixed;top:50%;transform:translateY(-50%);
+ z-index:125;writing-mode:vertical-rl;width:18px;color:#acdad4;opacity:.55;font:500 10px/1 monospace;letter-spacing:.15em;transition:opacity .2s}
+ .playEdge16:before,.playEdge16:after{content:"";height:13px;width:1px;background:currentColor;opacity:.53}
+ body .playEdge16.osc16{left:0;transform:translateY(-50%) rotate(180deg)!important}
+ body .playEdge16.fx16{right:0}
+ body:is([data-living-open="edgeTone"],[data-living-open="edgeFX"],:has(dialog[open],.guide148-tip:not([hidden]))) .playEdge16.playEdge16{opacity:0!important}
+}
+</style>
+<span class="playEdge16 osc16" aria-hidden="true">OSC</span><span class="playEdge16 fx16" aria-hidden="true">FX</span></body></html>
