@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="description" content="Play constil8t0R, a spatial synthesizer by Motta Space. Shape chords, build grooves and record loops in your browser."><meta property="og:title" content="constil8t0R · Spatial Harmonic Synthesizer"><meta property="og:type" content="website"><meta property="og:description" content="Draw constellations of sound, play chords and record loops. Open beta by Motta Space."><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.7.8 beta"><title>constil8t0R v6.7.8 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.7.8', donationURL:''});
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="description" content="Play constil8t0R, a spatial synthesizer by Motta Space. Shape chords, build grooves and record loops in your browser."><meta property="og:title" content="constil8t0R · Spatial Harmonic Synthesizer"><meta property="og:type" content="website"><meta property="og:description" content="Draw constellations of sound, play chords and record loops. Open beta by Motta Space."><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.7.9 beta"><title>constil8t0R v6.7.9 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.7.9', donationURL:''});
 </script>
 <script id="v6161-platform-gate">
 (()=>{
@@ -2643,7 +2643,7 @@ window.MottaTwist=(()=>{
   [2,.17,1,0,0],[4,.33,2.8,0,0],[5,.31,1,.18,0],
   [3,.39,1,0,1],[2,.52,1,0,0],[5,.45,1.5,0,1],[6,.33,1,0,0]
  ];
- function bake(k,color,j,sheet){
+ function bake(k,color,j,sheet,outline){
   const tile=scratch;
   const g=tile.getContext('2d'),[n,depth,power,bias,double]=profiles[k],phase=tau*j/count;
   g.clearRect(0,0,size,size);g.save();g.translate(32,32);g.lineJoin='round';
@@ -2660,7 +2660,7 @@ window.MottaTwist=(()=>{
     const x=29*r*scale*Math.cos(angle),y=29*r*scale*Math.sin(angle);
     if(i)path.lineTo(x,y);else path.moveTo(x,y);
    }
-   path.closePath();g.fillStyle=color;g.globalAlpha=.23;g.fill(path);
+   path.closePath();outline.addPath(path);g.fillStyle=color;g.globalAlpha=.23;g.fill(path);
    g.globalAlpha=1;g.lineWidth=double?7:9;g.strokeStyle=ink;g.stroke(path);
    g.lineWidth=double?3:4;g.strokeStyle=color;g.stroke(path);
    g.translate(-.7,-1.4);g.lineWidth=1.6;g.strokeStyle='#ffffffb0';g.stroke(path);g.translate(.7,1.4);
@@ -2674,17 +2674,23 @@ window.MottaTwist=(()=>{
 
  }
  const scratch=document.createElement('canvas');scratch.width=scratch.height=size;
- function draw(g,k,color,x,y,r,phase=0,spin=0){
+ function draw(g,k,color,x,y,r,phase=0,spin=0,highlight=null){
   const key=k+':'+color;
   let frames=cache.get(key);
   if(!frames){
    if(cache.size>=12)cache.delete(cache.keys().next().value);
    const sheet=document.createElement('canvas');sheet.width=size*8;sheet.height=size*6;
-   cache.set(key,frames={sheet,ready:new Uint8Array(count)});
+   cache.set(key,frames={sheet,paths:[]});
   }
   const j=reduced.matches?4:((Math.round(phase*count/tau)%count)+count)%count;
-  if(!frames.ready[j]){bake(k,color,j,frames.sheet);frames.ready[j]=1}
+  if(!frames.paths[j])bake(k,color,j,frames.sheet,frames.paths[j]=new Path2D());
   g.save();g.translate(x,y);if(!reduced.matches)g.rotate(spin);
+  if(highlight){
+   g.save();g.scale(r/32,r/32);g.lineJoin='round';
+   g.strokeStyle=highlight;g.lineWidth=20;g.stroke(frames.paths[j]);
+   g.strokeStyle='#0a141e';g.lineWidth=13;g.stroke(frames.paths[j]);
+   g.fillStyle='#0a141e';g.fill(frames.paths[j]);g.restore();
+  }
   g.drawImage(frames.sheet,(j%8)*size,(j>>3)*size,size,size,-r,-r,2*r,2*r);g.restore();
  }
  function node(g,k,x,y,r,seed=0){
@@ -2705,9 +2711,9 @@ function drawTwistedVoice(v,x,y,r,t,color,luminance,release,selected,motion){
   anim.spin+=dt*(v.id%2?1:-1)*(.14+.12*motion);
  }
  const light=window.speakerLight645?.(v)||0;
- const radius=r+1.6+1.25*luminance+(selected?.6:0);
+ const radius=r+3+1.45*luminance;
  cx.save();cx.globalAlpha*=release*Math.min(1,.62+.36*luminance+.35*light);
- MottaTwist.draw(cx,Math.max(0,SPAWN_WAVES.indexOf(v.wave)),color,x,y,radius,anim.phase,anim.spin);
+ MottaTwist.draw(cx,Math.max(0,SPAWN_WAVES.indexOf(v.wave)),color,x,y,radius,anim.phase,anim.spin,selected?'#fff0cc':v.liveAdsr?'#ffd79cb8':null);
  if(light>0){cx.globalAlpha*=Math.min(1,light);cx.fillStyle='white';cx.beginPath();cx.arc(x,y,2.6,0,6.29);cx.fill()}
  cx.restore();
 }
@@ -4151,7 +4157,6 @@ const luminance=clamp(.08+.76*ampVisual,0,1);
 const motionVisual=clamp((v.driftDepth||0)*(.25+.75*state.motion),0,2.2);
 const r=selected?7.2:v.liveAdsr?6:state.keyboard.playing?4.6:5.7;
 if(state.keyboard.playing&&!selected&&!v.liveAdsr)cx.globalAlpha*=.78;
-if(v.liveAdsr){cx.beginPath();cx.arc(x,y,r+3,0,Math.PI*2);cx.strokeStyle='rgba(255,215,156,.72)';cx.lineWidth=1.2;cx.stroke()}
 const chordGlow=clamp(1-(t-state.visualChordAt)/1150,0,1);if(chordGlow>0&&!v.releaseAt){cx.beginPath();cx.arc(x,y,r+8+12*(1-chordGlow),0,Math.PI*2);cx.strokeStyle='rgba(163,221,202,'+(chordGlow*chordGlow*.35).toFixed(3)+')';cx.lineWidth=1.2;cx.stroke()}// Soft planetary atmosphere: wider/brighter for more motion, quiet at zero drift.
 if(motionVisual>.015){const ringR=r+4+motionVisual*9,oscillation=.85+.15*Math.sin(t*.0011+v.phase);cx.beginPath();cx.arc(x,y,ringR,0,2*Math.PI);cx.strokeStyle='rgba(134,191,195,'+(clamp(.035+motionVisual*.08,0,.24)*oscillation*releaseVisual).toFixed(3)+')';cx.lineWidth=1+motionVisual*1.6;cx.stroke();}
 if(selected){
@@ -4164,7 +4169,7 @@ const veil=cx.createRadialGradient(x,y,r*.25,x,y,r+11)
 veil.addColorStop(0,planetColor);veil.addColorStop(.52,planetColor);veil.addColorStop(1,'transparent')
 cx.globalAlpha*=releaseVisual*(.12+.19*luminance);cx.fillStyle=veil;cx.fillRect(x-r-11,y-r-11,r*2+22,r*2+22);cx.restore()
 drawTwistedVoice(v,x,y,r,t,planetColor,luminance,releaseVisual,selected,motionVisual);
-if(selected){cx.beginPath();cx.arc(x,y,r+5,0,Math.PI*2);cx.strokeStyle='rgba(255,240,204,'+releaseVisual.toFixed(3)+')';cx.lineWidth=1.2;cx.stroke();}if(visualDetail.on&&visualFade>.01)pendingLabels.push({v,x,y,selected,alpha:cx.globalAlpha*releaseVisual,
+if(visualDetail.on&&visualFade>.01)pendingLabels.push({v,x,y,selected,alpha:cx.globalAlpha*releaseVisual,
  priority:cursorPoint&&Math.hypot(cursorPoint.x-x,cursorPoint.y-y)<14?2:selected?1:0});
 // Only nearby voices glow: shape and radius follow the moving morph orb.
 const morphGlow=(v.proxInfluence||0)*visualFade*releaseVisual;
@@ -5988,7 +5993,7 @@ window.addEventListener('keydown',e=>{
  if(key==='q'&&!e.repeat&&actionShortcuts.reshuffle==='q'){e.preventDefault();reshuffle();return}
  if(key==='p'&&!e.repeat&&actionShortcuts.scatter==='p'){e.preventDefault();scatterPitches();return}
  if(e.key==='Escape'){if(document.fullscreenElement||!document.body.classList.contains('compact-view')||window.__constilViewHistory?.length)return;state.selected.clear();updateCount();setXYTool('spawn');return}
- if((e.key==='Delete'||e.key==='Backspace')&&!e.defaultPrevented&&!e.isComposing&&!e.shiftKey&&state.selected.size&&
+ if((e.key==='Delete'||e.key==='Backspace')&&!e.defaultPrevented&&!e.isComposing&&!e.shiftKey&&(state.selected.size||window.grainSelection662?.selected())&&
    !document.querySelector('dialog[open],.session-dialog:not([hidden]),.shortcut-help-overlay:not([hidden])')){
    e.preventDefault();if(!e.repeat){window.keyGuide237?.action('release',e.key);releaseSelected()}return
  }
@@ -6124,13 +6129,27 @@ window.addEventListener('blur',()=>{shapePhysicalKeys.clear();for(const key of [
    const elapsed=(t-start)*.001;
    MottaTwist.draw(ctx,k,WAVE_COLORS[type],32,32,32,.32+elapsed*1.2,elapsed*.34);
   }
-  function stop(){cancelAnimationFrame(frame);frame=start=0;preview(0)}
-  function tick(t){
-   if(!button.getClientRects().length||window.quietMotion64||matchMedia('(prefers-reduced-motion: reduce)').matches){stop();return}
-   if(!start)start=t;preview(t);frame=requestAnimationFrame(tick);
+  let timer;
+  function stop(){
+   clearTimeout(timer);cancelAnimationFrame(frame);frame=start=0;
+   button.classList.remove('show-twist');
   }
-  button.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch'&&!frame)frame=requestAnimationFrame(tick)});
-  button.addEventListener('pointerleave',stop);button.addEventListener('pointercancel',stop);
+  function tick(t){
+   if(!button.getClientRects().length){stop();return}
+   if(!start)start=t;
+   preview(t);frame=requestAnimationFrame(tick);
+  }
+  function reveal(){
+   if(!button.classList.contains('show-twist')){
+    button.classList.add('show-twist');
+    if(!window.quietMotion64&&!matchMedia('(prefers-reduced-motion: reduce)').matches)frame=requestAnimationFrame(tick);
+   }
+   clearTimeout(timer);timer=setTimeout(stop,1150);
+  }
+  button.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')reveal()});
+  button.addEventListener('click',reveal);
+  button.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')stop()});
+  button.addEventListener('pointercancel',stop);
   button.replaceChildren(icon,svg,label);preview(0);
   button.setAttribute('aria-label',labels[type]+' oscillator');
  }
@@ -8716,7 +8735,7 @@ body:not(.compact-view) #xyFullscreenFloat{top:12px!important;right:132px!import
   if(state.xyTool==='select'){
    if(!e.shiftKey){state.selected.clear();updateCount()}
    select(e.shiftKey?!selected:true)
-   if(selected)setStatus('Grain Field selected · R to release')
+   if(selected)setStatus('Grain Field selected · R or Backspace to release')
   }
   grabbed={id:e.pointerId,x:e.clientX,y:e.clientY,originX:visual.x,originY:visual.y};
   target.x=visual.x;target.y=visual.y;m.x=visual.x;m.y=visual.y;
@@ -18017,8 +18036,8 @@ window.quest654=()=>{
 }
 })()
 </script><style>
-.wave-console button[data-main-wave] .twist-icon{position:absolute;pointer-events:none;left:4%;top:33%;transform:translateY(-50%);width:min(32%,26px);height:auto;max-height:60%;object-fit:contain}
-html body .wave-console button[data-main-wave] .osc-glyph,
-html body.living-preview #livingInspector:is(.edgeFX,.edgeTone) .wave-console button[data-main-wave] .osc-glyph,
-html body #livingInspector .wave-console button[data-main-wave] .osc-glyph{inset:5% 4% auto auto!important;width:57%!important;height:54%!important}
+.wave-console button[data-main-wave] .twist-icon{position:absolute;pointer-events:none;left:50%;top:34%;transform:translate(-50%,-50%);height:62%;max-width:90%;object-fit:contain;opacity:0;transition:opacity .15s}
+.wave-console button[data-main-wave].show-twist .twist-icon{opacity:1}
+.wave-console button[data-main-wave].show-twist .osc-glyph{opacity:0!important}
+@media(prefers-reduced-motion:reduce){.wave-console button[data-main-wave] .twist-icon{transition:none}}
 </style></body></html>
