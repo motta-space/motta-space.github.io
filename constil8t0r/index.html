@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="description" content="Play constil8t0R, a spatial synthesizer by Motta Space. Shape chords, build grooves and record loops in your browser."><meta property="og:title" content="constil8t0R · Spatial Harmonic Synthesizer"><meta property="og:type" content="website"><meta property="og:description" content="Draw constellations of sound, play chords and record loops. Open beta by Motta Space."><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.7.18 beta"><title>constil8t0R v6.7.18 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.7.18', donationURL:''});
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="description" content="Play constil8t0R, a spatial synthesizer by Motta Space. Shape chords, build grooves and record loops in your browser."><meta property="og:title" content="constil8t0R · Spatial Harmonic Synthesizer"><meta property="og:type" content="website"><meta property="og:description" content="Draw constellations of sound, play chords and record loops. Open beta by Motta Space."><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.7.19 beta"><title>constil8t0R v6.7.19 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.7.19', donationURL:''});
 </script>
 <script id="v6161-platform-gate">
 (()=>{
@@ -2680,71 +2680,66 @@ function additiveWave(a,kind){
 // Shuffle-bag randomizer: each new voice in a cluster receives its own waveform,
 // cycling through all nine types before repeating. The manual selection is retained.
 // Original small-scale 3D studies inspired by polytwisters.com (Nathan Ho).
-// Windings on a Clifford torus in S³, stereographically projected to 3D.
-// Precompute centre lines once. Rasterize rounded strands with a tiny depth
-// buffer, so crossings, lighting and the selection edge follow the same pose.
+// Cached solid silhouettes with a curved shadow and pose-matched selection outline.
 window.MottaTwist=(()=>{
- const size=64,mid=size/2,N=size*size,TAU=2*Math.PI;
- const specs=[[2,3,.46],[2,5,.49],[1,3,.61],[1,1,.5],[1,4,.57],[1,5,.51],[3,4,.44],[1,2,.65],[3,5,.48]];
- const curves=specs.map(([p,q,b],k)=>{
-  const a=Math.sqrt(1-b*b),n=64+q*24,pts=new Float32Array(n*3);
-  for(let i=0;i<n;i++){
-   const t=i*TAU/n,u=p*t,v=q*t+.3,d=1/(1-.63*b*Math.sin(v));
-   pts[3*i]=a*d*Math.cos(u);pts[3*i+1]=a*d*Math.sin(u);
-   pts[3*i+2]=b*d*Math.cos(v);
-   if(k===3){pts[3*i]=Math.cos(t)*.91;pts[3*i+1]=Math.sin(t)*.8;pts[3*i+2]=.38*Math.sin(2*t)}
+ const TAU=2*Math.PI;
+ const still=matchMedia('(prefers-reduced-motion: reduce)'),tiles=new WeakMap();
+ // Two staggered latitudes and polar caps. Project once per cached pose.
+ const bodies=[4,3,3,12,4,6,8,5,7].map((n,k)=>{
+  const pts=[],h=k===3?.34:k===6?.63:.48;
+  for(let side of [-1,1])for(let i=0;i<n;i++){
+   const a=TAU*(i+(side>0?[.5,.3,.5,.5,0,.4,.5,.2,.5][k]:0))/n;
+   pts.push([Math.cos(a),side*h,Math.sin(a)])
   }
-  let extent=0;
-  for(let i=0;i<pts.length;i+=3)extent=Math.max(extent,Math.hypot(pts[i],pts[i+1],pts[i+2]));
-  for(let i=0;i<pts.length;i++)pts[i]/=extent;
-  return pts;
+  pts.push([0,-1.08,0],[0,1.08,0]);return pts
  });
- const zbuf=new Float32Array(N),edge=new Uint8Array(N),still=matchMedia('(prefers-reduced-motion: reduce)');
- const tiles=new WeakMap();
+ const turn=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+ function planet(tile,k,color,yaw,pitch,highlight,size){
+  const c=tile.ctx,m=size/2,r=size*.335,ca=Math.cos(yaw),sa=Math.sin(yaw),cb=Math.cos(pitch),sb=Math.sin(pitch);
+  const pts=bodies[k].map(([x,y,z])=>{
+   const d=z*ca-x*sa;
+   return {x:m+r*(x*ca+z*sa),y:m+r*(y*cb+d*sb),z:d*cb-y*sb}
+  }).sort((a,b)=>a.x-b.x||a.y-b.y);
+  const hull=[];
+  for(let dir of [1,-1]){
+   const start=hull.length;
+   for(let j=0;j<pts.length;j++){
+    const p=pts[dir===1?j:pts.length-1-j];
+    while(hull.length>=start+2&&turn(hull[hull.length-2],hull[hull.length-1],p)<=0)hull.pop();
+    hull.push(p)
+   }
+   hull.pop()
+  }
+  c.clearRect(0,0,size,size);
+  c.beginPath();for(const p of hull)c.lineTo(p.x,p.y);c.closePath();
+  c.lineJoin='round';c.lineWidth=size*.085;c.strokeStyle=color;c.stroke();c.fillStyle=color;c.fill();
+  if(highlight){c.save();c.translate(m,m);c.scale(1.24,1.24);c.translate(-m,-m);
+   c.beginPath();for(const p of hull)c.lineTo(p.x,p.y);c.closePath();
+   c.strokeStyle=highlight===2?'#ffeac0':'#ffedd4aa';c.lineWidth=size*.033;c.stroke();c.restore()}
+  c.beginPath();for(const p of hull)c.lineTo(p.x,p.y);c.closePath();
+  c.save();c.clip();
+  const light=c.createLinearGradient(m-r*.7,m-r,m+r*.55,m+r);
+  light.addColorStop(0,'#f1ffffaa');light.addColorStop(.38,'#ffffff08');light.addColorStop(1,'#051c35d9');
+  c.fillStyle=light;c.fillRect(0,0,size,size);
+  // A single curved terminator follows the same yaw and tilt as the silhouette.
+  c.translate(m,m);c.rotate(.42+.7*sb);c.beginPath();c.moveTo(0,-1.4*r);
+  c.quadraticCurveTo(1.45*r*sa,0,0,1.4*r);c.lineTo(1.5*r,1.4*r);c.lineTo(1.5*r,-1.4*r);
+  c.fillStyle='#06193644';c.fill();c.restore()
+ }
  function draw(g,k,color,x,y,r,yaw,pitch,highlight,key,interval=0){
-  const size=g===cx?40:64,mid=size/2,N=size*size,factor=size/64;
+  const size=g===cx?40:64;
   let tile=tiles.get(key);
   if(!tile){
    const canvas=document.createElement('canvas');canvas.width=canvas.height=size;
    const ctx=canvas.getContext('2d');
-   tile={canvas,ctx,im:ctx.createImageData(size,size),last:-Infinity};tiles.set(key,tile);
+   tile={canvas,ctx,last:-Infinity};tiles.set(key,tile);
   }
   if(g===cx&&voiceDisplay.dots&&tile.k!=null){g.drawImage(tile.canvas,x-r,y-r,2*r,2*r);return}
   if(still.matches){yaw=.24;pitch=-.31}
   const now=performance.now(),slot=interval?Math.floor(now/interval+(Number(key.id)||0)*.618):0;
   if(tile.h!==highlight||tile.k!==k||((tile.a!==yaw||tile.b!==pitch)&&(!interval||slot!==tile.last))){
    tile.last=slot;tile.a=yaw;tile.b=pitch;tile.h=highlight;tile.k=k;
-   const pts=curves[k],ca=Math.cos(yaw),sa=Math.sin(yaw),cb=Math.cos(pitch),sb=Math.sin(pitch);
-   const rgb=parseInt(color.slice(1),16),R=rgb>>16,G=rgb>>8&255,B=rgb&255;
-   const data=tile.im.data;data.fill(0);zbuf.fill(-100);if(highlight)edge.fill(0);
-   const width=factor*(k===3?4.7:k===6||k===8?3.35:3.95),w2=width*width;
-   const halo=highlight?width+4*factor:width,outer=halo*halo;
-   for(let j=0;j<pts.length;j+=3){
-    const X=pts[j],Y=pts[j+1],Z=pts[j+2],z=Z*ca-X*sa;
-    const depth=z*cb-Y*sb,scale=22.6*factor/(1-.13*depth);
-    const px=mid+(X*ca+Z*sa)*scale,py=mid+(Y*cb+z*sb)*scale;
-    const right=Math.min(size-1,px+halo),bottom=Math.min(size-1,py+halo);
-    for(let v=Math.max(0,(py-halo)|0);v<=bottom;v++){
-     const dy=v-py;
-     for(let u=Math.max(0,(px-halo)|0);u<=right;u++){
-      const dx=u-px,d2=dx*dx+dy*dy,i=v*size+u;
-      if(highlight&&d2<outer)edge[i]=d2<(width+1.7*factor)**2?2:edge[i]||1;
-      if(d2>w2)continue;
-      const nz=Math.sqrt(w2-d2),h=depth*22*factor+nz;
-      if(h<=zbuf[i])continue;
-      zbuf[i]=h;
-      const dot=Math.max(0,(nz*.76-dy*.53-dx*.37)/width);
-      const shine=dot*dot*dot*dot,white=72*shine*shine;
-      const light=.68+.34*dot+.21*depth+.14*(1-nz/width);
-      const m=i*4;
-      data[m]=R*light+white;data[m+1]=G*light+white;data[m+2]=B*light+white;data[m+3]=255;
-     }
-    }
-   }
-   if(highlight)for(let i=0;i<N;i++)if(edge[i]===1&&zbuf[i]===-100){
-    const m=i*4;data[m]=255;data[m+1]=234;data[m+2]=192;data[m+3]=highlight===2?255:158;
-   }
-   tile.ctx.putImageData(tile.im,0,0);
+   planet(tile,k,color,yaw,pitch,highlight,size);
   }
   g.drawImage(tile.canvas,x-r,y-r,2*r,2*r);
  }
@@ -2766,7 +2761,7 @@ function drawTwistedVoice(v,x,y,r,t,color,luminance,release,selected,motion){
  a.t=t;a.x=x;a.y=y;a.age+=dt;
  const light=window.speakerLight645?.(v)||0;
  const grow=still||state.freeze?1:1-(1-Math.min(1,(v.liveAdsr?Math.max(a.age,state.audio.currentTime-v.liveAdsr.startedAt)/.045:a.age/.32)))**3;
- const radius=(r+6.65+1.6*luminance)*grow*(phone18.matches?.77:.95);
+ const radius=(r+6.65+1.6*luminance)*grow*(phone18.matches?.67:.82);
  // Fold the projected meridians slowly, using the existing tile refresh cadence.
  const fold=still?0:Math.sin(a.yaw*1.6+(Number(v.id)||0)*.7);
  cx.save();cx.translate(x,y);cx.scale(1+.045*fold,1-.045*fold);cx.translate(-x,-y);
@@ -4934,7 +4929,7 @@ function openStepEditor(index){const s=state.keyboard.sequence[index];if(!s)retu
  panel.hidden=false;updateWorkstation();
 }
 function updateSequenceUI(){const k=state.keyboard,elem=$('sequenceSteps');elem.classList.toggle('reverse-playback',!!k.reverseVisual);elem.replaceChildren();if(!k.sequence.length){elem.textContent='No recorded chords yet';return}
- k.sequence.forEach((s,i)=>{const b=document.createElement('button');b.className='step-tag'+(k.playing&&i===((k.stepIndex-1+k.sequence.length)%k.sequence.length)?' current':'');const stepNumber=document.createElement('small');stepNumber.textContent=String(i+1);b.append(stepNumber,document.createTextNode(formatStep(s)));b.title='Audition '+formatStep(s)+' · '+chordSeconds(s).toFixed(2)+' s';b.onclick=()=>triggerSequenceStep(s,true);elem.append(b)});
+ k.sequence.forEach((s,i)=>{const b=document.createElement('button');b.className='step-tag'+(k.playing&&!queued19(k)&&i===((k.stepIndex-1+k.sequence.length)%k.sequence.length)?' current':'');const stepNumber=document.createElement('small');stepNumber.textContent=String(i+1);b.append(stepNumber,document.createTextNode(formatStep(s)));b.title='Audition '+formatStep(s)+' · '+chordSeconds(s).toFixed(2)+' s';b.onclick=()=>triggerSequenceStep(s,true);elem.append(b)});
 }
 function triggerSequenceStep(step,fromLoop=true){
  if(fromLoop){sequencePitches.clear();state.keyboard.currentStep=step;}
@@ -4963,6 +4958,7 @@ function stopSequence(){window.beatPod650?.transport(false);state.transport.wait
  const k=state.keyboard;k.playing=false;k.paused=false;k.pausedElapsed=0;k.timer=null;if(k.loopHoldKey){releaseKeyboardKey(k.loopHoldKey);k.loopHoldKey=null}state.transport.stepStarted=0;state.transport.nextAt=0;
  $('transportCountdown').textContent='—';updateKeyboardStatus();
 }
+function queued19(k){return k.playing&&k.stepIndex===0&&k.currentStep&&!k.sequence.includes(k.currentStep)}
 function sequenceAdvance(){
  const k=state.keyboard;if(!k.playing||k.paused||!k.sequence.length){stopSequence();return}
  const index=k.stepIndex%k.sequence.length,step=k.sequence[index];
@@ -4973,7 +4969,7 @@ function sequenceAdvance(){
 }
 function pauseSequence(){
  const k=state.keyboard;if(!k.playing)return;
- if(k.paused){k.paused=false;state.transport.stepStarted=performance.now()-(k.pausedElapsed||0);state.transport.nextAt=state.transport.stepStarted+chordSeconds(k.sequence[(k.stepIndex-1+k.sequence.length)%k.sequence.length])*1000;k.pausedElapsed=0;setStatus('Sequence resumed');}
+ if(k.paused){k.paused=false;state.transport.stepStarted=performance.now()-(k.pausedElapsed||0);state.transport.nextAt=state.transport.stepStarted+chordSeconds(k.stepIndex===0&&k.currentStep?k.currentStep:k.sequence[(k.stepIndex-1+k.sequence.length)%k.sequence.length])*1000;k.pausedElapsed=0;setStatus('Sequence resumed');}
  else{k.pausedElapsed=Math.max(0,performance.now()-state.transport.stepStarted);k.paused=true;setStatus('Sequence paused');}
  updateKeyboardStatus();
 }
@@ -5012,7 +5008,7 @@ function transportTick(t){const time64=state.audio?.currentTime||0,b64=state.tra
    if(b<tr.wait64)return
    const start=tr.wait64;tr.wait64=null;sequenceAdvance();tr.stepStarted=t-Math.max(0,b-start)*60000/tr.bpm;tr.anchor64=tr.stepStarted;tr.start64=start;return
   }
-  const current=k.sequence[(k.stepIndex-1+k.sequence.length)%k.sequence.length];
+  const current=k.stepIndex===0&&k.currentStep?k.currentStep:k.sequence[(k.stepIndex-1+k.sequence.length)%k.sequence.length];
   const dur=chordSeconds(current)*1000;
   if(window.externalBeat64){
    const b=window.externalBeat64(t);
@@ -5107,11 +5103,11 @@ function updateWorkstation(){
  if(k.active&&!k.playedChord){$('nowChord').textContent='Drawn Shape · '+(k.lastKey?KEY_LABELS[k.lastKey]:`+${k.transposition}`);$('nowNotes').textContent='Transposed shape · then independent pitch drift · '+k.shape.length+' voices';}
  else{if(k.enabled&&k.active&&k.playedChord){root=k.playedChord.root;quality=k.playedChord.quality;} $('nowChord').textContent=NOTES[root]+' '+QUALITY_NAMES[quality];$('nowNotes').textContent=activeNoteList(root,quality).join(' · ')+' · '+state.voices.filter(v=>!v.dead&&!v.releaseAt).length+' sounding voices';}
  const stepCount=k.sequence.length;
- $('nowStep').textContent=k.paused?'PAUSED · '+(((k.stepIndex-1+stepCount)%stepCount)+1):k.playing?('STEP '+(((k.stepIndex-1+stepCount)%stepCount)+1)+' / '+stepCount):k.record?'● RECORDING':'MANUAL';
+ $('nowStep').textContent=queued19(k)?(k.paused?'PAUSED':'NEXT · 1'):k.paused?'PAUSED · '+(((k.stepIndex-1+stepCount)%stepCount)+1):k.playing?('STEP '+(((k.stepIndex-1+stepCount)%stepCount)+1)+' / '+stepCount):k.record?'● RECORDING':'MANUAL';
  $('nowMode').textContent=k.paused?'Loop paused':k.playing?'Loop running':k.enabled?(k.mode==='smart'?'Smart chord keyboard':'Drawn-shape keyboard'):'Keyboard off';
  const sequence=$('transportSteps');sequence.classList.toggle('reverse-playback',!!k.reverseVisual);sequence.setAttribute('aria-label',k.reverseVisual?'Chord sequence plays from right to left':'Chord sequence plays from left to right');sequence.replaceChildren();
  if(stepCount){k.sequence.forEach((s,i)=>{
-  const chip=document.createElement('button');chip.className='step-pill'+(k.playing&&i===((k.stepIndex-1+stepCount)%stepCount)?' is-playing':'')+(state.transport.editor===i&&!$('inlineStepEditor').hidden?' selected-step':'');
+  const chip=document.createElement('button');chip.className='step-pill'+(k.playing&&!queued19(k)&&i===((k.stepIndex-1+stepCount)%stepCount)?' is-playing':'')+(state.transport.editor===i&&!$('inlineStepEditor').hidden?' selected-step':'');
   chip.setAttribute('aria-current',chip.classList.contains('is-playing')?'step':'false');
   chip.textContent=(i+1)+' · '+formatStep(s);
   
@@ -5265,7 +5261,7 @@ function requestTemplate(key,play=false,after=null){
   if($('harmonyQuickPreset'))$('harmonyQuickPreset').value=key;
   loadTemplate(key,Number(tonic));if($('topPreset'))$('topPreset').value='';
   templateSnapshot={steps:k.sequence,signature:JSON.stringify(k.sequence)};
-  if(after)after();if(play)toggleSequence();
+  if(after)after();if(play&&!k.playing)toggleSequence();else if(play&&k.paused)pauseSequence();
  };
  if(replaceDialog.open)return;
  if(!k.record&&(!steps.length||(!k.playing&&templateSnapshot?.steps===steps&&templateSnapshot.signature===signature))){apply();return}
@@ -5282,7 +5278,11 @@ $('loadPreset').onclick=()=>requestTemplate($('progressionPreset').value);
 $('presetRoot').title='Tonic for the next template load · current steps stay unchanged';
 let starterSequenceConsidered=false;
 function ensureStarterSequence(){if(starterSequenceConsidered)return;starterSequenceConsidered=true;if(!state.keyboard.sequence.length&&!state.keyboard.record)requestTemplate('parallax');}
-function loadTemplate(key,root){const t=progressionTemplates[key],k=state.keyboard;stopSequence();k.record=false;k.recordHeld.clear();state.transport.editor=-1;$('inlineStepEditor').hidden=true;k.sequence=t.degrees.map((d,i)=>({root:(root+d)%12,quality:t.qualities[i]}));if(k.reverseVisual)k.sequence.reverse();k.stepIndex=0;updateKeyboardStatus();$('templateDescription').textContent=t.description+' · loaded '+k.sequence.length+' steps. Press Play loop.';setStatus(t.name+' progression loaded')};
+function loadTemplate(key,root){const t=progressionTemplates[key],k=state.keyboard;
+ // Preserve the clock, held notes and join state. Step zero is next at the existing boundary.
+ if(!k.playing)stopSequence();
+ else state.transport.selected=-1;
+ k.record=false;k.recordHeld.clear();state.transport.editor=-1;$('inlineStepEditor').hidden=true;k.sequence=t.degrees.map((d,i)=>({root:(root+d)%12,quality:t.qualities[i]}));if(k.reverseVisual)k.sequence.reverse();k.stepIndex=0;updateKeyboardStatus();$('templateDescription').textContent=t.description+' · loaded '+k.sequence.length+' steps.'+(k.playing?' Starts on the next chord.':' Press Play loop.');setStatus(t.name+(k.playing?' · next chord':' progression loaded'))};
 $('progressionPreset').onchange=()=>{$('templateDescription').textContent=progressionTemplates[$('progressionPreset').value].description};
 $('addStep').onclick=()=>{recordStep({root:state.root,quality:state.quality});setStatus('Added '+NOTES[state.root]+' '+state.quality+' to progression')};
 $('captureShape').onclick=()=>captureShape(true);
@@ -5298,7 +5298,7 @@ $('playSequence').onclick=toggleSequence;$('mainPlay').onclick=toggleSequence;$(
 // Rearrange upcoming chords without restarting an active transport clock.
 function permuteSequence(mode){
  const k=state.keyboard,seq=k.sequence;if(seq.length<2){setStatus('Add at least two chord steps');return;}
- const current=k.playing?seq[(k.stepIndex-1+seq.length)%seq.length]:null;
+ const current=k.playing&&!queued19(k)?seq[(k.stepIndex-1+seq.length)%seq.length]:null;
  if(mode==='reverse'){seq.reverse();k.reverseVisual=!k.reverseVisual;}else{
    for(let i=seq.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[seq[i],seq[j]]=[seq[j],seq[i]];}
  }
