@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="description" content="Play constil8t0R, a spatial synthesizer by Motta Space. Shape chords, build grooves and record loops in your browser."><meta property="og:title" content="constil8t0R · Spatial Harmonic Synthesizer"><meta property="og:type" content="website"><meta property="og:description" content="Draw constellations of sound, play chords and record loops. Open beta by Motta Space."><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.7.17 beta"><title>constil8t0R v6.7.17 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.7.17', donationURL:''});
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="description" content="Play constil8t0R, a spatial synthesizer by Motta Space. Shape chords, build grooves and record loops in your browser."><meta property="og:title" content="constil8t0R · Spatial Harmonic Synthesizer"><meta property="og:type" content="website"><meta property="og:description" content="Draw constellations of sound, play chords and record loops. Open beta by Motta Space."><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.7.18 beta"><title>constil8t0R v6.7.18 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.7.18', donationURL:''});
 </script>
 <script id="v6161-platform-gate">
 (()=>{
@@ -2141,7 +2141,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 <div class="tiny">Shape mode: reach the chord then drift again. Smart mode: settle onto valid chord notes. Changes are continuous without retriggering envelopes.</div><div class="divider"></div>
 <h3>Progression studio</h3>
 <p class="tiny" style="margin:0 0 8px">Choose a progression and press <b>Load Template</b>. Each step stores its own root and quality. Smart mode can play diatonic chords or use one fixed quality.</p>
-<div class="row"><label class="tiny">Cinematic progression<select id="progressionPreset"><option value="epic">Epic ascent · i – VI – III – VII</option><option value="heroic">Heroic lift · I – V – vi – IV</option><option value="dark">Dark resolve · i – iv – VI – V</option><option value="dream">Floating dream · Imaj7 – iii7 – vi7 – IVmaj7</option><option value="suspense">Suspense · i – ♭II – i – V</option><option value="modal">Wide horizon · i – ♭VII – ♭VI – ♭VII</option><option value="nebula">Nebula orbit · ambient sevenths</option><option value="dusk">Dusk spiral · minor descent</option><option value="glass">Glass cathedral · suspended</option><option value="eclipse">Eclipse · chromatic tension</option><option value="drift">Slow drift · floating seventh</option><option value="sunrise">First light · warm lift</option><option value="pulse">Pulse engine · six steps</option><option value="starlit">Starlit waltz · six steps</option><option value="gravitywell">Gravity well · tense</option><option value="home">Long way home · eight steps</option></select></label><button id="loadPreset">Load template</button></div>
+<div class="row"><label class="tiny">Cinematic progression<select id="progressionPreset"><option value="parallax">Parallax · suspended / seventh</option><option value="epic">Epic ascent · i – VI – III – VII</option><option value="heroic">Heroic lift · I – V – vi – IV</option><option value="dark">Dark resolve · i – iv – VI – V</option><option value="dream">Floating dream · Imaj7 – iii7 – vi7 – IVmaj7</option><option value="suspense">Suspense · i – ♭II – i – V</option><option value="modal">Wide horizon · i – ♭VII – ♭VI – ♭VII</option><option value="nebula">Nebula orbit · ambient sevenths</option><option value="dusk">Dusk spiral · minor descent</option><option value="glass">Glass cathedral · suspended</option><option value="eclipse">Eclipse · chromatic tension</option><option value="drift">Slow drift · floating seventh</option><option value="sunrise">First light · warm lift</option><option value="pulse">Pulse engine · six steps</option><option value="starlit">Starlit waltz · six steps</option><option value="gravitywell">Gravity well · tense</option><option value="home">Long way home · eight steps</option></select></label><button id="loadPreset">Load template</button></div>
 <div class="row" style="margin-top:7px"><label class="tiny">Template tonic<select id="presetRoot"></select></label><button id="addStep">+ Add current chord</button></div>
 <div class="tiny" id="templateDescription" style="margin:7px 0 10px">Select a template to create a harmonic loop.</div>
 <h3>Catch a progression</h3>
@@ -2734,8 +2734,8 @@ window.MottaTwist=(()=>{
       if(h<=zbuf[i])continue;
       zbuf[i]=h;
       const dot=Math.max(0,(nz*.76-dy*.53-dx*.37)/width);
-      const shine=dot*dot*dot*dot,white=148*shine*shine;
-      const light=.58+.54*dot+.26*depth+.2*(1-nz/width);
+      const shine=dot*dot*dot*dot,white=72*shine*shine;
+      const light=.68+.34*dot+.21*depth+.14*(1-nz/width);
       const m=i*4;
       data[m]=R*light+white;data[m+1]=G*light+white;data[m+2]=B*light+white;data[m+3]=255;
      }
@@ -2759,17 +2759,21 @@ function drawTwistedVoice(v,x,y,r,t,color,luminance,release,selected,motion){
  if(!still&&!state.freeze){
   a.dx+=clamp(x-a.x,-42,42)*.024;a.dy+=clamp(y-a.y,-42,42)*.024;
   const follow=1-Math.exp(-dt*19),moving=Math.abs(a.dx)+Math.abs(a.dy)>.008;
-  a.yaw+=a.dx*follow+(moving?0:dt*(.1+.12*luminance+.15*(v.character||0)+.08*motion+(v.liveAdsr?.66*luminance:0)));
+  a.yaw+=a.dx*follow+(moving?0:dt*(.22+.16*luminance+.15*(v.character||0)+.08*motion+(v.liveAdsr?.66*luminance:0)));
   a.pitch+=a.dy*follow;
   a.dx*=1-follow;a.dy*=1-follow;
  }
  a.t=t;a.x=x;a.y=y;a.age+=dt;
  const light=window.speakerLight645?.(v)||0;
  const grow=still||state.freeze?1:1-(1-Math.min(1,(v.liveAdsr?Math.max(a.age,state.audio.currentTime-v.liveAdsr.startedAt)/.045:a.age/.32)))**3;
- const radius=(r+6.65+1.6*luminance)*grow;
+ const radius=(r+6.65+1.6*luminance)*grow*(phone18.matches?.77:.95);
+ // Fold the projected meridians slowly, using the existing tile refresh cadence.
+ const fold=still?0:Math.sin(a.yaw*1.6+(Number(v.id)||0)*.7);
+ cx.save();cx.translate(x,y);cx.scale(1+.045*fold,1-.045*fold);cx.translate(-x,-y);
  cx.save();cx.globalAlpha*=release*Math.min(1,.75+.32*luminance+.35*light);
  const busy=state.voices.length>28,active=selected||Math.abs(a.dx)+Math.abs(a.dy)>.018;
- MottaTwist.draw(cx,Math.max(0,SPAWN_WAVES.indexOf(v.wave)),color,x,y,radius,a.yaw-.65*(1-grow),a.pitch,selected?2:v.liveAdsr?1:0,v,grow<1?0:active?(busy?40:state.voices.length>12?28:0):busy?83:32);
+ MottaTwist.draw(cx,Math.max(0,SPAWN_WAVES.indexOf(v.wave)),color,x,y,radius,a.yaw-.65*(1-grow),a.pitch+.29*fold,selected?2:v.liveAdsr?1:0,v,grow<1?0:active?(busy?40:state.voices.length>12?28:0):busy?83:32);
+ cx.restore();
  if(light>0){cx.globalAlpha*=Math.min(1,light);cx.fillStyle='white';cx.beginPath();cx.arc(x,y,2.6,0,6.29);cx.fill()}
  cx.restore();
 }
@@ -3235,6 +3239,7 @@ function chooseConstellationShape(index){
  document.querySelectorAll('[data-constellation-index]').forEach(b=>b.classList.toggle('active',Number(b.dataset.constellationIndex)===constellationIndex));
 }
 function renderConstellationPicker(node){if(!node)return;node.replaceChildren();const fragment=document.createDocumentFragment();constellationTemplates.forEach((shape,i)=>{const b=document.createElement('button');b.type='button';b.dataset.constellationIndex=i;b.innerHTML=shapeSvg(shape)+'<span>'+shape.name+'</span>';b.title='Place '+shape.name+' · '+shape.points.length+' stars';b.addEventListener('click',()=>{chooseConstellationShape(i);setXYTool('spawn');setSpawnMode('constellation')});fragment.append(b)});node.append(fragment);chooseConstellationShape(constellationIndex)}
+const phone18=matchMedia('(pointer:coarse) and (max-width: 930px)');
 let spawnPreview={p:null,angle:0,scale:1,alpha:0,gesture:null,cluster:null,solo:null,readyAt:0,offset:null};
 function previewReady(){return document.body.classList.contains('constil-started')&&!document.body.classList.contains('constil-first-reveal')}
 // Sample the pose only when painting. Placement reuses the exact last visible pose.
@@ -3365,7 +3370,7 @@ function drawSpawnPreview(t,dt){
  const introLesson=document.body.dataset.lesson==="0"
  const guide=(introLesson||!document.body.hasAttribute("data-lesson"))&&!window.beatPod650?.spatial()&&!window.loopActive646&&firstFormation&&!state.voices.length&&mode==='constellation'&&document.body.classList.contains('living-preview');
  const p=spawnPreview.p||(guide?{x:sky.width/2,y:sky.height/2}:null);
- const show=(introLesson||!document.body.hasAttribute("data-lesson")||document.body.dataset.lesson==="3")&&ready&&t-spawnPreview.readyAt>150&&p&&state.xyTool==='spawn'&&!state.drag&&!state.marquee&&!hit(p);
+ const show=(introLesson||!document.body.hasAttribute("data-lesson")||document.body.dataset.lesson==="3")&&ready&&t-spawnPreview.readyAt>150&&p&&state.xyTool==='spawn'&&!state.drag&&!state.marquee&&(spawnPreview.gesture?.touch||!hit(p));
  spawnPreview.alpha+=(Number(!!show)-spawnPreview.alpha)*(1-Math.exp(-dt*9));
  if(!p||spawnPreview.alpha<.005)return;
  if(show&&!state.freeze)poseTime=t*.001;
@@ -3391,7 +3396,7 @@ function drawSpawnPreview(t,dt){
  const pan=Math.round(xPan(p.x)*100);
  const note=Math.round(yMidi(p.y)),pitch=['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'][note%12]+(Math.floor(note/12)-1);
  const adjusting=mode==='one'&&spawnPreview.gesture&&performance.now()-spawnPreview.gesture.start>=220;
- const text=introLesson?'':guide?($('constilGuide237')?.dataset.learn==='true'?'Press to begin · A–L plays chords':'Press to begin'):adjusting?'Attack '+state.envelope.attack.toFixed(2)+' s · Drag vertically':pts.length?name+' · '+pts.length+'  /  '+pitch+' · '+(Math.abs(pan)<2?'Centre':Math.abs(pan)+(pan<0?' L':' R')):'Voice limit';
+ const text=introLesson?'':guide&&phone18.matches?'Drag to place · Twist or pinch with two fingers':guide?($('constilGuide237')?.dataset.learn==='true'?'Press to begin · A–L plays chords':'Press to begin'):adjusting?'Attack '+state.envelope.attack.toFixed(2)+' s · Drag vertically':pts.length?name+' · '+pts.length+'  /  '+pitch+' · '+(Math.abs(pan)<2?'Centre':Math.abs(pan)+(pan<0?' L':' R')):'Voice limit';
  cx.save();cx.globalAlpha=spawnPreview.alpha*.26;cx.setLineDash([2,5]);
  cx.beginPath();cx.moveTo(6,p.y);cx.lineTo(p.x,p.y);cx.lineTo(p.x,sky.height-6);cx.stroke();cx.restore();
  cx.globalAlpha=spawnPreview.alpha*(.84+.10*wave);cx.font='500 12px system-ui';
@@ -3712,6 +3717,11 @@ sky.addEventListener('pointerup',e=>{
  if(!q||q.id!==e.pointerId)return;
  spawnPreview.gesture=null;
  const end=canvasPt(e),held=performance.now()-q.start>=220;
+ if(q.touch){
+  spawnPreview.offset=null;spawnPreview.p=null;
+  if(state.xyTool==='spawn'&&state.spawnMode===q.mode)spawnAtPoint(q.p);
+  return
+ }
  if(held&&q.mode==='one'){
   spawnPreview.offset=null;spawnPreview.p=null;
   setStatus('Attack '+state.envelope.attack.toFixed(2)+' s · Tap to place');
@@ -3802,6 +3812,15 @@ const touchPoints=new Map();let pinchGesture=null;
 sky.addEventListener('pointerdown',e=>{
  if(e.pointerType!=='touch')return;
  touchPoints.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ const q=spawnPreview.gesture;
+ if(q?.touch&&q.id!==e.pointerId){
+  if(touchPoints.size===2){
+   const a=touchPoints.get(q.id);
+   if(a)q.twist={id:e.pointerId,angle:Math.atan2(e.clientY-a.y,e.clientX-a.x),distance:Math.max(12,Math.hypot(e.clientX-a.x,e.clientY-a.y)),scale:spawnPreview.scale,rotation:spawnPreview.angle};
+   try{sky.setPointerCapture(e.pointerId)}catch{}
+  }
+  e.preventDefault();e.stopImmediatePropagation();return
+ }
  if(touchPoints.size===2&&state.xyTool==='select'&&selectedForSpread().length>=2){
   const pts=[...touchPoints.values()];
   pinchGesture={distance:Math.max(8,Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y)),initial:Number(spreadControl.value)};
@@ -3813,13 +3832,26 @@ sky.addEventListener('pointerdown',e=>{
 sky.addEventListener('pointermove',e=>{
  if(e.pointerType!=='touch'||!touchPoints.has(e.pointerId))return;
  touchPoints.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ const q=spawnPreview.gesture,g=q?.twist;
+ if(g){
+  const a=touchPoints.get(q.id),b=touchPoints.get(g.id);
+  if(a&&b){
+   const dx=b.x-a.x,dy=b.y-a.y;
+   spawnPreview.angle=g.rotation+Math.atan2(dy,dx)-g.angle;
+   spawnPreview.scale=clamp(g.scale*Math.hypot(dx,dy)/g.distance,.35,2.4)
+  }
+  if(e.pointerId!==q.id){e.stopImmediatePropagation();return}
+ }
  if(pinchGesture&&touchPoints.size>=2){
   const pts=[...touchPoints.values()],distance=Math.max(8,Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y));
   adjustSelectedPitchSpread(clamp(pinchGesture.initial*distance/pinchGesture.distance,0,200));
   e.preventDefault();e.stopImmediatePropagation();
  }
 },true);
-function finishPinchPointer(e){if(e.pointerType!=='touch')return;touchPoints.delete(e.pointerId);if(pinchGesture){state.marquee=null;state.drag=null;if(touchPoints.size<2)pinchGesture=null;e.stopImmediatePropagation();}}
+function finishPinchPointer(e){if(e.pointerType!=='touch')return;touchPoints.delete(e.pointerId);
+ const q=spawnPreview.gesture;
+ if(q?.twist?.id===e.pointerId)q.twist=null;
+ if(pinchGesture){state.marquee=null;state.drag=null;if(touchPoints.size<2)pinchGesture=null;e.stopImmediatePropagation();}}
 sky.addEventListener('pointerup',finishPinchPointer,true);
 sky.addEventListener('pointercancel',finishPinchPointer,true);
 sky.addEventListener('pointerdown',e=>{
@@ -3843,7 +3875,7 @@ sky.addEventListener('pointerdown',e=>{
    // Resize and placement are mutually exclusive, including on touch and pen.
    const anchor=spawnPreview.offset&&spawnPreview.p&&e.pointerType==='mouse'?spawnPreview.p:p;
    spawnPreview.offset=null;spawnPreview.p=anchor;
-   spawnPreview.gesture={id:e.pointerId,mode:state.spawnMode,attack:state.envelope.attack,down:p,p:anchor,start:performance.now(),scale:spawnPreview.scale};
+   spawnPreview.gesture={touch:e.pointerType==='touch'&&state.spawnMode!=='one',id:e.pointerId,mode:state.spawnMode,attack:state.envelope.attack,down:p,p:anchor,start:performance.now(),scale:spawnPreview.scale};
    state.drag=null;
   }
   updateCount()
@@ -3852,6 +3884,7 @@ sky.addEventListener('pointermove',e=>{
  const p=canvasPt(e);
  const q=spawnPreview.gesture;
  if(q&&q.id===e.pointerId){
+  if(q.touch){q.p=spawnPreview.p=p;return}
   const dx=p.x-q.down.x,dy=p.y-q.down.y;
   if(Math.hypot(dx,dy)>8)q.moved=true;
   if(performance.now()-q.start>=220){
@@ -4278,6 +4311,8 @@ for(const nodes of groupedLinks.values()){
 }
 cx.restore();
 const dotMix=voiceDisplay.blend(t),contacts=[];
+const links18=dotMix<1&&state.voices.length<48?new Map():null;
+let lines18=0;
 for(const v of state.voices){if(v.dead)continue;
 const freezeBreathe=state.freeze?(0.75*Math.sin(t*.00077+(Number(v.id)||0)*1.6)):0;const x=panX(v.pan)+freezeBreathe,y=midiY(clamp(v.midi,minMidi,maxMidi))+(state.freeze?.65*Math.cos(t*.00068+(Number(v.id)||0)*.91):0);if(!state.freeze&&Math.random()<.28){v.trail.push({x,y});if(v.trail.length>34)v.trail.shift()}
 // Draw the WHOLE star (core, glow, selection ring, trails, telemetry)
@@ -4343,6 +4378,26 @@ const chordGlow=clamp(1-(t-state.visualChordAt)/1150,0,1);if(chordGlow>0&&!v.rel
 if(dotMix<1&&!selected&&motionVisual>.015){const ringR=r+4+motionVisual*9,oscillation=.85+.15*Math.sin(t*.0011+v.phase);cx.beginPath();cx.arc(x,y,ringR,0,2*Math.PI);cx.strokeStyle='rgba(134,191,195,'+(clamp((1-dotMix)*(.035+motionVisual*.08),0,.24)*oscillation*releaseVisual).toFixed(3)+')';cx.lineWidth=1+motionVisual*1.6;cx.stroke();}
 const planetColor=WAVE_COLORS[v.wave]||WAVE_COLORS.pulse
 const mix=voiceDisplay.dots&&!twistMotion.has(v)?1:dotMix;
+if(links18&&v.density&&visualFade>.025&&!v.releaseAt&&lines18<7){
+ const a=links18.get(v.density);
+ links18.set(v.density,{x,y,alpha:visualFade});
+ if(a){
+  const dx=x-a.x,dy=y-a.y,d=Math.hypot(dx,dy),reach=Math.min(300,sky.width*.66);
+  if(d>22&&d<reach){
+   lines18++;
+   const rate=densityStops.get(Math.abs(v.density))||1;
+   const beat=sharedBeat651(state.audio.currentTime);
+   const p=stillSky.matches||window.quietMotion64||state.freeze?.5:((beat*.25*Math.min(3,rate))%1+1)%1;
+   const bend=.13*Math.sign(v.density),u=2*p*(1-p)*bend;
+   cx.save();cx.strokeStyle=cx.fillStyle=planetColor;cx.lineWidth=1;
+   cx.globalAlpha*=(1-dotMix)*Math.min(a.alpha,visualFade)*(1-d/reach)*(.45+.55*Math.abs(v.density)/100);
+   const strength=cx.globalAlpha;cx.globalAlpha*=.35;
+   cx.beginPath();cx.moveTo(a.x,a.y);cx.quadraticCurveTo(a.x+dx*.5-dy*bend,a.y+dy*.5+dx*bend,x,y);cx.stroke();
+   cx.globalAlpha=strength*Math.sin(Math.PI*p);
+   cx.beginPath();cx.arc(a.x+dx*p-dy*u,a.y+dy*p+dx*u,1.8,0,6.29);cx.fill();cx.restore()
+  }
+ }
+}
 if(visualFade>.01)contacts.push({x,y,color:planetColor,alpha:visualFade*releaseVisual});
 if(mix>0){
  drawDot681(cx,planetColor,x,y,2*r+4,selected,v.liveAdsr,mix*releaseVisual*(.54+.46*luminance))
@@ -5176,6 +5231,7 @@ $('echoAmount').oninput=e=>{state.edgeEchoAmount=Number(e.target.value)/100;$('e
 $('quantizeShape').onchange=()=>{if(state.keyboard.shape.length){captureShape(false)}setStatus($('quantizeShape').checked?'Drawn shapes quantized to semitones':'Microtonal shape intervals preserved')};
 $('lockChord').onchange=()=>{setStatus($('lockChord').checked?'Smart chords locked to notes':'Expressive smart chord drift enabled');updateWorkstation()};
 const progressionTemplates={
+ parallax:{name:'Parallax',degrees:[0,3,5,8,5,10,7,0],qualities:['sus2','maj7','sus2','maj7','min7','sus2','sus4','min7'],description:'Eight steps · suspended chords and sevenths share notes as the bass moves.'},
  epic:{name:'Epic ascent',degrees:[0,8,3,10],qualities:['minor','major','major','major'],description:'Wide cinematic minor progression: i – VI – III – VII'},
  heroic:{name:'Heroic lift',degrees:[0,7,9,5],qualities:['major','major','minor','major'],description:'An uplifting hook: I – V – vi – IV'},
  dark:{name:'Dark resolve',degrees:[0,5,8,7],qualities:['minor','minor','major','major'],description:'Tension and dramatic pull: i – iv – VI – V'},
@@ -5225,7 +5281,7 @@ function requestTemplate(key,play=false,after=null){
 $('loadPreset').onclick=()=>requestTemplate($('progressionPreset').value);
 $('presetRoot').title='Tonic for the next template load · current steps stay unchanged';
 let starterSequenceConsidered=false;
-function ensureStarterSequence(){if(starterSequenceConsidered)return;starterSequenceConsidered=true;if(!state.keyboard.sequence.length&&!state.keyboard.record)requestTemplate('epic');}
+function ensureStarterSequence(){if(starterSequenceConsidered)return;starterSequenceConsidered=true;if(!state.keyboard.sequence.length&&!state.keyboard.record)requestTemplate('parallax');}
 function loadTemplate(key,root){const t=progressionTemplates[key],k=state.keyboard;stopSequence();k.record=false;k.recordHeld.clear();state.transport.editor=-1;$('inlineStepEditor').hidden=true;k.sequence=t.degrees.map((d,i)=>({root:(root+d)%12,quality:t.qualities[i]}));if(k.reverseVisual)k.sequence.reverse();k.stepIndex=0;updateKeyboardStatus();$('templateDescription').textContent=t.description+' · loaded '+k.sequence.length+' steps. Press Play loop.';setStatus(t.name+' progression loaded')};
 $('progressionPreset').onchange=()=>{$('templateDescription').textContent=progressionTemplates[$('progressionPreset').value].description};
 $('addStep').onclick=()=>{recordStep({root:state.root,quality:state.quality});setStatus('Added '+NOTES[state.root]+' '+state.quality+' to progression')};
@@ -18437,4 +18493,10 @@ html body #adsrSculpture .stage15 small{font:11px system-ui;color:#95d7c2;width:
  body:is([data-living-open="edgeTone"],[data-living-open="edgeFX"],:has(dialog[open],.guide148-tip:not([hidden]))) .playEdge16.playEdge16{opacity:0!important}
 }
 </style>
-<span class="playEdge16 osc16" aria-hidden="true">OSC</span><span class="playEdge16 fx16" aria-hidden="true">FX</span></body></html>
+<span class="playEdge16 osc16" aria-hidden="true">OSC</span><span class="playEdge16 fx16" aria-hidden="true">FX</span><style>
+@media(pointer:coarse){
+ html body.firstSky.living-preview.constil-started :is(#livingNav,#playTools,.gravity-wheel):not(:hover,:focus-within){opacity:.9!important}
+ html body.living-preview.constil-started #livingNav button:not(:disabled):not([aria-disabled=true]){opacity:1!important}
+ html body.living-preview #playTools button:not(:disabled){min-height:36px}
+}
+</style></body></html>
