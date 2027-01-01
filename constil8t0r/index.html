@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="description" content="Play constil8t0R, a spatial synthesizer by Motta Space. Shape chords, build grooves and record loops in your browser."><meta property="og:title" content="constil8t0R · Spatial Harmonic Synthesizer"><meta property="og:type" content="website"><meta property="og:description" content="Draw constellations of sound, play chords and record loops. Open beta by Motta Space."><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.7.6 beta"><title>constil8t0R v6.7.6 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.7.6', donationURL:''});
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="description" content="Play constil8t0R, a spatial synthesizer by Motta Space. Shape chords, build grooves and record loops in your browser."><meta property="og:title" content="constil8t0R · Spatial Harmonic Synthesizer"><meta property="og:type" content="website"><meta property="og:description" content="Draw constellations of sound, play chords and record loops. Open beta by Motta Space."><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.7.7 beta"><title>constil8t0R v6.7.7 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.7.7', donationURL:''});
 </script>
 <script id="v6161-platform-gate">
 (()=>{
@@ -1700,13 +1700,20 @@ document.addEventListener('DOMContentLoaded',()=>{
  aside button{padding:5px 7px;font-size:12px;color:#a5efcf;border:0}#skip{background:none;color:#b7c7cf;font-size:16px}
  output{background:#09151b;box-shadow:0 3px 14px #0007;transition:opacity .22s}
  @media(max-width:520px){section{padding:9px}.cap{font-size:11px}small{font-size:9px}footer button{padding:5px}footer{gap:4px}}
+ section.audio677{width:min(416px,94vw)}
+ section.audio677>:not(header,#quality,#bufferRow677),section.audio677 #layer{display:none!important}
+ section.audio677 #bufferRow677{margin-top:14px;padding:10px;line-height:1.5}
+ section.audio677 #quality{margin-top:12px}
+ #bufferRow677{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px;border-radius:6px}
+ #bufferRow677 label{cursor:pointer;color:#cdf1e9}
+ #bufferRow677:focus-within{background:#163c3a;box-shadow:inset 0 0 0 1px #8fdfcc}
  </style>
  <section hidden role="region" aria-label="Keyboard guide"><header><strong>⠿　Keys</strong><button id="layer"></button><button id="close" aria-label="Close guide">✕</button></header>
  <nav><button data-mode="chord">Chords</button><button data-mode="single">Notes</button><button data-mode="adsr">ADSR</button></nav>
  <p id="mode"></p><div id="board"></div><p id="loops"></p>
  <details><summary>Gestures &amp; dots</summary><p>/ opens Performance commands · Tab switches views · Right-click for tools · Shift-drag to select · <span id="all"></span> · Delete releases selection.</p><p>Gold ring = destination. Solid dot = active pitch in this register. Mint = pressed key.</p></details>
  <nav id="quality" aria-label="Visual quality"><strong>Visual quality</strong><button>Auto</button><button>Eco</button><button>Balanced</button><button>Cinematic</button></nav>
- <p><label><input id="buffer672" type="checkbox"> Larger audio buffer</label> <span id="bufferHint672"></span></p>
+ <p id="bufferRow677"><label><input id="buffer672" type="checkbox"> Larger audio buffer</label> <span id="bufferHint672"></span></p>
  <footer><button id="learn">Hints</button><button id="present">Presentation</button><button id="reset">Reset hints</button><button id="walk">Quick tour</button><button id="commands">/ Commands</button></footer>
  </section><aside hidden><span id="tip"></span><button id="next">Next</button><button id="skip" aria-label="Dismiss suggestions">×</button></aside><output hidden><kbd></kbd><span></span></output>`;
  const q=s=>root.querySelector(s),board=q('#board'),toast=q('output');
@@ -1714,7 +1721,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  const buffer=q('#buffer672'),bufferHint=q('#bufferHint672')
  const describeBuffer=()=>{
   const changed=state.audio&&window.extraBuffer672!==buffer.checked
-  bufferHint.textContent=changed?'Save your work, then reload to apply.':'May reduce clicks and add latency. Browser support varies.'
+  bufferHint.textContent=changed?'Save your work, then reload to apply.':'Reduces clicks on some devices. Adds latency. Reload after changing.'
  }
  try{buffer.checked=localStorage.getItem('constil.buffer672')==='true'}catch{}
  describeBuffer()
@@ -1760,7 +1767,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   pressed(q('#learn'),learn);pressed(q('#present'),present)
  };
  clear=()=>{clearTimeout(timer);toast.classList.remove('on');toast.hidden=true};
- hide=()=>{guide.hidden=true;sticky=false;active.clear();if(source){source.setAttribute('aria-expanded','false');if(root.activeElement)source.focus({preventScroll:true});source=null}};
+ hide=()=>{guide.hidden=true;if(guide.classList.contains('audio677')){guide.classList.remove('audio677');guide.setAttribute('aria-label','Keyboard guide');q('header strong').textContent='⠿　Keys'}sticky=false;active.clear();if(source){source.setAttribute('aria-expanded','false');if(root.activeElement)source.focus({preventScroll:true});source=null}};
  show=()=>{dismiss();clear();guide.hidden=false;paint();fit()};
  q('#layer').textContent=mod+' shortcuts';q('#layer').onclick=()=>{sticky=!sticky;paint()};
  q('#close').onclick=end;
@@ -1928,6 +1935,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   timer=setTimeout(()=>toast.classList.remove('on'),present?2350:2050)
  };
  window.keyGuide237={
+  audio:()=>{pinned=true;show();guide.classList.add('audio677');guide.setAttribute('aria-label','Audio and performance');q('header strong').textContent='⠿　Audio and performance';guide.removeAttribute('style');position=null;describeBuffer();buffer.focus({preventScroll:true});buffer.scrollIntoView({block:'nearest'})},
   action:(id,key)=>{if(present)flash(key,caption(id))},
   octave:key=>{if(present)flash(key,key==='z'?'Octave down':'Octave up')},
   loop:(i,label)=>{if(present)flash(String(i+1),label+' loop '+(i+1))}
@@ -2289,9 +2297,31 @@ function refreshFxParameters(){const fx=state.fx,a=state.audio;if(!a)return;
  // Plate send is per-voice. Do not attenuate the convolver input globally: its tail must keep ringing.
  if(fx.reverbSend)fx.reverbSend.gain.setTargetAtTime(1,a.currentTime,.12);
 }
-function makeImpulse(ctx,seconds){const length=Math.floor(ctx.sampleRate*seconds),buffer=ctx.createBuffer(2,length,ctx.sampleRate);
- for(let ch=0;ch<2;ch++){const d=buffer.getChannelData(ch);for(let i=0;i<length;i++){const t=i/length;d[i]=(Math.random()*2-1)*Math.pow(1-t,2.4)*.44;}}
- return buffer;}
+// Prepare the initial plate while the launch screen is visible. No audio device is opened.
+function plateSamples677(length){
+ const l=new Float32Array(length),r=new Float32Array(length)
+ for(let i=0;i<length;i++){
+  const scale=Math.pow(1-i/length,2.4)*.44
+  l[i]=(Math.random()*2-1)*scale;r[i]=(Math.random()*2-1)*scale
+ }
+ return [l,r]
+}
+let plateBank677=null,plateWorker677
+function endPlate677(){plateWorker677?.terminate();plateWorker677=null;plateBank677=null}
+try{
+ const code=plateSamples677.toString()+';const a=plateSamples677(485100),b=plateSamples677(528000);postMessage({485100:a,528000:b},[...a,...b].map(c=>c.buffer))'
+ const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}))
+ try{plateWorker677=new Worker(url)}finally{URL.revokeObjectURL(url)}
+ plateWorker677.onmessage=e=>{if(!state.audio)plateBank677=e.data;plateWorker677?.terminate();plateWorker677=null}
+ plateWorker677.onerror=endPlate677
+}catch{endPlate677()}
+function makeImpulse(ctx,seconds){
+ const length=Math.floor(ctx.sampleRate*seconds),buffer=ctx.createBuffer(2,length,ctx.sampleRate)
+ const data=plateBank677?.[length]||plateSamples677(length)
+ endPlate677()
+ for(let ch=0;ch<2;ch++)buffer.getChannelData(ch).set(data[ch])
+ return buffer
+}
 function initReverb(ctx,limiter){const fx=state.fx,input=ctx.createGain(),pre=ctx.createDelay(.4),rev=ctx.createConvolver(),damper=ctx.createBiquadFilter(),wet=ctx.createGain();
  rev.buffer=makeImpulse(ctx,fx.reverbDecay);input.gain.value=1;pre.delayTime.value=fx.preDelay;
  damper.type='lowpass';damper.frequency.value=3700;wet.gain.value=.78;
@@ -2617,22 +2647,28 @@ function chooseSpawnWave(){
  return waveBag.pop();
 }
 function supportsHighPolyphony(){return matchMedia('(pointer:fine) and (min-width:951px)').matches}
-let checkedUnderrunsAt=0,previousUnderruns=0;
+let checkedUnderrunsAt=0,previousUnderruns=0,listenFrom677=0,loadWindow677=[]
 function monitorAudio(t){
- if(t-checkedUnderrunsAt<1000||!state.audio)return;
- checkedUnderrunsAt=t;
- const count=state.audio.playbackStats?.underrunEvents;
- if(!Number.isFinite(count))return;
- const warning=$('dropoutNotice');
- const recurring=count-previousUnderruns>=3&&state.running&&state.voices.length>0;
- if(recurring&&!warning&&!state.warnedForLoad&&document.body.classList.contains('constil-started')){
-  state.warnedForLoad=true;
-  const b=document.createElement('button');b.id='dropoutNotice';b.type='button';
-  b.textContent=window.extraBuffer672?'Audio struggling · Try Eco in M → ?  ×':'Audio struggling · Try Larger audio buffer in M → ?  ×';
-  b.onclick=()=>b.remove();(document.fullscreenElement||document.body).append(b);
-  setTimeout(()=>b.remove(),6500)
+ if(t-checkedUnderrunsAt<1000||!state.audio)return
+ const gap=t-checkedUnderrunsAt;checkedUnderrunsAt=t
+ const count=state.audio.playbackStats?.underrunEvents
+ if(!Number.isFinite(count))return
+ const delta=count-previousUnderruns;previousUnderruns=count
+ if(!state.running||document.hidden||!document.body.classList.contains('constil-started')||gap>3000||delta<0){
+  listenFrom677=0;loadWindow677=[];return
  }
- previousUnderruns=count;
+ if(!listenFrom677)listenFrom677=t+8000
+ if(t<listenFrom677||state.warnedForLoad)return
+ const active=state.voices.length||window.beatPod650?.running()||window.instrumentLoops?.().some(v=>v==='playing'||v==='recording')
+ if(!active){loadWindow677=[];return}
+ loadWindow677.push(delta);if(loadWindow677.length>5)loadWindow677.shift()
+ if(loadWindow677.filter(n=>n>0).length<3||loadWindow677.reduce((a,b)=>a+b,0)<5)return
+ state.warnedForLoad=true
+ const notice=document.createElement('div');notice.id='dropoutNotice';notice.setAttribute('role','status')
+ notice.innerHTML='<span>Audio dropouts</span><button>Settings</button><button aria-label="Dismiss audio notice">×</button>'
+ notice.querySelector('button').onclick=()=>{window.keyGuide237.audio();notice.remove()}
+ notice.lastElementChild.onclick=()=>notice.remove()
+ ;(document.fullscreenElement||document.body).append(notice)
 }
 function activeVoiceLimit(){
  if(matchMedia('(pointer:coarse) and (max-width: 950px) and (max-height: 950px)').matches)return 24;
@@ -2647,7 +2683,7 @@ function availableVoiceSlots(){
  const live=state.voices.reduce((n,v)=>n+(!v.dead&&!v.releaseAt?1:0),0);
  return Math.max(0,Math.min(limit-live,limit+reserve-allocated));
 }
-function voice(midi,pan,group=0,restoredWave=null){if(!state.running)startAudio();if(!state.audio)return null;const limit=activeVoiceLimit();if(!availableVoiceSlots()){setStatus(limit+' voice limit reached');window.__voiceLimitNotice166?.(limit);return null}const a=state.audio,now=a.currentTime,osc=a.createOscillator(),filter=a.createBiquadFilter(),gain=a.createGain(),panner=a.createStereoPanner();let wave=restoredWave&&SPAWN_WAVES.includes(restoredWave)?restoredWave:chooseSpawnWave();
+function voice(midi,pan,group=0,restoredWave=null,batch677=false){if(!state.running)startAudio();if(!state.audio)return null;const limit=activeVoiceLimit();if(!availableVoiceSlots()){setStatus(limit+' voice limit reached');window.__voiceLimitNotice166?.(limit);return null}const a=state.audio,now=a.currentTime,osc=a.createOscillator(),filter=a.createBiquadFilter(),gain=a.createGain(),panner=a.createStereoPanner();let wave=restoredWave&&SPAWN_WAVES.includes(restoredWave)?restoredWave:chooseSpawnWave();
 if(wave==='pulse'||wave==='pwm'){osc.setPeriodicWave(periodicPulse(a,wave==='pulse'?.14+oscCharacters.pulse*.68:.5))}else if(wave==='fm'){osc.type='sine'}else if(wave==='softsaw'||wave==='organ'){osc.setPeriodicWave(additiveWave(a,wave))}else osc.type=wave;
 osc.frequency.value=midiHz(midi);filter.type='lowpass';filter.frequency.value=2400;filter.Q.value=.3;gain.gain.setValueAtTime(0,now);panner.pan.value=pan;osc.connect(filter);const pulse=a.createGain(),lowPulse=a.createGain();filter.connect(pulse).connect(gain);gain.connect(panner);const dryGate=a.createGain();dryGate.gain.value=1;panner.connect(dryGate);dryGate.connect(state.master);osc.start(now);
 // Frequency modulation is a separate audio-rate oscillator, not a detuned duplicate voice.
@@ -2658,7 +2694,7 @@ subOsc.type='sine';subOsc.frequency.value=midiHz(midi-12);subFilter.type='lowpas
 subGain.gain.value=0;subOsc.connect(subFilter);subFilter.connect(lowPulse).connect(subGain);subGain.connect(panner);subOsc.start(now);
 const echoSend=a.createGain();echoSend.gain.value=0;gain.connect(echoSend);echoSend.connect(state.echo.input);
 const v={pulse,lowPulse,density:+$('jamDensity').value,dryGate,morphGroup:1,fmOsc,fmGain,character:oscCharacters[wave]??.35,pwmUpdateAt:0,driftDepth:1,localGravity:1,driftSpeed:1,driftPath:'orbit',echoSend,subOsc,subGain,id:state.nextId++,osc,filter,gain,panner,midi,base:midi,pan,basePan:pan,target:nearestNote(midi),keyboardTarget:null,phase:Math.random()*Math.PI*2,phase2:Math.random()*Math.PI*2,spd:.65+Math.random()*.7,group,trail:[],dead:false,releaseAt:null,createdAt:now,visualBornAt:performance.now(),attackDuration:state.envelope.attack,wave,level:1,tone:1,width:.43,shimmer:.5,grain:.5,pitchMode:'free',transition:null,positionMode:'free'};
-state.voices.push(v);$('launchMessage').classList.add('hidden');connectVoiceFx(v);updateCount();return v}
+state.voices.push(v);$('launchMessage').classList.add('hidden');connectVoiceFx(v);if(!batch677)updateCount();return v}
 // Exactly one per-voice visual attack clock. AudioContext time is authoritative
 // while running; performance time is a fallback for a temporarily suspended context.
 // This also prevents UI redraw/reflow from restarting the visual envelope.
@@ -3164,7 +3200,7 @@ function spawnConstellation(p){
  const holdSeconds=formationHoldSeconds;
  const created=[];constellationGroups.set(group,{kind:'constellation',name:template.name,ids:[],edges:template.edges.map(pair=>pair.slice()),created:performance.now(),centerMidi:centerPitch,centerPan:centerPan,holdSeconds,releaseSeconds:4,phase:Math.random()*6.283});
  for(const {pan,pitch:midi} of points){
-  const v=voice(midi,pan,group);
+  const v=voice(midi,pan,group,null,true);
   if(v){v.constellationId=group;v.constellationNode=created.length;v.constellationLinked=true;v.constellationAnchorMidi=midi;v.constellationAnchorPan=pan;v.driftDepth=.24;v.driftSpeed=.65;created.push(v);constellationGroups.get(group).ids.push(v.id)}
  }
  if(!created.length)constellationGroups.delete(group);
@@ -4200,7 +4236,7 @@ function draw(t){
  const reported=state.audio?.playbackStats?.underrunEvents||0
  if(reported>(draw.under676||0)){draw.rest676=t+8000;draw.fast676=false}
  draw.under676=reported
- if(t>(draw.rest676||0)&&draw.avg676<6&&dt<.045&&skyQuality671.label!=='Eco')draw.fast676=true
+ if(document.body.classList.contains("constil-started")&&t>(draw.rest676||0)&&draw.avg676<6&&dt<.045&&skyQuality671.label!=='Eco')draw.fast676=true
  if(dt>.055||draw.avg676>10||skyQuality671.label==='Eco')draw.fast676=false
  skyQuality671.record(cost);
 }
@@ -15246,6 +15282,9 @@ html body #loopMonitor header.hasConnection256 #connectionBar250 button{
 @media(min-width:1101px) and (max-width:1150px) and (pointer:fine){
  html body.constil-started:not(.living-preview)>.desktop-dock button{font-size:10px!important}
 }
+html body #dropoutNotice{display:flex;align-items:center;gap:8px;width:max-content;max-width:96vw;padding:5px 7px 5px 12px;border-radius:9px;border:1px solid #8ec5bd50;background:#101e26ed;color:#dae8e6;font:12px system-ui;z-index:1000000}
+html body #dropoutNotice button{font:12px system-ui;padding:6px 9px;color:#a7eddb;background:#153932;border-radius:5px;border:1px solid #569484;cursor:pointer}
+html body #dropoutNotice button:last-child{background:none;border-color:transparent;font-size:16px}
 </style><script>;(()=>{
 'use strict'
 const top=$('topPreset')
@@ -16111,7 +16150,10 @@ body #livingNav [data-living-action=morph][aria-pressed=true]{color:#a1fbe4!impo
 #d64 div{position:absolute;top:3px;left:0;right:0;text-align:center;font:9px system-ui;letter-spacing:1.55px;white-space:nowrap}
 #d64 span{position:absolute;top:30px;width:100%;height:1px;background:linear-gradient(90deg,transparent,#8fc9bf99 12% 88%,transparent)}
 #d64 i{position:absolute;top:-2px;height:5px;width:1px;background:#a2e8de80}
-#d64 i:nth-child(5){top:-6px;height:13px;background:#dafef6}
+#d64 i{transform:translateX(-50%)}
+#d64 i.sub{opacity:0;transition:opacity .15s}
+#d64:is(:hover,:focus,:active) i.sub{opacity:.55;height:3px;top:-1px}
+#d64 i.center{top:-6px;height:13px;background:#dafef6}
 #d64 b{position:absolute;top:-9px;margin-left:-9px;width:16px;height:16px;border:1px solid #90e9d8;border-radius:50%;background:#10232b;box-shadow:0 0 12px #61e9e15e}
 #d64 b:before,#d64 b:after{content:'';position:absolute;inset:4px -3px;border:1px solid #99eadc;border-radius:50%;animation:spin64 7s linear infinite}
 #d64 b:after{animation-direction:reverse;animation-duration:4s;inset:-1px 5px}
@@ -16154,7 +16196,7 @@ const rail=document.createElement('section'),master=$('jamDensity')
 rail.id='d64';rail.hidden=true;rail.tabIndex=0;rail.setAttribute('role','slider');rail.setAttribute('aria-label','Density');rail.setAttribute('aria-valuemin','-100');rail.setAttribute('aria-valuemax','100')
 rail.title='Scatter ← Hold → Pulse · Double tap to centre · Scroll · Straight, dotted and triplet stops · Shift for fine adjustment'
 const marks=[-100,-91,-83,-75,-66,-59,-50,-38,-25,0,25,38,50,59,66,75,83,91,100]
-rail.innerHTML='<div></div><span>'+marks.map(n=>'<i style="left:'+(50+n/2)+'%"></i>').join('')+'<b></b></span>'
+rail.innerHTML='<div></div><span>'+marks.map(n=>'<i class="'+(n===0?'center':n%25?'sub':'main')+'" style="left:'+(50+n/2)+'%"></i>').join('')+'<b></b></span>'
 sky.closest('.canvaswrap').append(rail)
 let shown=false,lastTap=0,drag=null,n=0,previous=''
 // Keep Density near the field edge. Give editors and the transport priority.
