@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="description" content="Play constil8t0R, a spatial synthesizer by Motta Space. Shape chords, build grooves and record loops in your browser."><meta property="og:title" content="constil8t0R · Spatial Harmonic Synthesizer"><meta property="og:type" content="website"><meta property="og:description" content="Draw constellations of sound, play chords and record loops. Open beta by Motta Space."><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.7.7 beta"><title>constil8t0R v6.7.7 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.7.7', donationURL:''});
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="description" content="Play constil8t0R, a spatial synthesizer by Motta Space. Shape chords, build grooves and record loops in your browser."><meta property="og:title" content="constil8t0R · Spatial Harmonic Synthesizer"><meta property="og:type" content="website"><meta property="og:description" content="Draw constellations of sound, play chords and record loops. Open beta by Motta Space."><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.7.8 beta"><title>constil8t0R v6.7.8 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.7.8', donationURL:''});
 </script>
 <script id="v6161-platform-gate">
 (()=>{
@@ -2631,6 +2631,86 @@ function additiveWave(a,kind){
 }
 // Shuffle-bag randomizer: each new voice in a cluster receives its own waveform,
 // cycling through all nine types before repeating. The manual selection is retained.
+// Original polytwister-inspired glyphs. Geometry reference: https://polytwisters.com/
+// A lobed curve on S² lifts to a family of Hopf circles on S³.
+// Intersect with Im(z2)=w and project z1. Stylised sections, not catalogue meshes.
+window.MottaTwist=(()=>{
+ const tau=Math.PI*2, size=64, count=48, cache=new Map();
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ // folds, depth, contour exponent, bias, secondary strand
+ const profiles=[
+  [2,.46,2,.21,1],[3,.47,1.4,.36,0],[3,.35,2,0,0],
+  [2,.17,1,0,0],[4,.33,2.8,0,0],[5,.31,1,.18,0],
+  [3,.39,1,0,1],[2,.52,1,0,0],[5,.45,1.5,0,1],[6,.33,1,0,0]
+ ];
+ function bake(k,color,j,sheet){
+  const tile=scratch;
+  const g=tile.getContext('2d'),[n,depth,power,bias,double]=profiles[k],phase=tau*j/count;
+  g.clearRect(0,0,size,size);g.save();g.translate(32,32);g.lineJoin='round';
+  const ink=g.createLinearGradient(-13,-27,14,26);
+  ink.addColorStop(0,'#fff');ink.addColorStop(.28,color);ink.addColorStop(.52,'#102035');
+  ink.addColorStop(.76,color);ink.addColorStop(1,'#efffff');
+  function band(offset,scale){
+   const path=new Path2D(),w=.36*Math.sin(phase+offset);
+   for(let i=0;i<96;i++){
+    const a=i*tau/96, u=a*n, fold=(1+Math.cos(u+bias*Math.sin(u+1)))*.5;
+    const r=.90-depth*(1-Math.pow(fold,power))*(k===7?(.67+.33*Math.cos(phase)):1);
+    const angle=a+offset+Math.asin(w/Math.sqrt(1-r*r))+.22*Math.sin(phase-.6)
+       +bias*Math.sin(u+.4)-Math.PI/2;
+    const x=29*r*scale*Math.cos(angle),y=29*r*scale*Math.sin(angle);
+    if(i)path.lineTo(x,y);else path.moveTo(x,y);
+   }
+   path.closePath();g.fillStyle=color;g.globalAlpha=.23;g.fill(path);
+   g.globalAlpha=1;g.lineWidth=double?7:9;g.strokeStyle=ink;g.stroke(path);
+   g.lineWidth=double?3:4;g.strokeStyle=color;g.stroke(path);
+   g.translate(-.7,-1.4);g.lineWidth=1.6;g.strokeStyle='#ffffffb0';g.stroke(path);g.translate(.7,1.4);
+  }
+  if(double)band(Math.PI/n,.81);
+  band(0,1);
+  g.fillStyle=color;g.beginPath();g.arc(0,0,5,0,tau);g.fill();
+  g.fillStyle='#fff';g.beginPath();g.arc(-1,-1,2.4,0,tau);g.fill();
+  g.restore();
+  sheet.getContext('2d').drawImage(tile,(j%8)*size,(j>>3)*size);
+
+ }
+ const scratch=document.createElement('canvas');scratch.width=scratch.height=size;
+ function draw(g,k,color,x,y,r,phase=0,spin=0){
+  const key=k+':'+color;
+  let frames=cache.get(key);
+  if(!frames){
+   if(cache.size>=12)cache.delete(cache.keys().next().value);
+   const sheet=document.createElement('canvas');sheet.width=size*8;sheet.height=size*6;
+   cache.set(key,frames={sheet,ready:new Uint8Array(count)});
+  }
+  const j=reduced.matches?4:((Math.round(phase*count/tau)%count)+count)%count;
+  if(!frames.ready[j]){bake(k,color,j,frames.sheet);frames.ready[j]=1}
+  g.save();g.translate(x,y);if(!reduced.matches)g.rotate(spin);
+  g.drawImage(frames.sheet,(j%8)*size,(j>>3)*size,size,size,-r,-r,2*r,2*r);g.restore();
+ }
+ function node(g,k,x,y,r,seed=0){
+  const t=performance.now()*.001;
+  draw(g,k,g.fillStyle,x,y,r,t*.68+seed,t*.17+seed);
+ }
+ return {draw,node};
+})();
+
+const twistMotion=new WeakMap();
+function drawTwistedVoice(v,x,y,r,t,color,luminance,release,selected,motion){
+ let anim=twistMotion.get(v);
+ if(!anim){anim={time:t,phase:v.id*2.4,spin:v.phase};twistMotion.set(v,anim)}
+ const dt=Math.max(0,Math.min(80,t-anim.time))*.001;
+ anim.time=t;
+ if(!window.quietMotion64&&!state.freeze){
+  anim.phase+=dt*(.48+.28*luminance+.38*(v.character||0)+.21*motion);
+  anim.spin+=dt*(v.id%2?1:-1)*(.14+.12*motion);
+ }
+ const light=window.speakerLight645?.(v)||0;
+ const radius=r+1.6+1.25*luminance+(selected?.6:0);
+ cx.save();cx.globalAlpha*=release*Math.min(1,.62+.36*luminance+.35*light);
+ MottaTwist.draw(cx,Math.max(0,SPAWN_WAVES.indexOf(v.wave)),color,x,y,radius,anim.phase,anim.spin);
+ if(light>0){cx.globalAlpha*=Math.min(1,light);cx.fillStyle='white';cx.beginPath();cx.arc(x,y,2.6,0,6.29);cx.fill()}
+ cx.restore();
+}
 const SPAWN_WAVES=['pulse','sawtooth','triangle','sine','square','softsaw','organ','pwm','fm'];
 let waveBag=[],spawnMix=[];
 function restorePalette(project){
@@ -4083,29 +4163,8 @@ cx.save()
 const veil=cx.createRadialGradient(x,y,r*.25,x,y,r+11)
 veil.addColorStop(0,planetColor);veil.addColorStop(.52,planetColor);veil.addColorStop(1,'transparent')
 cx.globalAlpha*=releaseVisual*(.12+.19*luminance);cx.fillStyle=veil;cx.fillRect(x-r-11,y-r-11,r*2+22,r*2+22);cx.restore()
-cx.save();cx.globalAlpha*=clamp((.07+.15*luminance)*releaseVisual,0,.4);cx.shadowColor=planetColor;cx.shadowBlur=0;cx.fillStyle=planetColor;cx.beginPath();cx.arc(x,y,r+1.4,0,Math.PI*2);cx.fill();cx.restore();
-cx.save();cx.globalAlpha*=clamp(.24+.27*luminance,0,1)*releaseVisual;cx.fillStyle=planetColor;cx.beginPath();cx.arc(x,y,r,0,Math.PI*2);cx.fill();cx.restore();
-const light=window.speakerLight645?.(v)||0
-if(visualFade>.01){
- const tilt=window.quietMotion64?0:Math.sin(t*.00042+v.id)*.13
- const shade=cx.createRadialGradient(x-r*(.32+tilt),y-r*.4,.1,x,y,r*1.05)
- shade.addColorStop(0,'rgba(255,255,255,'+(.52+light*.46)+')')
- shade.addColorStop(.56,'rgba(214,243,250,'+(.025+light*.55)+')')
- shade.addColorStop(.83,'rgba(3,12,26,.64)');shade.addColorStop(1,'rgba(134,211,219,.21)')
- cx.save();cx.globalAlpha*=releaseVisual;cx.fillStyle=shade;cx.beginPath();cx.arc(x,y,r,0,Math.PI*2);cx.fill();cx.restore()
-}
-cx.save()
-cx.translate(x,y)
-const spin=v.phase+(window.quietMotion64||state.freeze?0:t*.00032)*(v.id%2?1:-1)
-cx.rotate(spin);cx.strokeStyle=planetColor;cx.lineWidth=1.1;cx.globalAlpha*=releaseVisual*(.51+.35*luminance)
-cx.beginPath();cx.arc(0,0,r,-1.7,3.8);cx.stroke()
-cx.strokeStyle='#e2ffff';cx.lineWidth=.85;cx.beginPath();cx.arc(0,0,r*.85,-2.7,-1.4);cx.stroke()
-if(!window.quietMotion64&&state.voices.length<40){
- cx.fillStyle=planetColor
- for(let j=0;j<9;j++){const a=j*2.4+v.phase,R=r+2+3*Math.sin(spin+j);cx.fillRect(Math.cos(a)*R,Math.sin(a)*R,1.3,1.3)}
-}
-cx.restore()
-if(selected){cx.beginPath();cx.arc(x,y,r+4,0,Math.PI*2);cx.strokeStyle='rgba(255,240,204,'+releaseVisual.toFixed(3)+')';cx.lineWidth=1.2;cx.stroke();}if(visualDetail.on&&visualFade>.01)pendingLabels.push({v,x,y,selected,alpha:cx.globalAlpha*releaseVisual,
+drawTwistedVoice(v,x,y,r,t,planetColor,luminance,releaseVisual,selected,motionVisual);
+if(selected){cx.beginPath();cx.arc(x,y,r+5,0,Math.PI*2);cx.strokeStyle='rgba(255,240,204,'+releaseVisual.toFixed(3)+')';cx.lineWidth=1.2;cx.stroke();}if(visualDetail.on&&visualFade>.01)pendingLabels.push({v,x,y,selected,alpha:cx.globalAlpha*releaseVisual,
  priority:cursorPoint&&Math.hypot(cursorPoint.x-x,cursorPoint.y-y)<14?2:selected?1:0});
 // Only nearby voices glow: shape and radius follow the moving morph orb.
 const morphGlow=(v.proxInfluence||0)*visualFade*releaseVisual;
@@ -6056,7 +6115,23 @@ window.addEventListener('blur',()=>{shapePhysicalKeys.clear();for(const key of [
    const path=document.createElementNS(ns,'path');path.setAttribute('d',paths[type]);path.setAttribute('transform',`translate(${i*80} 0)`);path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','2.3');path.setAttribute('fill','none');path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');track.append(path);
   }
   svg.append(track);
-  const label=document.createElement('span');label.className='osc-label';label.textContent=labels[type];button.replaceChildren(svg,label);
+  const label=document.createElement('span');label.className='osc-label';label.textContent=labels[type];const icon=document.createElement('canvas');
+  icon.className='twist-icon';icon.width=icon.height=64;icon.setAttribute('aria-hidden','true');
+  const ctx=icon.getContext('2d'),k=SPAWN_WAVES.indexOf(type);
+  let frame=0,start=0;
+  function preview(t){
+   ctx.clearRect(0,0,64,64);
+   const elapsed=(t-start)*.001;
+   MottaTwist.draw(ctx,k,WAVE_COLORS[type],32,32,32,.32+elapsed*1.2,elapsed*.34);
+  }
+  function stop(){cancelAnimationFrame(frame);frame=start=0;preview(0)}
+  function tick(t){
+   if(!button.getClientRects().length||window.quietMotion64||matchMedia('(prefers-reduced-motion: reduce)').matches){stop();return}
+   if(!start)start=t;preview(t);frame=requestAnimationFrame(tick);
+  }
+  button.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch'&&!frame)frame=requestAnimationFrame(tick)});
+  button.addEventListener('pointerleave',stop);button.addEventListener('pointercancel',stop);
+  button.replaceChildren(icon,svg,label);preview(0);
   button.setAttribute('aria-label',labels[type]+' oscillator');
  }
 })();
@@ -13198,7 +13273,7 @@ body.living-preview #voiceMiniEdit header.panelHandle::before{min-height:20px;mi
  }
  document.addEventListener('voice:reveal664',()=>requestAnimationFrame(()=>{
   if(!voice.classList.contains('context149-open')||!state.selected.size)return
-  if(voice.classList.contains('is-minimized'))by('voiceMiniMinimize').click()
+  // Keep the user's collapsed state while bringing selection to front.
   if(document.body.classList.contains('panels-muted'))document.body.classList.remove('panels-muted')
   raise(voice);atop=true;voice.classList.add('raised664');voice.style.setProperty('z-index','1800','important');queue()
  }))
@@ -17941,4 +18016,9 @@ window.quest654=()=>{
  step=0;earned=[];panel.hidden=false;collapse(false);draw();action.focus({preventScroll:true});timer=setInterval(tick,180)
 }
 })()
-</script></body></html>
+</script><style>
+.wave-console button[data-main-wave] .twist-icon{position:absolute;pointer-events:none;left:4%;top:33%;transform:translateY(-50%);width:min(32%,26px);height:auto;max-height:60%;object-fit:contain}
+html body .wave-console button[data-main-wave] .osc-glyph,
+html body.living-preview #livingInspector:is(.edgeFX,.edgeTone) .wave-console button[data-main-wave] .osc-glyph,
+html body #livingInspector .wave-console button[data-main-wave] .osc-glyph{inset:5% 4% auto auto!important;width:57%!important;height:54%!important}
+</style></body></html>
