@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="description" content="Play constil8t0R, a spatial synthesizer by Motta Space. Shape chords, build grooves and record loops in your browser."><meta property="og:title" content="constil8t0R · Spatial Harmonic Synthesizer"><meta property="og:type" content="website"><meta property="og:description" content="Draw constellations of sound, play chords and record loops. Open beta by Motta Space."><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.7.12 beta"><title>constil8t0R v6.7.12 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.7.12', donationURL:''});
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="description" content="Play constil8t0R, a spatial synthesizer by Motta Space. Shape chords, build grooves and record loops in your browser."><meta property="og:title" content="constil8t0R · Spatial Harmonic Synthesizer"><meta property="og:type" content="website"><meta property="og:description" content="Draw constellations of sound, play chords and record loops. Open beta by Motta Space."><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.7.13 beta"><title>constil8t0R v6.7.13 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.7.13', donationURL:''});
 </script>
 <script id="v6161-platform-gate">
 (()=>{
@@ -2754,13 +2754,13 @@ function drawTwistedVoice(v,x,y,r,t,color,luminance,release,selected,motion){
  if(!still&&!state.freeze){
   a.dx+=clamp(x-a.x,-42,42)*.024;a.dy+=clamp(y-a.y,-42,42)*.024;
   const follow=1-Math.exp(-dt*19),moving=Math.abs(a.dx)+Math.abs(a.dy)>.008;
-  a.yaw+=a.dx*follow+(moving?0:dt*(.19+.15*(v.character||0)+.08*motion));
+  a.yaw+=a.dx*follow+(moving?0:dt*(.1+.12*luminance+.15*(v.character||0)+.08*motion+(v.liveAdsr?.66*luminance:0)));
   a.pitch+=a.dy*follow;
   a.dx*=1-follow;a.dy*=1-follow;
  }
  a.t=t;a.x=x;a.y=y;a.age+=dt;
  const light=window.speakerLight645?.(v)||0;
- const grow=still||state.freeze?1:1-(1-Math.min(1,a.age/.32))**3;
+ const grow=still||state.freeze?1:1-(1-Math.min(1,(v.liveAdsr?Math.max(a.age,state.audio.currentTime-v.liveAdsr.startedAt)/.045:a.age/.32)))**3;
  const radius=(r+6.65+1.6*luminance)*grow;
  cx.save();cx.globalAlpha*=release*Math.min(1,.75+.32*luminance+.35*light);
  const busy=state.voices.length>28,active=selected||Math.abs(a.dx)+Math.abs(a.dy)>.018;
@@ -2822,17 +2822,22 @@ function availableVoiceSlots(){
  const live=state.voices.reduce((n,v)=>n+(!v.dead&&!v.releaseAt?1:0),0);
  return Math.max(0,Math.min(limit-live,limit+reserve-allocated));
 }
-function voice(midi,pan,group=0,restoredWave=null,batch677=false){if(!state.running)startAudio();if(!state.audio)return null;const limit=activeVoiceLimit();if(!availableVoiceSlots()){setStatus(limit+' voice limit reached');window.__voiceLimitNotice166?.(limit);return null}const a=state.audio,now=a.currentTime,osc=a.createOscillator(),filter=a.createBiquadFilter(),gain=a.createGain(),panner=a.createStereoPanner();let wave=restoredWave&&SPAWN_WAVES.includes(restoredWave)?restoredWave:chooseSpawnWave();
+function voice(midi,pan,group=0,restoredWave=null,batch677=false,played=false){if(!state.running)startAudio();if(!state.audio)return null;const limit=activeVoiceLimit();if(!availableVoiceSlots()){setStatus(limit+' voice limit reached');window.__voiceLimitNotice166?.(limit);return null}const a=state.audio,now=a.currentTime,osc=a.createOscillator(),filter=a.createBiquadFilter(),gain=a.createGain(),panner=a.createStereoPanner();let wave=restoredWave&&SPAWN_WAVES.includes(restoredWave)?restoredWave:chooseSpawnWave();
 if(wave==='pulse'||wave==='pwm'){osc.setPeriodicWave(periodicPulse(a,wave==='pulse'?.14+oscCharacters.pulse*.68:.5))}else if(wave==='fm'){osc.type='sine'}else if(wave==='softsaw'||wave==='organ'){osc.setPeriodicWave(additiveWave(a,wave))}else osc.type=wave;
-osc.frequency.value=midiHz(midi);filter.type='lowpass';filter.frequency.value=2400;filter.Q.value=.3;gain.gain.setValueAtTime(0,now);panner.pan.value=pan;osc.connect(filter);const pulse=a.createGain(),lowPulse=a.createGain();filter.connect(pulse).connect(gain);gain.connect(panner);const dryGate=a.createGain();dryGate.gain.value=1;panner.connect(dryGate);dryGate.connect(state.master);osc.start(now);
+osc.frequency.value=midiHz(midi);filter.type='lowpass';filter.frequency.value=2400;filter.Q.value=.3;gain.gain.setValueAtTime(0,now);panner.pan.value=pan;osc.connect(filter);const pulse=a.createGain(),lowPulse=a.createGain();// Played notes have dedicated gates upstream of every dry, lead and effects send.
+const gates=played?[a.createGain(),a.createGain()]:null;
+if(gates){for(const gate of gates)gate.gain.value=0;filter.connect(gates[0]).connect(pulse)}
+else filter.connect(pulse);
+pulse.connect(gain);gain.connect(panner);const dryGate=a.createGain();dryGate.gain.value=1;panner.connect(dryGate);dryGate.connect(state.master);osc.start(now);
 // Frequency modulation is a separate audio-rate oscillator, not a detuned duplicate voice.
 let fmOsc=null,fmGain=null;if(wave==='fm'){fmOsc=a.createOscillator();fmGain=a.createGain();fmOsc.type='sine';fmOsc.frequency.value=midiHz(midi)*1.5;fmGain.gain.value=midiHz(midi)*(.08+oscCharacters.fm*1.35);fmOsc.connect(fmGain);fmGain.connect(osc.frequency);fmOsc.start(now)}
 // Optional soft sub: a dedicated octave-down sine follows each voice's audible pitch.
 const subOsc=a.createOscillator(),subFilter=a.createBiquadFilter(),subGain=a.createGain();
 subOsc.type='sine';subOsc.frequency.value=midiHz(midi-12);subFilter.type='lowpass';subFilter.frequency.value=165;
-subGain.gain.value=0;subOsc.connect(subFilter);subFilter.connect(lowPulse).connect(subGain);subGain.connect(panner);subOsc.start(now);
+subGain.gain.value=0;subOsc.connect(subFilter);if(gates)subFilter.connect(gates[1]).connect(lowPulse);else subFilter.connect(lowPulse);
+lowPulse.connect(subGain);subGain.connect(panner);subOsc.start(now);
 const echoSend=a.createGain();echoSend.gain.value=0;gain.connect(echoSend);echoSend.connect(state.echo.input);
-const v={pulse,lowPulse,density:+$('jamDensity').value,dryGate,morphGroup:1,fmOsc,fmGain,character:oscCharacters[wave]??.35,pwmUpdateAt:0,driftDepth:1,localGravity:1,driftSpeed:1,driftPath:'orbit',echoSend,subOsc,subGain,id:state.nextId++,osc,filter,gain,panner,midi,base:midi,pan,basePan:pan,target:nearestNote(midi),keyboardTarget:null,phase:Math.random()*Math.PI*2,phase2:Math.random()*Math.PI*2,spd:.65+Math.random()*.7,group,trail:[],dead:false,releaseAt:null,createdAt:now,visualBornAt:performance.now(),attackDuration:state.envelope.attack,wave,level:1,tone:1,width:.43,shimmer:.5,grain:.5,pitchMode:'free',transition:null,positionMode:'free'};
+const v={gates,pulse,lowPulse,density:+$('jamDensity').value,dryGate,morphGroup:1,fmOsc,fmGain,character:oscCharacters[wave]??.35,pwmUpdateAt:0,driftDepth:1,localGravity:1,driftSpeed:1,driftPath:'orbit',echoSend,subOsc,subGain,id:state.nextId++,osc,filter,gain,panner,midi,base:midi,pan,basePan:pan,target:nearestNote(midi),keyboardTarget:null,phase:Math.random()*Math.PI*2,phase2:Math.random()*Math.PI*2,spd:.65+Math.random()*.7,group,trail:[],dead:false,releaseAt:null,createdAt:now,visualBornAt:performance.now(),attackDuration:state.envelope.attack,wave,level:1,tone:1,width:.43,shimmer:.5,grain:.5,pitchMode:'free',transition:null,positionMode:'free'};
 state.voices.push(v);$('launchMessage').classList.add('hidden');connectVoiceFx(v);if(!batch677)updateCount();return v}
 // Exactly one per-voice visual attack clock. AudioContext time is authoritative
 // while running; performance time is a fallback for a temporarily suspended context.
@@ -2948,11 +2953,36 @@ function motionPitch(v,dt,t){
  v.pan+=(panTarget-v.pan)*clamp(dt*1.2,0,1);
 }
 function updatePolyphonyHeadroom(dt){
- const active=state.voices.filter(v=>!v.dead&&!v.releaseAt).reduce((n,v)=>n+Math.min(1,Math.max(0,(state.audio.currentTime-v.createdAt)/Math.max(.05,v.attackDuration||.8))),0);
+ const now=state.audio.currentTime;
+ const active=state.voices.reduce((n,v)=>v.dead||v.releaseAt?n:n+(v.liveAdsr?liveAdsrEnvelope(v,now)**2:Math.min(1,Math.max(0,(now-v.createdAt)/Math.max(.05,v.attackDuration||.8)))),0);
  // No gain change up to 5 voices; approximately -6 dB for 20 voices, -9 dB for 40.
  const desired=state.polyphony.enabled?Math.min(1,Math.pow(5/Math.max(5,active),.50)):1;
  state.polyphony.gain+=(desired-state.polyphony.gain)*Math.min(1,dt*2.7);
  const meter=document.getElementById('headroomValue');if(meter)meter.textContent=(20*Math.log10(Math.max(.0001,state.polyphony.gain))).toFixed(1)+' dB';
+}
+function openPlayedGates(v){
+ const g=v.liveAdsr,t=g.startedAt;
+ for(const gate of v.gates){
+  const p=gate.gain;
+  p.setValueAtTime(0,t);
+  p.linearRampToValueAtTime(1,t+g.attack);
+  p.linearRampToValueAtTime(g.sustain,t+g.attack+g.decay);
+ }
+}
+function closePlayedGates(v,now,duration){
+ const g=v.liveAdsr;
+ g.release=Math.max(.005,duration);g.releaseFrom=liveAdsrEnvelope(v,now);g.releasedAt=now;
+ for(const gate of v.gates){
+  const p=gate.gain;
+  if(p.cancelAndHoldAtTime)p.cancelAndHoldAtTime(now);
+  else{
+   // Preserve the interrupted attack/decay segment on Safari versions without hold.
+   p.cancelScheduledValues(now);
+   if(now>g.startedAt)p.linearRampToValueAtTime(g.releaseFrom,now);
+   else p.setValueAtTime(0,now);
+  }
+  p.linearRampToValueAtTime(0,now+g.release);
+ }
 }
 function liveAdsrEnvelope(v,now){
  const g=v.liveAdsr;if(!g)return 1;
@@ -3077,8 +3107,8 @@ function soundVoice(v,dt,cloudVoices){if(v.dead)return;if(!state.polyphony.lastA
    if(elapsed>state.envelope.gap+state.envelope.triggerAttack)v.triggerAt=null;
  }
  const scheduled=schedulePulse653(v,now),waveAmp=densityAmp(v,now)
- const noteAmp=v.liveAdsr?liveAdsrEnvelope(v,now)*melodyGain*(state.keyboard.playing?1.19:1.07):1
- const liveAmp=noteAmp*(v.liveAdsr?.18+.82*waveAmp:waveAmp);
+ const noteAmp=v.liveAdsr?melodyGain*(state.keyboard.playing?1.19:1.07):1
+ const liveAmp=(v.liveAdsr?liveAdsrEnvelope(v,now):1)*noteAmp*(v.liveAdsr?.18+.82*waveAmp:waveAmp);
  // History restores bloom back in without resetting the original 10s spawn attack.
  // This is a gate on top of the sound envelope, not another oscillator trigger.
  const historyGain=v.historyArrival?clamp((now-v.historyArrival.start)/v.historyArrival.duration,0,1):1;
@@ -3088,7 +3118,8 @@ function soundVoice(v,dt,cloudVoices){if(v.dead)return;if(!state.polyphony.lastA
  // Proximity Grain: separate dry gain and dedicated wet send, allowing a true
  // sonic handoff to the grain cloud without rebuilding the oscillator.
  v.baseVisual=attack*articulation*bloomGain*historyGain;
- v.baseLevel=.072*v.level*(1-.45*high)*v.baseVisual*state.polyphony.gain;
+ // The audio-rate gate already applies attack. Keep the slower controls independent.
+ v.baseLevel=.072*v.level*(1-.45*high)*(v.liveAdsr?articulation*bloomGain*historyGain:v.baseVisual)*state.polyphony.gain;
  const shaped=pulseLevel663(v,waveAmp);const level=v.baseLevel*noteAmp*(scheduled?1:v.liveAdsr?.18+.82*shaped:shaped);
  if(!v.releaseAt)v.gain.gain.setTargetAtTime(level,now,v.liveAdsr&&now-v.liveAdsr.startedAt<Math.max(.06,v.liveAdsr.attack+.025)? .003 : v.density?.012:.045);
  if(v.subGain)v.subGain.gain.setTargetAtTime(level*state.fx.subAmount*.65,now,v.liveAdsr&&now-v.liveAdsr.startedAt<Math.max(.06,v.liveAdsr.attack+.025)? .006 : .12);
@@ -4214,7 +4245,10 @@ const freezeBreathe=state.freeze?(0.75*Math.sin(t*.00077+(Number(v.id)||0)*1.6))
 // through the same envelope used by the voice gain. A newly selected star
 // should not flash into existence before its attack becomes audible.
 const attackVisible=voiceAttackProgress(v);
-const linkedAudioEnvelope=clamp(v.visualEnvelope??attackVisible,0,1);
+const playedAge=v.liveAdsr?Math.max(0,state.audio.currentTime-v.liveAdsr.startedAt):0;
+const strike=v.liveAdsr&&!stillSky.matches&&!window.quietMotion64?
+ Math.min(1,playedAge/v.liveAdsr.attack)*Math.exp(-Math.max(0,playedAge-v.liveAdsr.attack)/.065)*v.level:0;
+const linkedAudioEnvelope=clamp(v.liveAdsr?Math.max(strike,liveAdsrEnvelope(v,state.audio.currentTime)*v.level*(.18+.82*densityAmp(v,state.audio.currentTime))):v.visualEnvelope??attackVisible,0,1);
 const visualFade=clamp(Math.min(attackVisible,linkedAudioEnvelope),0,1);
 if(!window.quietMotion64&&visualFade>.015){
  const q=v.dustTrail??=[];
@@ -4260,10 +4294,11 @@ const spawnVisible=visualFade;
 // Halo size represents individual movement depth (not chord gravity).
 const releaseAge=v.releaseAt==null?0:Math.max(0,(state.audio?.currentTime||0)-v.releaseAt);
 const releaseVisual=v.releaseAt==null?1:Math.exp(-releaseAge/Math.max(.05,(v.releaseDuration||state.release)/5));
-const ampVisual=clamp(Math.sqrt(Math.max(0,v.level)*Math.max(0,v.visualEnvelope??1)*releaseVisual),0,1.6);
+const ampVisual=clamp(Math.sqrt(Math.max(0,v.level)*linkedAudioEnvelope*releaseVisual),0,1.6);
 const luminance=clamp(.08+.76*ampVisual,0,1);
 const motionVisual=clamp((v.driftDepth||0)*(.25+.75*state.motion),0,2.2);
-const r=selected?7.2:v.liveAdsr?6:state.keyboard.playing?4.6:5.7;
+const response=stillSky.matches||window.quietMotion64?0:(luminance-.76);
+const r=(selected?7.2:v.liveAdsr?6:state.keyboard.playing?4.6:5.7)+response*(v.liveAdsr?2.3:1.55);
 if(state.keyboard.playing&&!selected&&!v.liveAdsr)cx.globalAlpha*=.78;
 const chordGlow=clamp(1-(t-state.visualChordAt)/1150,0,1);if(chordGlow>0&&!v.releaseAt){cx.beginPath();cx.arc(x,y,r+8+12*(1-chordGlow),0,Math.PI*2);cx.strokeStyle='rgba(163,221,202,'+(chordGlow*chordGlow*.35).toFixed(3)+')';cx.lineWidth=1.2;cx.stroke()}// Soft planetary atmosphere: wider/brighter for more motion, quiet at zero drift.
 if(!voiceDisplay.dots&&!selected&&motionVisual>.015){const ringR=r+4+motionVisual*9,oscillation=.85+.15*Math.sin(t*.0011+v.phase);cx.beginPath();cx.arc(x,y,ringR,0,2*Math.PI);cx.strokeStyle='rgba(134,191,195,'+(clamp(.035+motionVisual*.08,0,.24)*oscillation*releaseVisual).toFixed(3)+')';cx.lineWidth=1+motionVisual*1.6;cx.stroke();}
@@ -4277,6 +4312,11 @@ const veil=cx.createRadialGradient(x,y,r*.25,x,y,r+11)
 veil.addColorStop(0,planetColor);veil.addColorStop(.52,planetColor);veil.addColorStop(1,'transparent')
 cx.globalAlpha*=releaseVisual*(.12+.19*luminance);cx.fillStyle=veil;cx.fillRect(x-r-11,y-r-11,r*2+22,r*2+22);cx.restore()
 drawTwistedVoice(v,x,y,r,t,planetColor,luminance,releaseVisual,selected,motionVisual);
+}
+if(strike>.035){
+ const extent=5+13*strike;
+ cx.save();cx.globalAlpha*=Math.min(.85,strike);cx.strokeStyle='#fff2da';cx.lineWidth=1;
+ cx.beginPath();cx.moveTo(x-extent,y);cx.lineTo(x-3,y);cx.moveTo(x+3,y);cx.lineTo(x+extent,y);cx.stroke();cx.restore()
 }
 if(visualDetail.on&&visualFade>.01)pendingLabels.push({v,x,y,selected,alpha:cx.globalAlpha*releaseVisual,
  priority:cursorPoint&&Math.hypot(cursorPoint.x-x,cursorPoint.y-y)<14?2:selected?1:0});
@@ -5305,13 +5345,13 @@ function playLiveAdsr(note,keyId,velocity=1){
    if(!availableVoiceSlots())break;
    const m=pitches[i];
    const pan=clamp(panMid+(pitches.length===1?0:Math.sin(i*2.399963+group)*(.25+.35*Math.random())),-1,1);
-   const v=voice(m,pan,group);
+   const v=voice(m,pan,group,null,true,true);
    if(!v)continue;
    const picked=selectedForSpread().filter(a=>!a.liveAdsr&&a!==v);
    if(picked.length)v.density=Math.round(picked.reduce((n,a)=>n+(a.density||0),0)/picked.length)
    leadSend(a,v);
    const elapsed=a.currentTime-(leadLast?.time??-10);
-   if(pitches.length===1&&liveAdsrSettings.voicing==='notes'&&elapsed>.065&&elapsed<.32&&Math.abs(m-leadLast.note)<=7){
+   if(pitches.length===1&&liveAdsrSettings.voicing==='notes'&&liveAdsrSettings.attack>=.025&&elapsed>.065&&elapsed<.32&&Math.abs(m-leadLast.note)<=7){
     const from=midiHz(leadLast.note);
     v.osc.frequency.setValueAtTime(from,a.currentTime);v.osc.frequency.setTargetAtTime(midiHz(m),a.currentTime,.017);v.scheduledMidi=m;v.scheduledHz=midiHz(m)
    }
@@ -5320,13 +5360,15 @@ function playLiveAdsr(note,keyId,velocity=1){
    v.pitchMode='shape-held';v.attackDuration=.005;
    v.liveAdsr={startedAt:a.currentTime,attack:liveAdsrSettings.attack,decay:liveAdsrSettings.decay,sustain:liveAdsrSettings.sustain,release:liveAdsrSettings.release,releasedAt:null,releaseFrom:null};
    // Start the gain envelope on the audio clock, even between display frames.
-   const onset=a.currentTime,up=Math.max(.005,v.liveAdsr.attack)
+   const onset=v.liveAdsr.startedAt
    const peak=.072*v.level*(1-.45*clamp((m-60)/30,0,1))*state.polyphony.gain*melodyGain*(state.keyboard.playing?1.19:1.07)
-   v.gain.gain.setTargetAtTime(peak*Math.min(1,.024/up),onset,Math.min(.008,up*.44))
+   v.gain.gain.setValueAtTime(peak,onset);
+   v.subGain.gain.setValueAtTime(peak*state.fx.subAmount*.65,onset);
+   openPlayedGates(v);
    v.driftDepth=0; // A played note stays in tune; the surrounding constellation still drifts.
    ids.push(v.id);state.ripples.push({x:panX(v.pan),y:midiY(v.midi),t:performance.now()});
  }
- if(ids.length)liveAdsrNotes.set(keyId,ids);
+ if(ids.length){liveAdsrNotes.set(keyId,ids);updateCount()}
  setStatus('Live ADSR · '+midiName(midi)+' · '+ids.length+' temporary voice'+(ids.length===1?'':'s'));
 }
 function stopLiveAdsr(keyId){
@@ -5338,8 +5380,8 @@ function stopLiveAdsr(keyId){
    const v=state.voices.find(x=>x.id===id);
    if(!v||v.dead||!v.liveAdsr||v.liveAdsr.releasedAt!=null)continue;
    const g=v.liveAdsr;
-   g.release=liveAdsrSettings.release;g.releaseFrom=liveAdsrEnvelope(v,now);g.releasedAt=now;
-   const stopAt=now+g.release+.22;
+   closePlayedGates(v,now,liveAdsrSettings.release);
+   const stopAt=now+g.release+.045;
    try{v.osc.stop(stopAt);v.fmOsc?.stop(stopAt);v.subOsc?.stop(stopAt)}catch(_){}
    v.osc.onended=()=>{v.dead=true;state.selected.delete(v.id);state.voices=state.voices.filter(x=>x!==v);updateCount()};
  }
@@ -14093,15 +14135,15 @@ body.constil-started.living-preview #betaCommunity{display:flex}
 #betaSupportDialog::backdrop{background:#0b100f88}
 #betaSupportDialog h2{margin:0 0 12px;font:500 19px/1.3 system-ui;letter-spacing:0;color:#e5efeb}
 #betaSupportDialog p{margin:0 0 14px}
-#betaSupportDialog a{display:inline-block;color:#b9dfd0;text-decoration:underline;margin:4px 0 16px}
+#betaSupportDialog .supportActions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:18px}
+#betaSupportDialog .supportActions button{margin:0}
+#betaSupportDialog #supportFeedback{color:#baf5e9;border-color:#56877e;background:#173331}
+#betaSupportDialog .supportActions button:is(:hover,:focus-visible){border-color:#baf5e9;color:white}
 #betaSupportDialog button{display:block;min-height:36px;margin-left:auto;background:transparent;border:1px solid #526460;border-radius:6px;color:#dce7e3;padding:6px 12px;font:inherit;cursor:pointer}
 @media(pointer:coarse){#betaCommunity .beta-support,#betaCommunity #play211Feedback{min-height:44px}}
 </style>
 <script id="beta-support">
 (()=>{
-  // Owner configuration: paste your verified HTTPS contribution page here. Leave blank for feedback-only beta.
-  const contributionURL = window.CONSTIL_RELEASE.donationURL;
-  function safeContributionURL(raw){try{const u=new URL(raw);return u.protocol==='https:'&&u.hostname&&!u.username&&!u.password?u.href:null}catch{return null}}
   const feedback=document.getElementById('play211Feedback');
   if(!feedback)return;
   const community=document.createElement('div');community.id='betaCommunity';
@@ -14117,10 +14159,8 @@ body.constil-started.living-preview #betaCommunity{display:flex}
   if(compact.addEventListener)compact.addEventListener('change',dockCommunity)
   else compact.addListener(dockCommunity)
   const dialog=document.createElement('dialog');dialog.id='betaSupportDialog';dialog.setAttribute('aria-labelledby','betaSupportTitle');
-  dialog.innerHTML='<h2 id="betaSupportTitle">Support independent sound experiments</h2><p>constil8t0R is an independently developed instrument exploring sound, interaction and emergent musical systems.</p><p>If you enjoy it, you can help support its continued development. Keep exploring for free.</p><div id="betaSupportDestination"></div><button type="button" autofocus>Close</button>';
-  const destination=dialog.querySelector('#betaSupportDestination'),url=safeContributionURL(contributionURL);
-  if(url){const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Leave a small contribution';destination.append(link)}
-  else{const note=document.createElement('p');note.textContent='Support through the itch.io project page using its optional payment feature. If you opened the instrument elsewhere, the donation link will be available when the itch.io page is published. Feedback is always welcome.';destination.append(note)}
+  dialog.innerHTML='<h2 id="betaSupportTitle">Support constil8t0R</h2><p>constil8t0R is an independently developed instrument by Story Sound Direction.</p><p>Donations are coming soon. For now, you can support development by sharing your feedback.</p><div class="supportActions"><button type="button" autofocus>Close</button><button type="button" id="supportFeedback">Share feedback ↗</button></div>';
+  dialog.querySelector('#supportFeedback').onclick=()=>{dialog.close();feedback.click()};
   document.body.append(dialog);
   button.addEventListener('click',()=>{if(!dialog.open)dialog.showModal()});
   dialog.querySelector('button').addEventListener('click',()=>dialog.close());
