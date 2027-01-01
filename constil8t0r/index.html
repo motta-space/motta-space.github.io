@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="description" content="Play constil8t0R, a spatial synthesizer by Motta Space. Shape chords, build grooves and record loops in your browser."><meta property="og:title" content="constil8t0R · Spatial Harmonic Synthesizer"><meta property="og:type" content="website"><meta property="og:description" content="Draw constellations of sound, play chords and record loops. Open beta by Motta Space."><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.7.14 beta"><title>constil8t0R v6.7.14 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.7.14', donationURL:''});
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="description" content="Play constil8t0R, a spatial synthesizer by Motta Space. Shape chords, build grooves and record loops in your browser."><meta property="og:title" content="constil8t0R · Spatial Harmonic Synthesizer"><meta property="og:type" content="website"><meta property="og:description" content="Draw constellations of sound, play chords and record loops. Open beta by Motta Space."><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.7.15 beta"><title>constil8t0R v6.7.15 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.7.15', donationURL:''});
 </script>
 <script id="v6161-platform-gate">
 (()=>{
@@ -2707,6 +2707,7 @@ window.MottaTwist=(()=>{
    const ctx=canvas.getContext('2d');
    tile={canvas,ctx,im:ctx.createImageData(size,size),last:-Infinity};tiles.set(key,tile);
   }
+  if(g===cx&&voiceDisplay.dots&&tile.k!=null){g.drawImage(tile.canvas,x-r,y-r,2*r,2*r);return}
   if(still.matches){yaw=.24;pitch=-.31}
   const now=performance.now(),slot=interval?Math.floor(now/interval+(Number(key.id)||0)*.618):0;
   if(tile.h!==highlight||tile.k!==k||((tile.a!==yaw||tile.b!==pitch)&&(!interval||slot!==tile.last))){
@@ -2752,6 +2753,7 @@ function drawTwistedVoice(v,x,y,r,t,color,luminance,release,selected,motion){
  let a=twistMotion.get(v);
  if(!a){a={t,x,y,yaw:.18,pitch:-.28,age:0,dx:0,dy:0};twistMotion.set(v,a)}
  const dt=Math.max(0,Math.min(80,t-a.t))*.001,still=stillSky.matches||window.quietMotion64;
+ if(t-a.t>200){a.x=x;a.y=y;a.dx=a.dy=0}
  if(!still&&!state.freeze){
   a.dx+=clamp(x-a.x,-42,42)*.024;a.dy+=clamp(y-a.y,-42,42)*.024;
   const follow=1-Math.exp(-dt*19),moving=Math.abs(a.dx)+Math.abs(a.dy)>.008;
@@ -4240,6 +4242,7 @@ for(const nodes of groupedLinks.values()){
  }
 }
 cx.restore();
+const dotMix=voiceDisplay.blend(t),contacts=[];
 for(const v of state.voices){if(v.dead)continue;
 const freezeBreathe=state.freeze?(0.75*Math.sin(t*.00077+(Number(v.id)||0)*1.6)):0;const x=panX(v.pan)+freezeBreathe,y=midiY(clamp(v.midi,minMidi,maxMidi))+(state.freeze?.65*Math.cos(t*.00068+(Number(v.id)||0)*.91):0);if(!state.freeze&&Math.random()<.28){v.trail.push({x,y});if(v.trail.length>34)v.trail.shift()}
 // Draw the WHOLE star (core, glow, selection ring, trails, telemetry)
@@ -4302,17 +4305,21 @@ const response=stillSky.matches||window.quietMotion64?0:(luminance-.76);
 const r=(selected?7.2:v.liveAdsr?6:state.keyboard.playing?4.6:5.7)+response*(v.liveAdsr?2.3:1.55);
 if(state.keyboard.playing&&!selected&&!v.liveAdsr)cx.globalAlpha*=.78;
 const chordGlow=clamp(1-(t-state.visualChordAt)/1150,0,1);if(chordGlow>0&&!v.releaseAt){cx.beginPath();cx.arc(x,y,r+8+12*(1-chordGlow),0,Math.PI*2);cx.strokeStyle='rgba(163,221,202,'+(chordGlow*chordGlow*.35).toFixed(3)+')';cx.lineWidth=1.2;cx.stroke()}// Soft planetary atmosphere: wider/brighter for more motion, quiet at zero drift.
-if(!voiceDisplay.dots&&!selected&&motionVisual>.015){const ringR=r+4+motionVisual*9,oscillation=.85+.15*Math.sin(t*.0011+v.phase);cx.beginPath();cx.arc(x,y,ringR,0,2*Math.PI);cx.strokeStyle='rgba(134,191,195,'+(clamp(.035+motionVisual*.08,0,.24)*oscillation*releaseVisual).toFixed(3)+')';cx.lineWidth=1+motionVisual*1.6;cx.stroke();}
+if(dotMix<1&&!selected&&motionVisual>.015){const ringR=r+4+motionVisual*9,oscillation=.85+.15*Math.sin(t*.0011+v.phase);cx.beginPath();cx.arc(x,y,ringR,0,2*Math.PI);cx.strokeStyle='rgba(134,191,195,'+(clamp((1-dotMix)*(.035+motionVisual*.08),0,.24)*oscillation*releaseVisual).toFixed(3)+')';cx.lineWidth=1+motionVisual*1.6;cx.stroke();}
 const planetColor=WAVE_COLORS[v.wave]||WAVE_COLORS.pulse
-if(voiceDisplay.dots){
- drawDot681(cx,planetColor,x,y,2*r+4,selected,v.liveAdsr,releaseVisual*(.54+.46*luminance))
-}else{
+const mix=voiceDisplay.dots&&!twistMotion.has(v)?1:dotMix;
+if(visualFade>.01)contacts.push({x,y,color:planetColor,alpha:visualFade*releaseVisual});
+if(mix>0){
+ drawDot681(cx,planetColor,x,y,2*r+4,selected,v.liveAdsr,mix*releaseVisual*(.54+.46*luminance))
+}
+if(mix<1){
+cx.save();cx.globalAlpha*=1-mix;
 // The oscillator hue survives even at modest voice levels; the atmospheric halo stays gentle.
 cx.save()
 const veil=cx.createRadialGradient(x,y,r*.25,x,y,r+11)
 veil.addColorStop(0,planetColor);veil.addColorStop(.52,planetColor);veil.addColorStop(1,'transparent')
 cx.globalAlpha*=releaseVisual*(.12+.19*luminance);cx.fillStyle=veil;cx.fillRect(x-r-11,y-r-11,r*2+22,r*2+22);cx.restore()
-drawTwistedVoice(v,x,y,r,t,planetColor,luminance,releaseVisual,selected,motionVisual);
+drawTwistedVoice(v,x,y,r,t,planetColor,luminance,releaseVisual,selected,motionVisual);cx.restore();
 }
 if(strike>.035){
  const extent=5+13*strike;
@@ -4330,6 +4337,31 @@ if(morphGlow>.004){
  cx.strokeStyle='rgba(137,231,211,'+alpha.toFixed(3)+')';cx.lineWidth=1.1;cx.stroke();
 }
 cx.restore();
+}
+// A shared iris opens at contact. One partner per voice limits brightness in clusters.
+if(contacts.length>1){
+ const reach=28-7*dotMix,still=stillSky.matches||window.quietMotion64||state.freeze;
+ cx.save();cx.lineWidth=1.2;
+ for(let i=0;i<contacts.length;i++){
+  const a=contacts[i];if(a.paired)continue;
+  let b=null,best=reach*reach;
+  for(let j=i+1;j<contacts.length;j++){
+   const c=contacts[j];if(c.paired)continue;
+   const dx=c.x-a.x;if(Math.abs(dx)>=reach)continue;
+   const dy=c.y-a.y,d=dx*dx+dy*dy;
+   if(d<best){best=d;b=c}
+  }
+  if(!b)continue;
+  b.paired=true;
+  const u=1-Math.sqrt(best)/reach,f=u*u*(3-2*u),pulse=still?0:Math.sin(t*.002);
+  const x=(a.x+b.x)*.5,y=(a.y+b.y)*.5,r=4+f*(8+pulse);
+  cx.globalAlpha=.68*f*Math.min(a.alpha,b.alpha);
+  for(let side=0;side<2;side++){
+   cx.strokeStyle=side?b.color:a.color;cx.beginPath();
+   cx.ellipse(x,y,r*(.35+.54*f),r,-.48+.12*pulse,side*Math.PI+.12,(side+1)*Math.PI-.12);cx.stroke()
+  }
+ }
+ cx.restore()
 }
 drawFieldLabels(t);
 if(state.marquee){const a=state.marquee.start,b=state.marquee.end;cx.fillStyle='rgba(104,218,191,.10)';cx.strokeStyle='rgba(124,239,210,.85)';cx.lineWidth=1.5;cx.setLineDash([6,5]);cx.fillRect(a.x,a.y,b.x-a.x,b.y-a.y);cx.strokeRect(a.x,a.y,b.x-a.x,b.y-a.y);cx.setLineDash([])}
@@ -4388,17 +4420,26 @@ const voiceDisplay=(()=>{
  let mode='Auto',until=0,late=0,last=0,dots=false;
  const modest=(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4;
  try{mode=localStorage.getItem('constil.voicesStyle')||mode}catch{}
- function sample(t,drop){
+ let from=0,changed=0,span=1,pressure=0;
+ function blend(t){
+  if(stillSky.matches||window.quietMotion64)return +dots;
+  const x=clamp((t-changed)/span,0,1);
+  return from+(Number(dots)-from)*x*x*(3-2*x)
+ }
+ function sample(t,drop,cost=0){
   const n=state.voices.length,groove=window.beatPod650?.running();
   const heavy=n+(groove?11:0)+(state.morph.enabled?12:0);
   const delta=t-last;last=t;
   late=n>4&&delta>54&&delta<400?Math.min(9,late+1):Math.max(0,late-.35);
-  if(drop||(late>=6&&(!arrivalCue||t-arrivalCue.start>1750))||heavy>=(modest?34:80))until=t+12000;
+  // Give audio headroom before an underrun. Ignore isolated long frames.
+  pressure=n>=12&&delta>0&&delta<180&&(cost>17||heavy>=48&&cost>10||delta>42&&cost>7)
+    ?Math.min(6,pressure+1):Math.max(0,pressure-.6);
+  if(drop||pressure>=3||heavy>=70&&groove&&state.morph.enabled||(late>=6&&(!arrivalCue||t-arrivalCue.start>1750))||heavy>=(modest?34:80))until=t+12000;
   if(!n&&!groove){until=0;late=0}
-  const was=dots;dots=mode==='Dots'||(mode==='Auto'&&(t<until||modest&&n>=16));
-  if(dots!==was)document.dispatchEvent(new Event('constil:display'))
+  const before=blend(t),was=dots;dots=mode==='Dots'||(mode==='Auto'&&(t<until||modest&&n>=16));
+  if(dots!==was){from=before;changed=t;span=dots?410:900;document.dispatchEvent(new Event('constil:display'))}
  }
- return {sample,get dots(){return dots},get mode(){return mode},set(value){
+ return {sample,blend,get dots(){return dots},get mode(){return mode},set(value){
   mode=value;try{localStorage.setItem('constil.voicesStyle',mode)}catch{}
   sample(performance.now(),false)
  }};
@@ -4456,7 +4497,7 @@ const skyQuality671=(()=>{
   if(!quiet)lastInput=t
   idle=quiet&&t-lastInput>5000&&document.body.classList.contains('constil-started')
   const count=state.audio?.playbackStats?.underrunEvents||0
-  voiceDisplay.sample(t,count>drops)
+  voiceDisplay.sample(t,count>drops,paintCost)
   if(!idle)sample(Math.min(500,delta),paintCost,mc,count>drops)
   if(idle)reset()
   drops=count
@@ -9978,7 +10019,56 @@ window.__keyboardHarmony167=sync;for(const el of [root,scale,rule])el.addEventLi
 #adsrShape .adsr-point,#envelopeEditorSvg .adsr-point{stroke-width:2.5;transition:fill .12s,stroke .12s}
 #adsrShape .adsr-point:hover,#envelopeEditorSvg .adsr-point:hover,.adsr-point.env-active{fill:#fff;stroke:#e6bb86;stroke-width:4!important}
 .env168-values{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:6px 0}.env168-values label{min-width:0;font-size:10px;text-align:center}.env168-values input{width:100%;min-width:0;box-sizing:border-box;font-size:12px;padding:4px 1px;text-align:center;color:inherit;background:rgba(127,127,127,.09);border:1px solid rgba(127,127,127,.35);border-radius:4px}
-</style><script id="v6168-envelope-controls">(()=>{const names=['attack','decay','sustain','release'];for(const id of ['adsrShape','envelopeEditorSvg']){const svg=document.getElementById(id);if(!svg)continue;const strip=document.createElement('div');strip.className='env168-values';svg.after(strip);const points=()=>[...svg.querySelectorAll('.adsr-point')];function nearest(e){const r=svg.getBoundingClientRect();return points().sort((a,b)=>{const d=c=>Math.hypot(+c.getAttribute('cx')-(e.clientX-r.left)*320/r.width,+c.getAttribute('cy')-(e.clientY-r.top)*116/r.height);return d(a)-d(b)})[0]}let active=null;function highlight(c){points().forEach(p=>p.classList.toggle('env-active',p===c))}svg.addEventListener('pointerdown',e=>{active=nearest(e);highlight(active)});svg.addEventListener('pointermove',e=>highlight(active||nearest(e)));for(const t of ['pointerup','pointercancel','lostpointercapture','pointerleave'])svg.addEventListener(t,()=>{active=null;highlight(null)});svg.addEventListener('wheel',e=>{const c=nearest(e);if(!c)return;e.preventDefault();const n=c.dataset.adsrPoint||c.dataset.envPart;const d=e.deltaY<0?3:-3;changeAdsrHandle(n,d,-d);highlight(c)},{passive:false});for(const n of names){const src=document.getElementById('adsr'+n[0].toUpperCase()+n.slice(1));if(!src)continue;const label=document.createElement('label');label.textContent=n[0].toUpperCase()+(n==='sustain'?' %':' s');const input=document.createElement('input');input.type='number';input.min=src.min;input.max=src.max;input.step=src.step;input.value=src.value;input.setAttribute('aria-label',n);label.append(input);strip.append(label);src.addEventListener('input',()=>{if(document.activeElement!==input)input.value=src.value});input.addEventListener('change',()=>{src.value=input.value;src.dispatchEvent(new Event('input',{bubbles:true}));input.value=src.value});input.addEventListener('wheel',e=>{e.preventDefault();const d=e.deltaY<0?3:-3;changeAdsrHandle(n,d,-d);input.value=src.value},{passive:false});}}})();</script><style>
+</style><script id="v6168-envelope-controls">(()=>{const names=['attack','decay','sustain','release'];for(const id of ['adsrShape','envelopeEditorSvg']){const svg=document.getElementById(id);if(!svg)continue;const strip=document.createElement('div');strip.className='env168-values';svg.after(strip);const points=()=>[...svg.querySelectorAll('.adsr-point')];function nearest(e){const r=svg.getBoundingClientRect();return points().sort((a,b)=>{const d=c=>Math.hypot(+c.getAttribute('cx')-(e.clientX-r.left)*320/r.width,+c.getAttribute('cy')-(e.clientY-r.top)*116/r.height);return d(a)-d(b)})[0]}let active=null;function highlight(c){points().forEach(p=>p.classList.toggle('env-active',p===c))}svg.addEventListener('pointerdown',e=>{active=nearest(e);highlight(active)});svg.addEventListener('pointermove',e=>highlight(active||nearest(e)));for(const t of ['pointerup','pointercancel','lostpointercapture','pointerleave'])svg.addEventListener(t,()=>{active=null;highlight(null)});svg.addEventListener('wheel',e=>{const c=nearest(e);if(!c)return;e.preventDefault();const n=c.dataset.adsrPoint||c.dataset.envPart;const d=e.deltaY<0?3:-3;changeAdsrHandle(n,d,-d);highlight(c)},{passive:false});for(const n of names){const src=document.getElementById('adsr'+n[0].toUpperCase()+n.slice(1));if(!src)continue;
+if(id==='adsrShape'){
+ const card=document.createElement('div'),name=n[0].toUpperCase()+n.slice(1);
+ card.className='stage15';
+ card.innerHTML='<span>'+name+'</span><div><input inputmode="decimal" type="text" aria-label="'+name+'"><small></small></div>';
+ strip.append(card);
+ const input=card.querySelector('input'),unit=card.querySelector('small'),step=+src.step;
+ card.title='Drag vertically or scroll · Shift for fine steps · Click value to type · Double-click name to reset';
+ let scale=1,drag=null;
+ function sync(){
+  const value=+src.value;
+  scale=n!=='sustain'&&value<1?1000:1;
+  unit.textContent=n==='sustain'?'%':scale===1000?'ms':'s';
+  input.value=String(+(value*scale).toFixed(3));
+  input.setAttribute('aria-label',name+' ('+unit.textContent+')');
+  card.style.setProperty('--amount',100*(value-src.min)/(src.max-src.min)+'%')
+ }
+ function set(value){
+  const prev=src.value;src.value=value;
+  if(src.value!==prev)src.dispatchEvent(new Event('input',{bubbles:true}));
+  sync()
+ }
+ function adjust(base,delta,fine){
+  set(fine||n==='sustain'?base+delta*step:(base+step*12)*Math.exp(delta*.085)-step*12)
+ }
+ sync();src.addEventListener('input',sync);src.addEventListener('change',sync);
+ input.onfocus=()=>input.select();
+ input.onchange=()=>{
+  const m=input.value.trim().replace(',','.').match(/^(\d*\.?\d+)\s*(ms|s|%)?$/i);
+  if(!m||m[2]&&((n==='sustain')!==(m[2]==='%')))return sync();
+  set(+m[1]/(m[2]?m[2].toLowerCase()==='ms'?1000:1:scale))
+ };
+ input.onkeydown=e=>{
+  e.stopPropagation();
+  if(e.key==='Escape')sync();
+  if(e.key==='Enter'||e.key==='Escape')input.blur();
+  if(['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();adjust(+src.value,e.key==='ArrowUp'?1:-1,true)}
+ };
+ card.onwheel=e=>{e.preventDefault();e.stopPropagation();adjust(+src.value,-Math.sign(e.deltaY),e.shiftKey)};
+ card.onpointerdown=e=>{
+  if(e.target===input||e.button!==0)return;
+  e.preventDefault();e.stopPropagation();input.blur();card.setPointerCapture(e.pointerId);
+  drag={id:e.pointerId,y:e.clientY,v:+src.value}
+ };
+ card.onpointermove=e=>{if(drag?.id===e.pointerId)adjust(drag.v,(drag.y-e.clientY)/2,e.shiftKey)};
+ card.onlostpointercapture=()=>drag=null;
+ card.ondblclick=e=>{if(e.target!==input)set(src.defaultValue)};
+ continue
+}
+const label=document.createElement('label');label.textContent=n[0].toUpperCase()+(n==='sustain'?' %':' s');const input=document.createElement('input');input.type='number';input.min=src.min;input.max=src.max;input.step=src.step;input.value=src.value;input.setAttribute('aria-label',n);label.append(input);strip.append(label);src.addEventListener('input',()=>{if(document.activeElement!==input)input.value=src.value});input.addEventListener('change',()=>{src.value=input.value;src.dispatchEvent(new Event('input',{bubbles:true}));input.value=src.value});input.addEventListener('wheel',e=>{e.preventDefault();const d=e.deltaY<0?3:-3;changeAdsrHandle(n,d,-d);input.value=src.value},{passive:false});}}})();</script><style>
 body #orion163{opacity:0!important;visibility:visible!important;transition:opacity 4.8s ease-in-out!important;background:transparent!important}
 body.constil-voices-emerging #orion163,body.constil-started #orion163{opacity:1!important;visibility:visible!important}
 body #orion163 .orion163-photo{transition:opacity 2s ease!important}
@@ -11138,7 +11228,18 @@ body.living-preview #capacityRow{display:flex;align-items:center;gap:12px;font:5
   if(on){strip.append(piano);reflectKeys();alignKeys()}
   else if(strip.contains(piano)){pianoHome.after(piano);attachEnvelope()}
  }
+ strip.querySelector('[data-mode=chord]').title='Chords · Press again for Harmony and tuning';
  strip.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{
+  if(b.dataset.mode==='chord'&&state.keyboard.inputMode==='chord'){
+   if(body.classList.contains('living-preview')){
+    const refresh=open==='harmony'&&!detail&&section!=='Chord';
+    section='Chord';choose('harmony',true);if(refresh)render()
+   }else{
+    const dock=document.querySelector('[data-open-panel="Harmony"]');
+    if(dock?.getAttribute('aria-pressed')!=='true')dock?.click()
+   }
+   return
+  }
   if(b.dataset.mode==='adsr'&&state.keyboard.inputMode==='adsr'){envelopeOpen=!envelopeOpen;attachEnvelope();return}
   envelopeOpen=true;setInputMode(b.dataset.mode);reflectKeys()
  });
@@ -18278,4 +18379,11 @@ window.quest654=()=>{
 html body.constil-started #livingNav #settings681{display:inline-flex!important;align-items:center;justify-content:center;min-width:32px;padding:4px!important;color:#bcded6}
 html body.constil-started #livingNav #settings681 svg{display:block!important;pointer-events:none}
 @media(max-width:760px){html body.constil-started #livingNav button.cmd245{display:none!important}}
+</style><style>
+html body #adsrSculpture .stage15{min-width:0;position:relative;padding:6px 0 3px;border:1px solid #95d7c22b;border-radius:5px;background:#09161995;color:#aecac6;cursor:ns-resize;touch-action:none;text-align:center;user-select:none;font:11px system-ui}
+html body #adsrSculpture .stage15:is(:hover,:focus-within){border-color:#95d7c2aa;background:#173333}
+html body #adsrSculpture .stage15:after{content:"";position:absolute;bottom:0;left:0;height:2px;width:var(--amount);background:#8cdec6}
+html body #adsrSculpture .stage15 div{display:flex;align-items:baseline;justify-content:center;gap:3px}
+html body #adsrSculpture .env168-values .stage15 input{font:500 13px/24px system-ui;font-variant-numeric:tabular-nums;text-align:right;min-height:24px;height:24px;margin:0;padding:0;width:5ch;background:transparent;color:#e5fcf8;border:none;box-shadow:none;cursor:text;user-select:text}
+html body #adsrSculpture .stage15 small{font:11px system-ui;color:#95d7c2;width:18px;text-align:left}
 </style></body></html>
