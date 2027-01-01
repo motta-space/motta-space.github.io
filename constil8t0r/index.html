@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="description" content="Play constil8t0R, a spatial synthesizer by Motta Space. Shape chords, build grooves and record loops in your browser."><meta property="og:title" content="constil8t0R · Spatial Harmonic Synthesizer"><meta property="og:type" content="website"><meta property="og:description" content="Draw constellations of sound, play chords and record loops. Open beta by Motta Space."><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.7.13 beta"><title>constil8t0R v6.7.13 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.7.13', donationURL:''});
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="description" content="Play constil8t0R, a spatial synthesizer by Motta Space. Shape chords, build grooves and record loops in your browser."><meta property="og:title" content="constil8t0R · Spatial Harmonic Synthesizer"><meta property="og:type" content="website"><meta property="og:description" content="Draw constellations of sound, play chords and record loops. Open beta by Motta Space."><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.7.14 beta"><title>constil8t0R v6.7.14 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.7.14', donationURL:''});
 </script>
 <script id="v6161-platform-gate">
 (()=>{
@@ -1801,7 +1801,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   pressed(q('#learn'),learn);pressed(q('#present'),present)
  };
  clear=()=>{clearTimeout(timer);toast.classList.remove('on');toast.hidden=true};
- hide=()=>{guide.hidden=true;if(guide.classList.contains('audio677')){guide.classList.remove('audio677');guide.setAttribute('aria-label','Keyboard guide');q('header strong').textContent='⠿　Keys'}sticky=false;active.clear();if(source){source.setAttribute('aria-expanded','false');if(root.activeElement)source.focus({preventScroll:true});source=null}};
+ hide=()=>{document.getElementById('settings681')?.setAttribute('aria-expanded','false');guide.hidden=true;if(guide.classList.contains('audio677')){guide.classList.remove('audio677');guide.setAttribute('aria-label','Keyboard guide');q('header strong').textContent='⠿　Keys'}sticky=false;active.clear();if(source){source.setAttribute('aria-expanded','false');if(root.activeElement)source.focus({preventScroll:true});source=null}};
  show=()=>{dismiss();clear();guide.hidden=false;paint();fit()};
  q('#layer').textContent=mod+' shortcuts';q('#layer').onclick=()=>{sticky=!sticky;paint()};
  q('#close').onclick=end;
@@ -1969,7 +1969,8 @@ document.addEventListener('DOMContentLoaded',()=>{
   timer=setTimeout(()=>toast.classList.remove('on'),present?2350:2050)
  };
  window.keyGuide237={
-  audio:()=>{pinned=true;show();guide.classList.add('audio677');guide.setAttribute('aria-label','Audio and performance');q('header strong').textContent='⠿　Settings';reflect681();guide.removeAttribute('style');position=null;describeBuffer();buffer.focus({preventScroll:true});buffer.scrollIntoView({block:'nearest'})},
+  toggleSettings:()=>{if(!guide.hidden&&guide.classList.contains('audio677'))end();else window.keyGuide237.audio()},
+  audio:()=>{document.getElementById('settings681')?.setAttribute('aria-expanded','true');pinned=true;show();guide.classList.add('audio677');guide.setAttribute('aria-label','Audio and performance');q('header strong').textContent='⠿　Settings';reflect681();guide.removeAttribute('style');position=null;describeBuffer();buffer.focus({preventScroll:true});buffer.scrollIntoView({block:'nearest'})},
   action:(id,key)=>{if(present)flash(key,caption(id))},
   octave:key=>{if(present)flash(key,key==='z'?'Octave down':'Octave up')},
   loop:(i,label)=>{if(present)flash(String(i+1),label+' loop '+(i+1))}
@@ -16018,7 +16019,7 @@ for(const bar of [$('livingNav'),document.querySelector('.quick-links')]){
   const gear=document.createElement('button');gear.id='settings681';gear.type='button'
   gear.title='Settings · Audio, voices and visuals';gear.setAttribute('aria-label','Settings')
   gear.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"><path d="M10 2h4l.6 2.5 2.1 1.2 2.4-.7 2 3.5-1.8 1.8v3.4l1.8 1.8-2 3.5-2.4-.7-2.1 1.2L14 22h-4l-.6-2.5-2.1-1.2-2.4.7-2-3.5 1.8-1.8v-3.4L2.9 8.5l2-3.5 2.4.7 2.1-1.2Z"/><circle cx="12" cy="12" r="3.4"/></svg>'
-  gear.onclick=()=>window.keyGuide237.audio();bar.append(gear)
+  gear.setAttribute('aria-expanded','false');gear.onclick=()=>window.keyGuide237.toggleSettings();bar.append(gear)
  }
  const b=document.createElement('button');b.className='cmd245';b.textContent='/';b.setAttribute('aria-label','Performance commands · slash');b.onclick=()=>dialog.open?dialog.close():open();bar.append(b)
 }
