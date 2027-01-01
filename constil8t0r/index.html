@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="description" content="Play constil8t0R, a spatial synthesizer by Motta Space. Shape chords, build grooves and record loops in your browser."><meta property="og:title" content="constil8t0R · Spatial Harmonic Synthesizer"><meta property="og:type" content="website"><meta property="og:description" content="Draw constellations of sound, play chords and record loops. Open beta by Motta Space."><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.7.11 beta"><title>constil8t0R v6.7.11 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.7.11', donationURL:''});
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="description" content="Play constil8t0R, a spatial synthesizer by Motta Space. Shape chords, build grooves and record loops in your browser."><meta property="og:title" content="constil8t0R · Spatial Harmonic Synthesizer"><meta property="og:type" content="website"><meta property="og:description" content="Draw constellations of sound, play chords and record loops. Open beta by Motta Space."><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.7.12 beta"><title>constil8t0R v6.7.12 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.7.12', donationURL:''});
 </script>
 <script id="v6161-platform-gate">
 (()=>{
@@ -2699,6 +2699,7 @@ window.MottaTwist=(()=>{
  const zbuf=new Float32Array(N),edge=new Uint8Array(N),still=matchMedia('(prefers-reduced-motion: reduce)');
  const tiles=new WeakMap();
  function draw(g,k,color,x,y,r,yaw,pitch,highlight,key,interval=0){
+  const size=g===cx?40:64,mid=size/2,N=size*size,factor=size/64;
   let tile=tiles.get(key);
   if(!tile){
    const canvas=document.createElement('canvas');canvas.width=canvas.height=size;
@@ -2712,20 +2713,20 @@ window.MottaTwist=(()=>{
    const pts=curves[k],ca=Math.cos(yaw),sa=Math.sin(yaw),cb=Math.cos(pitch),sb=Math.sin(pitch);
    const rgb=parseInt(color.slice(1),16),R=rgb>>16,G=rgb>>8&255,B=rgb&255;
    const data=tile.im.data;data.fill(0);zbuf.fill(-100);if(highlight)edge.fill(0);
-   const width=k===3?4.7:k===6||k===8?3.35:3.95,w2=width*width;
-   const halo=highlight?width+4:width,outer=halo*halo;
+   const width=factor*(k===3?4.7:k===6||k===8?3.35:3.95),w2=width*width;
+   const halo=highlight?width+4*factor:width,outer=halo*halo;
    for(let j=0;j<pts.length;j+=3){
     const X=pts[j],Y=pts[j+1],Z=pts[j+2],z=Z*ca-X*sa;
-    const depth=z*cb-Y*sb,scale=22.6/(1-.13*depth);
+    const depth=z*cb-Y*sb,scale=22.6*factor/(1-.13*depth);
     const px=mid+(X*ca+Z*sa)*scale,py=mid+(Y*cb+z*sb)*scale;
-    const right=Math.min(63,px+halo),bottom=Math.min(63,py+halo);
+    const right=Math.min(size-1,px+halo),bottom=Math.min(size-1,py+halo);
     for(let v=Math.max(0,(py-halo)|0);v<=bottom;v++){
      const dy=v-py;
      for(let u=Math.max(0,(px-halo)|0);u<=right;u++){
       const dx=u-px,d2=dx*dx+dy*dy,i=v*size+u;
-      if(highlight&&d2<outer)edge[i]=d2<(width+1.7)**2?2:edge[i]||1;
+      if(highlight&&d2<outer)edge[i]=d2<(width+1.7*factor)**2?2:edge[i]||1;
       if(d2>w2)continue;
-      const nz=Math.sqrt(w2-d2),h=depth*22+nz;
+      const nz=Math.sqrt(w2-d2),h=depth*22*factor+nz;
       if(h<=zbuf[i])continue;
       zbuf[i]=h;
       const dot=Math.max(0,(nz*.76-dy*.53-dx*.37)/width);
@@ -2763,7 +2764,7 @@ function drawTwistedVoice(v,x,y,r,t,color,luminance,release,selected,motion){
  const radius=(r+6.65+1.6*luminance)*grow;
  cx.save();cx.globalAlpha*=release*Math.min(1,.75+.32*luminance+.35*light);
  const busy=state.voices.length>28,active=selected||Math.abs(a.dx)+Math.abs(a.dy)>.018;
- MottaTwist.draw(cx,Math.max(0,SPAWN_WAVES.indexOf(v.wave)),color,x,y,radius,a.yaw-.65*(1-grow),a.pitch,selected?2:v.liveAdsr?1:0,v,active?(busy?36:0):busy?83:38);
+ MottaTwist.draw(cx,Math.max(0,SPAWN_WAVES.indexOf(v.wave)),color,x,y,radius,a.yaw-.65*(1-grow),a.pitch,selected?2:v.liveAdsr?1:0,v,grow<1?0:active?(busy?40:state.voices.length>12?28:0):busy?83:32);
  if(light>0){cx.globalAlpha*=Math.min(1,light);cx.fillStyle='white';cx.beginPath();cx.arc(x,y,2.6,0,6.29);cx.fill()}
  cx.restore();
 }
@@ -3214,6 +3215,18 @@ function previewOffsets(mode){
   return [[0,0]];
  }
  const px=Math.max(1,sky.width-60)/2,py=Math.max(1,sky.height-50)/60;
+ if(mode==='cluster'&&points.length>1&&!stillSky.matches&&!window.quietMotion64){
+  // Keep the random depth and phase for this preview until placement.
+  const seed=spawnPreview.cluster[0][0]*Math.PI*2,t=poseTime*.67+seed;
+  const yaw=.38*Math.sin(t),pitch=.31*Math.cos(t*.79+seed);
+  const sx=.46*spread,sy=.15+spread*12;
+  points=points.map(([u,v],i)=>{
+   const [r,q]=spawnPreview.cluster[i],z=(q-.5)*.82+.1*Math.sin(t*1.31+r*6);
+   const X=u/Math.max(.001,sx),Y=v/sy,Z=z*Math.cos(yaw)-X*Math.sin(yaw);
+   const depth=Z*Math.cos(pitch)-Y*Math.sin(pitch),persp=1/(1-.09*depth);
+   return [sx*(X*Math.cos(yaw)+z*Math.sin(yaw))*persp,sy*(Y*Math.cos(pitch)+Z*Math.sin(pitch))*persp,depth]
+  });
+ }
  if(mode==='constellation'&&!stillSky.matches&&!window.quietMotion64){
   const name=chosenConstellation().name,seed=constellationIndex+1;
   const layers=name==='Cube'?[1,1,1,1,-1,-1,-1,-1]:name==='Prism'?[1,1,1,-1,-1,-1]:
@@ -3386,7 +3399,7 @@ function spawnAtPoint(p, single=false){
  if(cluster)constellationGroups.set(group,{kind:'cluster',ids:[],edges:[]});
  spawnPreview.cluster=null;spawnPreview.solo=null;
  for(const {pitch,pan} of points){
-   const v=voice(pitch,pan,group);
+   const v=voice(pitch,pan,group,null,cluster);
    if(v){if(!cluster){v.spawnInitialSpread=spread;v.spawnPrecisionAt=performance.now();}created.push(v);if(cluster)constellationGroups.get(group).ids.push(v.id)}
  }
  state.selected.clear();created.forEach(v=>state.selected.add(v.id));
@@ -3940,18 +3953,20 @@ function drawFieldLabels(t){
  pendingLabels.length=0;
 }
 
+const waveCodes12={pulse:'PLS',sawtooth:'SAW',triangle:'TRI',sine:'SIN',square:'SQR',softsaw:'SSW',organ:'ORG',pwm:'PWM',fm:'FM'};
 function planetTelemetry(v,x,y,t,selected,count,visibility=1){
  if(!visualDetail.on||visibility<.014)return;
  // A compact readout follows the actual fractional pitch, not the nearest fixed chord tone.
  const note=midiName(v.midi),hz=midiHz(v.midi),cents=Math.round((v.midi-Math.round(v.midi))*100);
  const centsText=(cents>=0?'+':'')+cents.toString()+'c';
  const compact=count>18&&!selected;
- const text=compact?note+' '+hz.toFixed(1):note+' '+centsText+' · '+hz.toFixed(1)+'Hz';
+ const tag=waveCodes12[v.wave]||'';
+ const text=note+' '+tag+(compact?' '+hz.toFixed(1):' '+centsText+' · '+hz.toFixed(1)+'Hz');
  cx.save();cx.textAlign='center';cx.font=(selected?'10':'9')+'px ui-monospace,SFMono-Regular,Consolas,monospace';
  const side=((Number(v.id)||0)%2===0)?-1:1;
  const alpha=(selected?.90:count>22?.34:.62)*visibility;
- cx.fillStyle='rgba(183,225,222,'+alpha+')';cx.shadowColor='rgba(45,235,201,.24)';cx.shadowBlur=(selected?5:1)*visibility;
- const half=cx.measureText(text).width/2+3;
+ cx.fillStyle='rgba(183,225,222,'+alpha+')';cx.shadowColor='rgba(45,235,201,.24)';cx.shadowBlur=selected&&count<=18?3*visibility:0;
+ const half=(selected?3.07:2.78)*text.length+3;
  const center=clamp(x,half+3,sky.width-half-3);
  for(const offset of [19,-19,34,-34,49,-49]){
   const line=y+side*offset;
@@ -3974,7 +3989,9 @@ function gravityLens(x,y,t,planets,strength){
   if(d2<nearestD2){second=nearest;secondD2=nearestD2;nearest=p;nearestD2=d2}
   else if(d2<secondD2){second=p;secondD2=d2}
  }
+ if(nearestD2>=32400)return {x,y};
  const dx=x-nearest.x,dy=y-nearest.y,r=Math.sqrt(nearestD2+12);
+ if(r>138)strength*=Math.max(0,(180-r)/42);
  const reach=27+nearest.radius*.5;
  const falloff=1/(1+Math.pow(r/reach,3.55));
  // Nearest neighbor distance is cached once per frame (not per grid vertex).
@@ -4042,8 +4059,9 @@ transportTick(t);
 }
 function paintScene(t,dt){
 const subHorizon=document.getElementById('subHorizon');if(subHorizon)subHorizon.style.setProperty('--sub-opacity',String((state.fx.rootSubAmount||0)*.72*(state.voices.some(v=>!v.dead&&!v.releaseAt)?1:.12)));
-const W=sky.width,H=sky.height;cx.fillStyle=document.body.dataset.instrumentStyle==='monograph'?'#111111':'#14191e';cx.fillRect(0,0,W,H);
-if(document.body.classList.contains('orion163-ready')){cx.clearRect(0,0,W,H);}
+const W=sky.width,H=sky.height;
+if(document.body.classList.contains('orion163-ready'))cx.clearRect(0,0,W,H);
+else{cx.fillStyle=document.body.dataset.instrumentStyle==='monograph'?'#111111':'#14191e';cx.fillRect(0,0,W,H)}
 if(document.body.classList.contains('firstSky')){
  if(!state.voices.length&&state.xyTool==='spawn'&&document.body.classList.contains('living-preview')){
   cx.fillStyle='#080e14';cx.fillRect(0,0,W,H);
@@ -4051,7 +4069,7 @@ if(document.body.classList.contains('firstSky')){
  }
  if(previewReady()){
   document.body.classList.remove('firstSky');
-  if(!stillSky.matches)sky.animate([{opacity:.32},{opacity:1}],{duration:850,easing:'ease-out'});
+  // Keep the sky continuous while the grid and voices enter.
  }
 }
 window.skyFlow646?.(t,W,H,cursorPoint,visualDetail.on);
@@ -4069,24 +4087,38 @@ for(let i=0;i<lensPlanets.length;i++){
  for(let j=0;j<lensPlanets.length;j++){
   if(i===j)continue;
   const dx=lensPlanets[i].x-lensPlanets[j].x,dy=lensPlanets[i].y-lensPlanets[j].y;
-  nearest=Math.min(nearest,Math.hypot(dx,dy));
+  nearest=Math.min(nearest,dx*dx+dy*dy);
  }
- const u=Math.max(0,Math.min(1,(85-nearest)/52));
+ const u=Math.max(0,Math.min(1,(85-Math.sqrt(nearest))/52));
  lensPlanets[i].crowd=u*u*(3-2*u);
 }
 const lensStrength=Math.max(0,Math.min(1,state.gravity||0));
 const introGrid=state.introBirth==null?(document.body.classList.contains("constil-started")?1:0):clamp((t-state.introBirth)/4200,0,1);
 cx.save();cx.globalAlpha=introGrid*introGrid*(3-2*introGrid);
 const frameChordNotes=new Set(chordNotes());
-const haze=cx.createRadialGradient(W*.49,H*.43,0,W*.49,H*.43,Math.max(W,H)*.66);
-haze.addColorStop(0,'rgba(38,95,108,.028)');haze.addColorStop(.58,'rgba(20,33,49,.015)');haze.addColorStop(1,'rgba(0,3,12,.32)');
-cx.fillStyle=haze;cx.fillRect(0,0,W,H);
+// The vignette is static between resizes.
+let haze=paintScene.haze12;
+if(!haze||haze.w!==W||haze.h!==H){
+ const tile=document.createElement('canvas'),ratio=Math.min(1,440/W,260/H);
+ tile.width=Math.ceil(W*ratio);tile.height=Math.ceil(H*ratio);
+ const g=tile.getContext('2d');g.scale(ratio,ratio);
+ const grad=g.createRadialGradient(W*.49,H*.43,0,W*.49,H*.43,Math.max(W,H)*.66);
+ grad.addColorStop(0,'rgba(38,95,108,.028)');grad.addColorStop(.58,'rgba(20,33,49,.015)');grad.addColorStop(1,'rgba(0,3,12,.32)');
+ g.fillStyle=grad;g.fillRect(0,0,W,H);haze=paintScene.haze12={tile,w:W,h:H}
+}
+cx.drawImage(haze.tile,0,0,W,H);
 for(let m=48;m<=90;m++){
  const y=midiY(m),ch=frameChordNotes.has(m),oct=m%12===0;
  cx.strokeStyle=ch?'rgba(137,187,178,.135)':oct?'rgba(166,180,190,.10)':'rgba(104,132,161,.025)';
  cx.lineWidth=ch?1.2:.7;cx.beginPath();cx.moveTo(20,y);
  if(lensPlanets.length && lensStrength>.005){
-  for(let px=28;px<W-15;px+=22){const q=gravityLens(px,y,t,lensPlanets,lensStrength);cx.lineTo(q.x,q.y)}
+  const row=lensPlanets.filter(p=>Math.abs(p.y-y)<180);
+  if(row.length){
+   let lo=W,hi=0;for(const p of row){lo=Math.min(lo,p.x-180);hi=Math.max(hi,p.x+180)}
+   for(let px=28+22*Math.max(0,Math.floor((lo-28)/22));px<Math.min(W-15,hi+22);px+=22){
+    const q=gravityLens(px,y,t,row,lensStrength);cx.lineTo(q.x,q.y)
+   }
+  }
  }
  cx.lineTo(W-15,y);cx.stroke();
  if(oct||ch){cx.font=oct?'14px system-ui':'11px system-ui';cx.fillStyle=oct?'#b4d2da':'#5f988b';cx.fillText(midiName(m),document.body.classList.contains('living-preview')?28:43,y-5)}
@@ -4320,7 +4352,7 @@ const voiceDisplay=(()=>{
   const heavy=n+(groove?11:0)+(state.morph.enabled?12:0);
   const delta=t-last;last=t;
   late=n>4&&delta>54&&delta<400?Math.min(9,late+1):Math.max(0,late-.35);
-  if(drop||late>=6||heavy>=(modest?34:80))until=t+12000;
+  if(drop||(late>=6&&(!arrivalCue||t-arrivalCue.start>1750))||heavy>=(modest?34:80))until=t+12000;
   if(!n&&!groove){until=0;late=0}
   const was=dots;dots=mode==='Dots'||(mode==='Auto'&&(t<until||modest&&n>=16));
   if(dots!==was)document.dispatchEvent(new Event('constil:display'))
@@ -4389,7 +4421,7 @@ const skyQuality671=(()=>{
   drops=count
   effective=mode==='Auto'?Math.min(tier,mc?(route.speakers>4?0:1):2):tier
   if(mode==='Auto'&&voiceDisplay.dots)effective=Math.min(effective,1)
-  if(t-painted<(idle?120:effective===0&&t-lastGesture>250?55:0))return false
+  if(t-painted<(idle?120:effective===0&&t-lastGesture>250&&paintCost>20?48:0))return false
   painted=t;return true
  }
  let paintCost=0
@@ -4400,7 +4432,8 @@ const skyQuality671=(()=>{
 function draw(t){
  requestAnimationFrame(draw);
  if(document.hidden)return;
- if(state.lastVisualFrame&&t-state.lastVisualFrame<(draw.fast676?15:31))return;
+ const opening=arrivalCue&&t-arrivalCue.start<1800&&!arrivalCue.still&&skyQuality671.label!=='Eco'&&t>(draw.rest676||0)&&!(draw.avg676>13);
+ if(state.lastVisualFrame&&t-state.lastVisualFrame<(opening||draw.fast676?15:31))return;
  state.lastVisualFrame=t;
  const dt=state.lastTime?Math.min(.08,(t-state.lastTime)/1000):.016;state.lastTime=t;
  if(!draw.audio676||t-draw.audio676>=31){
@@ -5948,10 +5981,13 @@ syncMainWaveButtons();
  const nudge=(b,direction)=>{
   let r=rolls.get(b);
   if(!r){r={phase:0,velocity:0,last:performance.now(),frame:0};rolls.set(b,r)}
-  r.velocity=Math.max(-4,Math.min(4,r.velocity+direction*.46));
+  if(stillSky.matches)return;
+  r.velocity=clamp((r.velocity*direction<0?0:r.velocity)+direction*1.15,-7,7);
   if(!r.frame){r.last=performance.now();r.frame=requestAnimationFrame(()=>animateRoll(b))}
  };
  const refresh=(changedButton=null,direction=1)=>buttons.forEach(b=>{
+  if(changedButton&&changedButton!==b)return;
+  if(changedButton)b.dispatchEvent(new Event('wave-adjust'));
   if(b===changedButton)nudge(b,direction);
   const n=Math.round(100*(oscCharacters[b.dataset.mainWave]??.35));
   b.style.setProperty('--char-level',n);
@@ -5974,7 +6010,7 @@ syncMainWaveButtons();
    e.preventDefault();e.stopPropagation();
    const delta=e.deltaY===0?0:Math.sign(e.deltaY);
    oscCharacters[b.dataset.mainWave]=clamp((oscCharacters[b.dataset.mainWave]??.35)-delta*(e.shiftKey?.002:.008),0,1);
-   refresh(b,-delta);
+   refresh(b,-delta*Math.min(3,1+Math.abs(e.deltaY)/55));
   },{passive:false});
   b.addEventListener('pointermove',e=>{
    if(!drag||drag.id!==e.pointerId)return;
@@ -5982,7 +6018,8 @@ syncMainWaveButtons();
    if(Math.abs(delta)>5)drag.moved=true;
    if(!drag.moved)return;
    oscCharacters[b.dataset.mainWave]=clamp(drag.value+delta/360,0,1);
-   b.classList.add('char-dragging');refresh(b,Math.sign(delta)||1);
+   const movement=delta-(drag.previous||0);drag.previous=delta;
+   b.classList.add('char-dragging');if(movement)refresh(b,Math.sign(movement)*Math.min(3,1+Math.abs(movement)/9));
   });
   const finish=e=>{
    if(!drag||drag.id!==e.pointerId)return;
@@ -6248,14 +6285,20 @@ window.addEventListener('blur',()=>{shapePhysicalKeys.clear();for(const key of [
   let timer;
   function stop(){
    clearTimeout(timer);cancelAnimationFrame(frame);frame=start=0;
-   button.classList.remove('show-twist');
+   button.classList.remove('show-twist','wave-live');
   }
   function tick(t){
    if(!button.getClientRects().length){stop();return}
    if(!start)start=t;
    preview(t);frame=requestAnimationFrame(tick);
   }
+  let adjustedUntil=0;
+  button.addEventListener('wave-adjust',()=>{
+   adjustedUntil=performance.now()+450;stop();button.classList.add('wave-live');
+   clearTimeout(timer);timer=setTimeout(()=>button.classList.remove('wave-live'),450)
+  });
   function reveal(){
+   if(performance.now()<adjustedUntil||button.classList.contains('char-dragging'))return;
    if(!button.classList.contains('show-twist')){
     button.classList.add('show-twist');
     if(!window.quietMotion64&&!matchMedia('(prefers-reduced-motion: reduce)').matches)frame=requestAnimationFrame(tick);
@@ -16760,6 +16803,7 @@ function wake(o,x,y,t,hue,energy,life,width){
 // Horizon: a side tap only. Nothing here is inserted into the playback path.
 const horizon668=(()=>{
  let bus,probe,bass=0,air=0,power=0,travel=0,center=.5,height=.52,weight=0
+ const lightPlane=document.createElement('canvas'),wash=lightPlane.getContext('2d');
  const layer=document.createElement('canvas'),ink=layer.getContext('2d')
  let cachedAt=-1000,cachedW=0,cachedH=0,cachedConfig=null
  let fold=0,activity=0,previous=0
@@ -16786,12 +16830,8 @@ const horizon668=(()=>{
    probe.minDecibels=-85;probe.maxDecibels=-12;mix.connect(probe)
   }
   const config=skyQuality671.config,now=performance.now()
-  if(now-cachedAt<config.period&&cachedConfig===config&&cachedW===W&&cachedH===H){
-   cx.save();cx.globalAlpha=1;cx.globalCompositeOperation='lighter'
-   cx.drawImage(layer,0,0,W,H);cx.restore();return
-  }
-  dt=Math.min(.16,(now-cachedAt)/1000)
-  cachedAt=now;cachedConfig=config;cachedW=W;cachedH=H
+  // Follow the live frame clock for light. Reuse the fine line layer independently.
+  dt=Math.min(.09,dt)
   probe.getByteFrequencyData(bins)
   function band(lo,hi){
    let sum=0
@@ -16827,31 +16867,47 @@ const horizon668=(()=>{
   travel+=dt*(.004+tempo*(.017*energy+.067*activity*power))
   fold+=dt*(.14+.09*energy+.13*activity)*Math.sqrt(tempo)
   const open=.5-.5*Math.cos(fold)
-  const scale=Math.min(config.scale,config.width/W,config.height/H)
-  if(layer.width!==Math.ceil(W*scale)||layer.height!==Math.ceil(H*scale)){
-   layer.width=Math.ceil(W*scale);layer.height=Math.ceil(H*scale)
-  }
-  ink.setTransform(scale,0,0,scale,0,0)
-  ink.clearRect(0,0,W,H)
   const light=Math.min(1,.025+energy*(.84+.16*pulse)+bass*.14)
   const X=W*(center+.046*Math.sin(travel*1.7)),Y=H*(height+.032*Math.sin(travel*2.1))
-  ink.save();ink.translate(X,Y);ink.rotate(.055*Math.sin(travel*1.35)-.035)
-  ink.globalCompositeOperation='lighter'
-  function shine(x,y,w,h,a){ink.globalAlpha=a;ink.drawImage(glow,x-w/2,y-h/2,w,h)}
+  const ratio=Math.min(.5,480/W,270/H)
+  if(lightPlane.width!==Math.ceil(W*ratio)||lightPlane.height!==Math.ceil(H*ratio)){
+   lightPlane.width=Math.ceil(W*ratio);lightPlane.height=Math.ceil(H*ratio)
+  }
+  wash.setTransform(ratio,0,0,ratio,0,0);wash.clearRect(0,0,W,H)
+  wash.save();wash.translate(X,Y);wash.rotate(.055*Math.sin(travel*1.35)-.035)
+  wash.globalCompositeOperation='lighter'
+  function shine(x,y,w,h,a){wash.globalAlpha=a;wash.drawImage(glow,x-w/2,y-h/2,w,h)}
   if(mc){
-   ink.save();ink.setTransform(scale,0,0,scale,0,0)
+   wash.save();wash.setTransform(ratio,0,0,ratio,0,0)
    for(const p of mc)shine(30+p.x*(W-60),25+p.y*(H-50),W*.32,H*.22,.15*p.level*power)
-   ink.restore()
+   wash.restore()
   }
   shine(0,0,W*1.55,H*(.66+bass*.4),light*.076)
   shine(0,0,W*.95,H*(.064+.074*power),light*.046)
   for(let i=0;i<5;i++){
    const sign=i%2?1:-1,phase=travel*(1.4+i*.12)+i*2.7
    const x=sign*W*(.36+.07*Math.cos(phase)),y=H*(.06+.16*open)*Math.sin(phase+fold*.66)*sign
-   ink.save();ink.translate(x,y);ink.rotate(Math.atan(y/x)*.67)
+   wash.save();wash.translate(x,y);wash.rotate(Math.atan(y/x)*.67)
    shine(0,0,W*.82,H*(.14+.14*open),light*(.128+.038*Math.cos(phase)))
-   ink.restore()
+   wash.restore()
   }
+  wash.restore()
+  cx.save();cx.globalAlpha=1;cx.globalCompositeOperation='lighter'
+  cx.drawImage(lightPlane,0,0,W,H);cx.restore()
+  if(now-cachedAt<config.period&&cachedConfig===config&&cachedW===W&&cachedH===H){
+   cx.save();cx.globalAlpha=1;cx.globalCompositeOperation='lighter'
+   cx.drawImage(layer,0,0,W,H);cx.restore();return
+  }
+  dt=Math.min(.16,(now-cachedAt)/1000)
+  cachedAt=now;cachedConfig=config;cachedW=W;cachedH=H
+  const scale=Math.min(config.scale,config.width/W,config.height/H)
+  if(layer.width!==Math.ceil(W*scale)||layer.height!==Math.ceil(H*scale)){
+   layer.width=Math.ceil(W*scale);layer.height=Math.ceil(H*scale)
+  }
+  ink.setTransform(scale,0,0,scale,0,0)
+  ink.clearRect(0,0,W,H)
+  ink.save();ink.translate(X,Y);ink.rotate(.055*Math.sin(travel*1.35)-.035)
+  ink.globalCompositeOperation='lighter'
   const count=Math.min(config.lines,W<800?154:lines.length)
   for(let i=0;i<lines.length;i++){
    const fade=visibility672(lines,i,count,dt)
@@ -18173,6 +18229,8 @@ window.quest654=()=>{
 .wave-console button[data-main-wave] .twist-icon{position:absolute;pointer-events:none;left:50%;top:34%;transform:translate(-50%,-50%);height:62%;max-width:90%;object-fit:contain;opacity:0;transition:opacity .23s ease}
 .wave-console button[data-main-wave] .osc-glyph{transition:opacity .23s ease,transform .2s ease}
 .wave-console button[data-main-wave].show-twist .twist-icon{opacity:1}
+.wave-console button[data-main-wave].wave-live :is(.osc-glyph,.twist-icon){transition:none!important}
+.wave-console button[data-main-wave].wave-live .osc-glyph{opacity:1!important}
 .wave-console button[data-main-wave].show-twist .osc-glyph{opacity:0!important}
 @media(prefers-reduced-motion:reduce){.wave-console button[data-main-wave] .twist-icon{transition:none}}
 </style><style>
