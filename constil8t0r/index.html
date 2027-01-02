@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="description" content="Play constil8t0R, a spatial synthesizer by Motta Space. Shape chords, build grooves and record loops in your browser."><meta property="og:title" content="constil8t0R · Spatial Harmonic Synthesizer"><meta property="og:type" content="website"><meta property="og:description" content="Draw constellations of sound, play chords and record loops. Open beta by Motta Space."><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.7.23 beta"><title>constil8t0R v6.7.23 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.7.23', donationURL:''});
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="description" content="Play constil8t0R, a spatial synthesizer by Motta Space. Shape chords, build grooves and record loops in your browser."><meta property="og:title" content="constil8t0R · Spatial Harmonic Synthesizer"><meta property="og:type" content="website"><meta property="og:description" content="Draw constellations of sound, play chords and record loops. Open beta by Motta Space."><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.7.24 beta"><title>constil8t0R v6.7.24 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.7.24', donationURL:''});
 </script>
 <script id="v6161-platform-gate">
 (()=>{
@@ -2853,7 +2853,7 @@ function drawTwistedVoice(v,x,y,r,t,color,luminance,release,selected,motion){
  cx.save();cx.translate(x,y);cx.scale(1+.045*fold,1-.045*fold);cx.translate(-x,-y);
  cx.save();cx.globalAlpha*=release*Math.min(1,.75+.32*luminance+.35*light);
  const busy=state.voices.length>28,active=selected||Math.abs(a.dx)+Math.abs(a.dy)>.018;
- MottaTwist.draw(cx,Math.max(0,SPAWN_WAVES.indexOf(v.wave)),color,x,y,radius,a.yaw-.65*(1-grow),a.pitch+.29*fold,selected?2:v.liveAdsr?1:0,v,grow<1?0:active?(busy?40:state.voices.length>12?28:0):busy?83:32);
+ MottaTwist.draw(cx,Math.max(0,SPAWN_WAVES.indexOf(v.wave)),color,x,y,radius,a.yaw-.65*(1-grow),a.pitch+.29*fold,v.liveAdsr&&!selected?1:0,v,grow<1?0:active?(busy?40:state.voices.length>12?28:0):busy?83:32);
  if(light>0){cx.globalAlpha*=Math.min(1,light);cx.fillStyle='white';cx.beginPath();cx.arc(x,y,2.6,0,6.29);cx.fill()}
  cx.restore();cx.restore();
 }
@@ -4411,7 +4411,8 @@ for(const nodes of groupedLinks.values()){
  }
 }
 cx.restore();
-const dotMix=voiceDisplay.blend(t),contacts=[];
+const dotMix=voiceDisplay.blend(t),contacts=[],rings24=[];
+const box24=state.marquee;
 const links18=dotMix<1&&state.voices.length<48?new Map():null;
 let lines18=0;
 for(const v of state.voices){if(v.dead)continue;
@@ -4461,7 +4462,10 @@ if(v.density&&!v.releaseAt){
 }
 cx.save();cx.globalAlpha=Math.pow(visualFade,1.15);
 if(v.trail.length>1){cx.beginPath();v.trail.forEach((p,i)=>{if(!i)cx.moveTo(p.x,p.y);else cx.lineTo(p.x,p.y)});const trailFade=v.releaseAt==null?1:Math.exp(-Math.max(0,(state.audio?.currentTime||0)-v.releaseAt)/Math.max(.05,(v.releaseDuration||state.release)/5));cx.strokeStyle=state.selected.has(v.id)?'rgba(238,211,148,'+(.28*trailFade).toFixed(3)+')':'rgba(102,219,192,'+(.16*trailFade).toFixed(3)+')';cx.lineWidth=1.6;cx.stroke()}
-const selected=state.selected.has(v.id);
+const selected=!box24?state.selected.has(v.id):
+ (box24.additive&&state.selected.has(v.id))||
+ (x>=Math.min(box24.start.x,box24.end.x)&&x<=Math.max(box24.start.x,box24.end.x)&&
+  y>=Math.min(box24.start.y,box24.end.y)&&y<=Math.max(box24.start.y,box24.end.y));
 // Newly spawned stars grow into view over the same envelope as their audio.
 // No new opacity floor: a 10-second attack starts almost invisible.
 const spawnVisible=visualFade;
@@ -4477,7 +4481,7 @@ const r=(selected?7.2:v.liveAdsr?6:state.keyboard.playing?4.6:5.7)+response*(v.l
 if(state.keyboard.playing&&!selected&&!v.liveAdsr)cx.globalAlpha*=.78;
 const chordGlow=clamp(1-(t-state.visualChordAt)/1150,0,1);if(chordGlow>0&&!v.releaseAt){cx.beginPath();cx.arc(x,y,r+8+12*(1-chordGlow),0,Math.PI*2);cx.strokeStyle='rgba(163,221,202,'+(chordGlow*chordGlow*.35).toFixed(3)+')';cx.lineWidth=1.2;cx.stroke()}// Soft planetary atmosphere: wider/brighter for more motion, quiet at zero drift.
 if(voiceDisplay.mode==="3D"&&dotMix<1&&!selected&&motionVisual>.015){const ringR=r+4+motionVisual*9,oscillation=.85+.15*Math.sin(t*.0011+v.phase);cx.beginPath();cx.arc(x,y,ringR,0,2*Math.PI);cx.strokeStyle='rgba(134,191,195,'+(clamp((1-dotMix)*(.016+motionVisual*.045),0,.24)*oscillation*releaseVisual).toFixed(3)+')';cx.lineWidth=1+motionVisual*1.6;cx.stroke();}
-const focused22=selected&&state.selected.size<=3;
+const focused22=selected;
 const planetColor=focused22?(WAVE_COLORS[v.wave]||WAVE_COLORS.pulse):'#bad1d2'
 const mix=voiceDisplay.mode==='Auto'||(voiceDisplay.dots&&!twistMotion.has(v))?1:dotMix;
 if(links18&&v.density&&visualFade>.025&&!v.releaseAt&&lines18<7){
@@ -4514,14 +4518,7 @@ cx.globalAlpha*=releaseVisual*(.15+.19*luminance+.027*drift20);
 cx.drawImage(voiceVeil20(planetColor),x-span20,y-span20,2*span20,2*span20);cx.restore()
 drawTwistedVoice(v,x,y,r,t,planetColor,luminance,releaseVisual,selected,motionVisual);cx.restore();
 }
-// A selection is input feedback. It must remain visible through slow attacks and density rests.
-if(selected&&!v.releaseAt&&mix>0){
- cx.save();cx.globalAlpha=.95*mix;cx.strokeStyle=focused22?planetColor:'#c6ebe6';cx.lineWidth=1.35;
- const d=focused22?8:6;
- cx.beginPath();cx.moveTo(x-d,y+1);cx.lineTo(x-d,y-3);cx.lineTo(x-d+4,y-3);
- cx.moveTo(x+d,y-1);cx.lineTo(x+d,y+3);cx.lineTo(x+d-4,y+3);cx.stroke();
- cx.fillStyle=cx.strokeStyle;cx.fillRect(x-1.25,y-1.25,2.5,2.5);cx.restore()
-}
+if(selected&&!v.releaseAt)rings24.push({x,y,color:planetColor,r:10.5+(1-mix)*4});
 if(strike>.035){
  const extent=5+13*strike;
  cx.save();cx.globalAlpha*=Math.min(.85,strike);cx.strokeStyle='#fff2da';cx.lineWidth=1;
@@ -4561,6 +4558,17 @@ if(contacts.length>1){
    cx.strokeStyle=side?b.color:a.color;cx.beginPath();
    cx.ellipse(x,y,r*(.35+.54*f),r,-.48+.12*pulse,side*Math.PI+.12,(side+1)*Math.PI-.12);cx.stroke()
   }
+ }
+ cx.restore()
+}
+// Separate pass so the envelope, trails and density gates cannot hide selection.
+if(rings24.length){
+ cx.save();cx.globalAlpha=1;
+ for(const p of rings24){
+  cx.beginPath();cx.arc(p.x,p.y,p.r,0,Math.PI*2);
+  cx.lineWidth=3.5;cx.strokeStyle='rgba(4,14,22,.86)';cx.stroke();
+  cx.lineWidth=1.5;cx.strokeStyle='#c2f5eb';cx.stroke();
+  cx.beginPath();cx.arc(p.x,p.y,3.7,0,Math.PI*2);cx.fillStyle=p.color;cx.fill()
  }
  cx.restore()
 }
@@ -6517,7 +6525,7 @@ window.addEventListener('blur',()=>{shapePhysicalKeys.clear();for(const key of [
    if(document.activeElement!==miniSpread)miniSpread.value=mainSpread.value;
    $('voiceMiniSpreadValue').textContent=miniSpread.value+'%';
   }
-  $('voiceMiniTitle').textContent=arr.length===1?'1 VOICE':arr.length+' VOICES';
+  $('voiceMiniTitle').textContent=arr.length+' SELECTED';
   for(const knob of knobs){
    const input=$(knob.id);
    if(document.activeElement===input)continue;
@@ -17649,30 +17657,98 @@ row.textContent='Auto Random ';row.append(auto)
 let exact=false,removing=0
 const clear=document.createElement('button');clear.id='clear660';clear.textContent='Clear'
 clear.title='Clear all drum steps and stop automatic changes'
-clear.onclick=()=>{auto.value='0';nextRandom=null;exact=true;locks.clear();pat.fill(false);ghost=shade=-1;reflect()}
+clear.onclick=()=>{auto.value='0';nextRandom=null;reset24();exact=true;locks.clear();pat.fill(false);ghost=shade=-1;reflect()}
 row.append(clear)
-row.title='Refresh the rhythm on the beat. Steps you edit stay fixed.'
+row.title='Evolve the rhythm one step at a time, including hand-edited beats.'
+auto.title=row.title
+$('regen650').title='Reshape the current beat, keeping its main accents'
 let nextRandom=null
-auto.onchange=()=>nextRandom=null
+let change24=null
+function reset24(){
+ if(change24)buttons[change24.i]?.classList.remove('changing24')
+ change24=null
+}
+auto.onchange=()=>{nextRandom=null;reset24()}
 function randomAt(n){
  const span=Number(auto.value)*4
  if(!span)return
  if(nextRandom===null||n<nextRandom-span-4){nextRandom=(Math.floor(n/4)+span/4)*4;return}
  if(n<nextRandom)return
  nextRandom=n-n%4+span
- generate(true)
+ vary24(n)
 }
-function generate(keep=false){
+// Keep the kick anchor and last hit per lane. Prefer thinning offbeats and
+// adding neighbours to the existing rhythm over changing all three lanes.
+function vary24(n){
+ const prior=change24;
+ reset24();
+ if(prior?.out){pat[prior.i]=false;locks.delete(prior.i)}
+ const counts=[0,0,0],remove=[],extras=[],add=[];
+ for(let i=0;i<48;i++)if(pat[i])counts[i>>4]++;
+ const total=counts[0]+counts[1]+counts[2];
+ const target=8+Math.round(opts.Activity*.105);
+ for(let i=0;i<48;i++){
+  if(i===prior?.i)continue;
+  const lane=i>>4,step=i%16;
+  if(pat[i]){
+   if(i===0||counts[lane]<=1)continue;
+   remove.push(i);
+   if(step%4!==0)extras.push(i)
+  }else if(!counts[lane]||[2,4,12,14].some(d=>pat[lane*16+(step+d)%16]))add.push(i)
+ }
+ const cut=extras.length?extras:remove;
+ const out=total>target+1||total>=target-1&&Math.random()<.5;
+ const pool=out?cut:add;
+ if(pool.length){
+  const i=pool[Math.floor(Math.random()*pool.length)];
+  if(!out)locks.delete(i);
+  change24={i,out,start:n};
+  pat[i]=true;
+  buttons[i].classList.add('changing24')
+ }
+ reflect()
+}
+// A manual variation moves a few hits within their own lane. Dense
+// patterns lose some subdivisions, sparse ones gain a response.
+function reshape24(){
+ if(!pat.some(Boolean))return generate()
+ reset24();nextRandom=null;ghost=shade=-1
+ const pick=a=>a[Math.floor(Math.random()*a.length)]
+ const set=(i,on)=>{pat[i]=on;locks.delete(i)}
+ for(let base=0;base<48;base+=16){
+  const hits=[],rests=[]
+  for(let j=0;j<16;j++)(pat[base+j]?hits:rests).push(base+j)
+  const anchor=hits.find(i=>i%4===0)??hits[0]
+  const target=Math.round([3,3,5][base/16]*(.65+opts.Activity*.009))
+  const movable=hits.filter(i=>i!==anchor)
+  const edits=Math.max(1,Math.round(hits.length*.33))
+  for(let k=0;k<edits;k++){
+   const off=movable.filter(i=>i%4)
+   const src=pick(off.length?off:movable)
+   if(src!==undefined){
+    movable.splice(movable.indexOf(src),1)
+    set(src,false)
+    if(hits.length-k>target+1)continue
+   }
+   if(!rests.length)break
+   const ref=src??anchor??base
+   const near=rests.filter(i=>[1,2,4,12,14,15].includes((i-ref+16)%16))
+   const dst=pick(near.length?near:rests)
+   set(dst,true);rests.splice(rests.indexOf(dst),1)
+  }
+ }
+ reflect()
+}
+function generate(){
+ reset24()
  exact=false
- const saved=keep===true?[...locks].map(i=>[i,pat[i]]):[]
- if(keep!==true)nextRandom=null
+ nextRandom=null
  variation=-Infinity;ghost=shade=-1;locks.clear();pat=Array(48).fill(false)
  const pick=a=>a[Math.floor(Math.random()*a.length)]
  for(const j of [pick([0,0,0,1,3]),pick([5,6,7,9,10]),pick([11,13,14,15])])pat[j]=true
  for(const j of [pick([3,4,5]),pick([9,11,12,14]),pick([2,7,10,15])])pat[16+j]=true
  const skips=pick([3,5,7])
  for(let j=0;j<16;j++)pat[j+32]=(j*skips+2)%16<skips||j===14
- for(const [i,v] of saved){locks.add(i);pat[i]=v}
  reflect()
 }
 let classic666=false
@@ -17745,7 +17821,7 @@ for(let i=0;i<48;i++){
  const lane=i>>4,step=i%16,name=['Low','Rim','Dust'][lane]
  if(!step)laneControl(lane,name)
  const b=document.createElement('button');buttons.push(b);b.style.setProperty('--ink',colors[lane]);if(step%4===0)b.dataset.quarter='1'
- b.setAttribute('aria-label',name+' step '+(step+1));b.onclick=e=>{if(e.detail)return;pat[i]=!pat[i];locks.add(i);reflect()};grid.append(b)
+ b.setAttribute('aria-label',name+' step '+(step+1));b.onclick=e=>{if(e.detail)return;if(change24?.i===i)reset24();pat[i]=!pat[i];locks.add(i);reflect()};grid.append(b)
 }
 setSnare(false)
 let stroke=null
@@ -17766,7 +17842,7 @@ function paintSteps(e){
   const x=s.x+dx*j/n,y=s.y+dy*j/n
   const i=s.cells.findIndex(r=>x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom)
   if(i<0)continue
-  pat[i]=s.value;locks.add(i);buttons[i].setAttribute('aria-pressed',String(s.value))
+  if(change24?.i===i)reset24();pat[i]=s.value;locks.add(i);buttons[i].setAttribute('aria-pressed',String(s.value))
  }
  s.x=e.clientX;s.y=e.clientY
 }
@@ -18063,6 +18139,10 @@ function tick(){
     if(!accent)vel*=Math.min(1,amount*2.4)
     if(l)vel*=.32+Math.min(.68,amount*1.5)
    }
+   if(change24?.i===idx){
+    const u=clamp((n-change24.start)/Math.max(4,+auto.value*4),0,1)
+    vel*=change24.out?.62-.44*u:.44+.56*u
+   }
    vel*=(.64+.72*amount)*(1+.39*Math.max(0,1-opts.Tone/50))
    if(vel<.065||!laneLevels[l])continue
    vel*=laneLevels[l]/100
@@ -18161,7 +18241,7 @@ orb.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();open(fals
 const bar=panel.querySelector('header')
 bar.onpointerdown=e=>{if(e.target.closest('button'))return;bar.setPointerCapture(e.pointerId);const dx=e.clientX-panel.offsetLeft,dy=e.clientY-panel.offsetTop;bar.onpointermove=ev=>show(ev.clientX-dx,ev.clientY-dy)}
 bar.onlostpointercapture=()=>bar.onpointermove=null
-$('regen650').onclick=generate;act.onclick=()=>play(!running)
+$('regen650').onclick=reshape24;act.onclick=()=>play(!running)
 $('follow650').onclick=()=>{follow=!follow;reflect();if(follow&&state.keyboard.playing)play(true)}
 $('close650').onclick=()=>panel.hidden=true
 function removeNow(){
@@ -18357,18 +18437,18 @@ window.beatPod650={removeNow,box:(l,t,r,b,add)=>{
  if(!placed){open(false);if(action==='play')return}
  if(action==='open')open(false)
  if(action==='play'&&!running)await play(true)
- if(action==='regenerate')generate()
+ if(action==='regenerate')reshape24()
 },aim:(x,y)=>aim=[x,y],open,transport:on=>{if(placed&&follow)play(on,true)},spatial:()=>placed&&running&&gain?spatial:null,
  cloudPort:()=>cloud?.node.port,selected:()=>selected,running:()=>running,snapshot:()=>placed?{classic666,laneLevels:[...laneLevels],laneMemory:[...laneMemory],filter664:channel.filter,sweep664:+sweepTime.value,autoSend,texture:texture.value,exact,autoBeats:+auto.value,cloudOn,opts:{...opts},pat:[...pat],follow,locks:[...locks]}:null,
  restore:d=>{
-  setSnare(d?.classic666)
+  reset24();setSnare(d?.classic666)
   lanePaint.forEach((paint,i)=>{
    const v=d?.laneLevels?.[i],m=d?.laneMemory?.[i]
    laneLevels[i]=Number.isFinite(v)?clamp(Math.round(v),0,150):100
    laneMemory[i]=laneLevels[i]||(Number.isFinite(m)?clamp(Math.round(m),1,150):100)
    paint()
   })
-  cancelRemoval();channel.reset();channel.restoreFilter(clamp(Number(d?.filter664)||0,-100,100));sweepTime.value=clamp(Number(d?.sweep664)||12,1,120);setAutoSend(!!d?.autoSend);texture.value=d?.texture||"Space";if(!texture.value)texture.value="Space";exact=!!d?.exact;auto.value=String(d?.autoBeats||0);if(!auto.value)auto.value="0";resetMotion();cloudOn=d?.cloudOn!==false;select650(false);play(false);panel.hidden=true;placed=false;orb.hidden=true;if(!d||!Array.isArray(d.pat)||d.pat.length!==48)return;pat=d.pat.map(Boolean);for(const k in opts)if(Number.isFinite(d.opts?.[k]))opts[k]=clamp(d.opts[k],k==='Pan'?-100:0,k==='Level'?150:100);follow=!!d.follow;placed=true;orb.hidden=false;locks=new Set(Array.isArray(d.locks)?d.locks.filter(n=>Number.isInteger(n)&&n>=0&&n<48):[]);update();reflect()}}
+  cancelRemoval();channel.reset();channel.restoreFilter(clamp(Number(d?.filter664)||0,-100,100));sweepTime.value=clamp(Number(d?.sweep664)||12,1,120);setAutoSend(!!d?.autoSend);texture.value=d?.texture||"Space";if(!texture.value)texture.value="Space";exact=!!d?.exact;reset24();nextRandom=null;auto.value=String(d?.autoBeats||0);if(!auto.value)auto.value="0";resetMotion();cloudOn=d?.cloudOn!==false;select650(false);play(false);panel.hidden=true;placed=false;orb.hidden=true;if(!d||!Array.isArray(d.pat)||d.pat.length!==48)return;pat=d.pat.map(Boolean);for(const k in opts)if(Number.isFinite(d.opts?.[k]))opts[k]=clamp(d.opts[k],k==='Pan'?-100:0,k==='Level'?150:100);follow=!!d.follow;placed=true;orb.hidden=false;locks=new Set(Array.isArray(d.locks)?d.locks.filter(n=>Number.isInteger(n)&&n>=0&&n<48):[]);update();reflect()}}
 })()
 </script><script>;(()=>{
 const panel=document.createElement('section')
@@ -18637,4 +18717,19 @@ html body .wave-console button[data-main-wave]:not([aria-pressed=true]):not(:hov
 html body .wave-console button[data-main-wave] .osc-glyph{filter:none}
 html body .wave-console button[data-main-wave]:not(.show-twist):not([aria-pressed=true]) .osc-glyph{opacity:.79}
 html body .wave-console button[data-main-wave][aria-pressed=true]{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--wave-color) 45%,transparent)}
+</style><style>
+html body.living-preview #livingInspector:is(.edgeFX,.edgeTone) .performance-rail button:not(:disabled),
+html body.living-preview #livingInspector:is(.edgeFX,.edgeTone) .fx-console .fx-fader,
+html body.living-preview #livingInspector:is(.edgeFX,.edgeTone) .wave-console button[data-main-wave]{
+ background-color:rgba(160,205,202,.095)!important;color:#e3f2f0!important}
+html body.living-preview #livingInspector:is(.edgeFX,.edgeTone) .performance-rail button:is(.active,[aria-pressed=true],:hover),
+html body.living-preview #livingInspector:is(.edgeFX,.edgeTone) .wave-console button[data-main-wave]:is([aria-pressed=true],:hover){background-color:#33514f!important}
+html body.living-preview #livingInspector:is(.edgeFX,.edgeTone) .fx-console .fx-fader .fx-fill{background:color-mix(in srgb,var(--fx-tint,#86cbbb) 39%,transparent)!important}
+html body.living-preview #livingInspector:is(.edgeFX,.edgeTone) .fx-console :is(.fx-name,.fx-pct){color:#ebf9f7!important}
+html body .wave-console button[data-main-wave]:not(.show-twist):not([aria-pressed=true]) .osc-glyph{opacity:.94}
+html body.constil-started #voiceMiniEdit.voice-mini-edit.context149-open:not([hidden]){
+ background:rgba(12,30,39,.94)!important;border:1px solid #779f9d!important;color:#e4f5f2!important;box-shadow:0 6px 22px #0005!important;opacity:1!important;animation:none!important}
+#voiceMiniEdit #voiceMiniTitle{color:#c2f5eb!important;font-weight:650;letter-spacing:.07em}
+html body.constil-started #playTools button[data-quick="select"].active,html body.constil-started #playTools button[data-play=select][aria-pressed=true]{background-color:#376760!important;box-shadow:inset 0 0 0 1px #83bfb4!important;color:#ecfffa!important}
+#steps650 button.changing24{box-shadow:inset 0 -2px #a4e8d8!important}
 </style></body></html>
