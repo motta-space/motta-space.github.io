@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="description" content="Play constil8t0R, a spatial synthesizer by Motta Space. Shape chords, build grooves and record loops in your browser."><meta property="og:title" content="constil8t0R · Spatial Harmonic Synthesizer"><meta property="og:type" content="website"><meta property="og:description" content="Draw constellations of sound, play chords and record loops. Open beta by Motta Space."><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.7.25 beta"><title>constil8t0R v6.7.25 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.7.25', donationURL:''});
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="description" content="Play constil8t0R, a spatial synthesizer by Motta Space. Shape chords, build grooves and record loops in your browser."><meta property="og:title" content="constil8t0R · Spatial Harmonic Synthesizer"><meta property="og:type" content="website"><meta property="og:description" content="Draw constellations of sound, play chords and record loops. Open beta by Motta Space."><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.7.26 beta"><title>constil8t0R v6.7.26 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.7.26', donationURL:''});
 </script>
 <script id="v6161-platform-gate">
 (()=>{
@@ -1731,10 +1731,11 @@ document.addEventListener('DOMContentLoaded',()=>{
   <p id="status681"></p>
   <div class="pref681"><label for="voices681">Voice limit</label><select id="voices681"></select></div>
   <p>Lower limits leave more room for Groove and Grain Morph. Existing voices keep playing.</p>
-  <footer><button id="seq681">Harmony · Sequencer</button><button id="cmd681">Commands /</button></footer>
+  <button hidden id="usage26">Usage &amp; privacy</button><footer><button id="seq681">Harmony · Sequencer</button><button id="cmd681">Commands /</button></footer>
  </div>
  <footer><button id="learn">Hints</button><button id="present">Presentation</button><button id="reset">Reset hints</button><button id="walk">Quick tour</button><button id="commands">/ Commands</button></footer>
  </section><aside hidden><span id="tip"></span><button id="next">Next</button><button id="skip" aria-label="Dismiss suggestions">×</button></aside><output hidden><kbd></kbd><span></span></output>`;
+ if(window.openCounts26){const b=root.querySelector('#usage26');b.hidden=false;b.onclick=window.openCounts26}else document.addEventListener('counts26ready',()=>{const b=root.querySelector('#usage26');b.hidden=false;b.onclick=window.openCounts26});
  const q=s=>root.querySelector(s),board=q('#board'),toast=q('output');
  guide=q('section');
  const buffer=q('#buffer672'),bufferHint=q('#bufferHint672')
@@ -18803,4 +18804,82 @@ html body.constil-started #playTools button[data-quick="select"].active,html bod
  html body.living-preview #livingInspector:is(.edgeTone,.edgeFX){top:54px!important;max-height:calc(100dvh - 112px)!important}
  }
 }
-</style></body></html>
+</style><style>
+#statsInfo26{display:none}
+body.constil-await-begin #statsInfo26{display:block;position:fixed;bottom:env(safe-area-inset-bottom,0px);left:50%;transform:translateX(-50%);z-index:2147483646;background:#0b141bce;color:#b5cbc9;border:0;padding:9px 14px;font:12px system-ui}
+#counts26{background:#101f27;color:#d9eae8;border:1px solid #456460;border-radius:12px;width:min(410px,90vw);padding:20px;max-height:85dvh;overflow:auto;font:14px/1.5 system-ui;text-align:left}
+#counts26::backdrop{background:#030b10bb}
+#counts26 h2{font-size:18px;margin:0}#counts26 label{display:flex;align-items:center;gap:8px}#counts26 input{width:20px;height:20px;accent-color:#88daca}
+#counts26 button{padding:9px 16px;border:1px solid #728d89;background:#214441;color:white;border-radius:6px}
+</style><script>(()=>{
+ const COLLECT=true;
+ if(!COLLECT)return;
+ const endpoint='https://constil8tor-counts.mottainai-2473.chatgpt.site/count';
+ if(!['https://sudgra.github.io','https://motta-space.github.io'].includes(location.origin)||!/^\/constil8t0r\/(index\.html)?$/.test(location.pathname))return;
+ const key='constil.noCounts',blocked=()=>navigator.globalPrivacyControl===true||navigator.doNotTrack==='1';
+ function off(){try{return localStorage.getItem(key)==='1'}catch{return true}}
+ const dialog=document.createElement('dialog');
+ dialog.id='counts26';
+ dialog.innerHTML='<form method="dialog"><h2>Usage counts</h2><p>Motta Space uses daily totals to improve this instrument. We count visits, starts, play sessions and use of Tutorial, Groove, Sequencer, Looper and Grain Morph. We count time thresholds while the page is visible and while the engine is playing.</p><p>No visitor IDs, analytics cookies, notes, audio, MIDI, recordings or referral links are sent by the counter. Each reload is a new visit. Only totals by day and edition are saved in the counter database. Counts older than 90 days are removed on the next update.</p><p>GitHub Pages logs IP addresses for security. The counter runs on OpenAI Sites with Cloudflare. Hosting services process network information including IP addresses. The counter request omits cookies and ignores any cookie offered by the host. Questions? Use Feedback in the instrument.</p><label><input type="checkbox"> Allow usage counts on this site</label><p id="countStatus26"></p><button>Close</button></form>';
+ document.body.append(dialog);
+ const toggle=dialog.querySelector('input'),status=dialog.querySelector('#countStatus26');
+ let enabled=false,timer=0,previous=0,active=false,visible=0,playing=0;
+ const sent=new Set(),pending=new Set();
+ function mark(name){if(!sent.has(name))pending.add(name)}
+ function flush(){
+  if(!enabled||!pending.size||blocked())return;
+  const body=[...pending].join(',');
+  for(const name of pending)sent.add(name);
+  pending.clear();
+  try{fetch(endpoint,{method:'POST',body,mode:'cors',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',keepalive:true,cache:'no-store'}).catch(()=>{})}catch{}
+ }
+ function sample(){
+  if(!enabled)return;
+  const now=performance.now(),dt=Math.max(0,Math.min(1500,now-previous));previous=now;
+  visible+=dt;if(active)playing+=dt;
+  for(const [ms,label] of [[30000,'30s'],[120000,'2m'],[300000,'5m'],[900000,'15m']]){
+   if(visible>=ms)mark('visible'+label);
+   if(playing>=ms)mark('playing'+label)
+  }
+  active=false;
+  if(!document.hidden){
+   mark('visits');
+   if(document.body.classList.contains('constil-started'))mark('starts');
+   if(document.querySelector('#quest654:not([hidden])'))mark('tutorial');
+   if(state.audio?.state==='running'){
+    const groove=window.beatPod650?.running?.(),slots=window.instrumentLoops?.()||[];
+    const voices=state.voices.some(v=>!v.dead&&v.releaseAt==null&&v.level>0&&v.liveAdsr?.releasedAt==null);
+    if(groove)mark('groove');
+    if(state.keyboard.playing&&!state.keyboard.paused)mark('sequence');
+    if(slots.some(s=>s==='recording'||s==='playing'))mark('loops');
+    active=!!(voices||groove||slots.includes('playing'));
+    if(active)mark('plays');
+    if(active&&state.morph.enabled&&state.morphPresence>.01)mark('morph')
+   }
+  }
+  flush()
+ }
+ function stop(){clearInterval(timer);timer=0;active=false}
+ function start(){
+  stop();if(!enabled||document.hidden)return;
+  previous=performance.now();sample();timer=setInterval(sample,1000)
+ }
+ function update(on){
+  enabled=on&&!blocked();toggle.disabled=blocked();toggle.checked=enabled;
+  status.textContent=blocked()?'Disabled by browser privacy settings.':enabled?'Counts are enabled.':'Counts are off.';
+  start()
+ }
+ toggle.onchange=()=>{
+  update(toggle.checked);
+  try{if(enabled)localStorage.removeItem(key);else localStorage.setItem(key,'1')}catch{status.textContent='Applies to this page only.'}
+ };
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(timer)sample();stop()}else start()});
+ window.addEventListener('pagehide',stop);
+ window.addEventListener('pageshow',e=>{if(e.persisted)update(!off())});
+ window.addEventListener('storage',e=>{if(e.key===key||e.key===null)update(!off())});
+ const show=()=>dialog.showModal();
+ const link=document.createElement('button');link.id='statsInfo26';link.textContent='Usage & privacy';link.onclick=show;document.body.append(link);
+ window.openCounts26=show;document.dispatchEvent(new Event('counts26ready'));
+ update(!off())
+})();
+</script></body></html>
