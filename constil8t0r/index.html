@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="description" content="Play constil8t0R, a spatial synthesizer by Motta Space. Shape chords, build grooves and record loops in your browser."><meta property="og:title" content="constil8t0R · Spatial Harmonic Synthesizer"><meta property="og:type" content="website"><meta property="og:description" content="Draw constellations of sound, play chords and record loops. Open beta by Motta Space."><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.7.19 beta"><title>constil8t0R v6.7.19 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.7.19', donationURL:''});
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="description" content="Play constil8t0R, a spatial synthesizer by Motta Space. Shape chords, build grooves and record loops in your browser."><meta property="og:title" content="constil8t0R · Spatial Harmonic Synthesizer"><meta property="og:type" content="website"><meta property="og:description" content="Draw constellations of sound, play chords and record loops. Open beta by Motta Space."><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.7.20 beta"><title>constil8t0R v6.7.20 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.7.20', donationURL:''});
 </script>
 <script id="v6161-platform-gate">
 (()=>{
@@ -2087,7 +2087,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 <span class="transportCountdown" id="transportCountdown">—</span>
 </div><div aria-label="Drag chord steps to reorder; click to edit" class="step-track step-editor" id="transportSteps"></div>
 <div class="strip-help"><span class="sequencer-subtle-hint">Drag steps to reorder</span><span id="motionOwner">Pitch: free drift</span></div>
-<div class="inline-step-editor" hidden="" id="inlineStepEditor"><label>Root <select id="editStepRoot"></select></label><label>Quality <select id="editStepQuality"></select></label><label>Length <input aria-label="Step length in beats; drag vertically or scroll to adjust" aria-valuemax="32" aria-valuemin="0.125" aria-valuenow="4" class="step-dial" id="editStepBeats" inputmode="none" readonly="" role="spinbutton" title="Drag up/down · scroll · arrow keys" type="text" value="4"/></label><label>Hold <input aria-label="Chord hold in beats; drag vertically or scroll to adjust" aria-valuemax="32" aria-valuemin="0" aria-valuenow="4" class="step-dial" id="editStepHold" inputmode="none" readonly="" role="spinbutton" title="Drag up/down · scroll · arrow keys" type="text" value="4"/></label><span class="step-time-readout" id="editStepTime">4 beats</span><label title="Changes are heard the next time this step plays"><input type="checkbox" checked id="stepInstant"/> Instant edits</label><button id="stepSave" hidden>Apply</button><button class="danger" id="stepRemove">Remove</button><button id="stepClose" aria-label="Close step editor">×</button></div></div></div><div class="performance-grid"><div class="performance-rail left"><div class="rail-group"><div class="rail-title">OSCILLATORS<label class="osc-random-toggle" title="Give each new voice its own random oscillator, including every voice in a cluster"><input aria-label="Random oscillator for new voices" id="randomOsc" type="checkbox" checked="checked"/> <span>✦ RANDOM</span></label></div><div aria-label="Choose oscillator for next voices" class="wave-console" role="group"><span class="label">NEW VOICES</span><button aria-pressed="true" data-main-wave="pulse" style="--wave-color:#61f2ce" type="button">▮ Pulse</button><button aria-pressed="false" data-main-wave="sawtooth" style="--wave-color:#ffb875" type="button">▰ Saw</button><button aria-pressed="false" data-main-wave="triangle" style="--wave-color:#b4a0ff" type="button">△ Triangle</button><button aria-pressed="false" data-main-wave="sine" style="--wave-color:#55bfff" type="button">◯ Sine</button><button aria-pressed="false" data-main-wave="square" style="--wave-color:#ff8197" type="button">▣ Square</button><button aria-pressed="false" data-main-wave="softsaw" style="--wave-color:#e6df94" type="button">▱ Soft Saw</button><button aria-pressed="false" data-main-wave="organ" style="--wave-color:#a3e5fa" type="button">♮ Organ</button><button aria-pressed="false" data-main-wave="pwm" style="--wave-color:#9aea85" type="button">≋ PWM</button><button aria-pressed="false" data-main-wave="fm" style="--wave-color:#ee98dc" type="button">◈ FM</button><span class="hint">Click waveform · drag vertically for character (new voices)</span></div></div><div class="rail-group"><div class="rail-title">SPAWN SETTINGS<small>Click to place</small></div><div aria-label="Click to place voices" class="spawn-console" role="group"><span class="tiny">CLICK TO PLACE</span><button aria-pressed="false" id="clickOne" title="Click empty space to place one voice exactly" type="button">● One voice</button><button aria-pressed="false" id="clickCluster" title="Click to select Cluster. Drag up/down to adjust the voice count." type="button"><span class="cluster-count-fill" id="clusterCountFill"></span><span class="cluster-button-label">✦ Cluster <b id="clusterCountValue">5</b><span class="cluster-drag-arrow">↕</span></span></button><button type="button" id="clickConstellation" class="constellation-spawn-button active" aria-pressed="true" title="Place a connected constellation of voices">✧ Constellation <span id="constellationCurrent">Lyra</span> ▾</button><div class="constellation-shape-chooser" id="constellationChooser" hidden><span class="tiny">SHAPE · scroll over name to cycle</span><div class="constellation-shapes" id="constellationShapes"></div><label class="constellation-hold-row" for="constellationHold"><span>FORMATION HOLD</span><span class="constellation-hold-control"><input id="constellationHold" type="text" inputmode="none" readonly role="spinbutton" aria-label="Formation hold in seconds; scroll or drag from 1 to 30 then infinity" aria-valuemin="1" aria-valuemax="31" aria-valuenow="10" value="10 s" title="Scroll / drag: 1–30 s → ∞ · pencil to type"><button type="button" class="hold-edit-button" id="constellationHoldEdit" title="Type a hold duration in seconds (1–30), or infinity">✎</button></span></label><span class="tiny">Stars stay linked, then glide into gravity · individual edits work anytime.</span></div><span class="tiny" id="clickModeHelp">Place Lyra · connected stars move as one until edited</span><label class="spread-field" for="spawnSpread" id="spawnSpreadField"><span>SPREAD / EARLY DRIFT <output id="spawnSpreadReadout">35%</output></span><input id="spawnSpread" max="100" min="0" step="1" title="One voice: position variation and first seconds of drift; normal drift smoothly returns. Cluster: spacing. Constellation: formation scale." type="range" value="35"/></label><label class="spread-field" for="jamDensity"><span>DENSITY <output id="densityRead">Hold</output></span><input id="jamDensity" min="-100" max="100" type="range" value="0" title="Scatter ← Sustain → Pulse"/></label><label class="spread-field spawn-attack" for="spawnAttack"><span>ATTACK <output id="spawnAttackReadout">10.00 s</output></span><input id="spawnAttack" max="12" min="0.01" step="0.01" title="Fade-in duration for newly spawned voices; existing voices keep their attack" type="range" value="10"/></label></div></div><div class="rail-group"><div class="rail-title">GLOBAL GRAVITY<small>Harmonic pull</small></div><div aria-label="Live harmonic gravity controls" class="gravity-console" role="group"><span class="gravity-title">HARMONIC GRAVITY</span><button aria-pressed="true" class="gravity-enable" id="quickGravityToggle" title="Enable or disable gravity without losing the previous amount" type="button">◉ ON</button><div class="gravity-range"><div aria-label="Gravity amount" class="gravity-gauge" id="quickGravityGauge"><span id="quickGravityGaugeText">65%</span></div><input aria-label="Gravity strength" id="quickGravityAmount" max="100" min="0" title="Drag to change attraction strength" type="range" value="65"/></div><button id="quickAttract" title="Retarget active voices to the selected chord" type="button">↗ Attract to Chord</button><button id="quickRetune" title="Reset each free voice pitch center to nearest valid note in current chord">◎ Retune Centers</button><span class="gravity-hint">Gravity pulls toward chord notes · Retune Centers resets the underlying pitches</span></div></div><div class="rail-group rail-release"><div class="rail-title">RELEASE / VARIATION<small>Quick actions</small></div><div class="quick-release"><button id="release" title="Release selected voices · R">↘ Release Voice <kbd>R</kbd></button><button id="releaseCluster" title="Release clusters containing selected voices">✦ Release Cluster</button><button id="reshuffle" title="Reshuffle constellation · Q">⤨ Reshuffle <kbd>Q</kbd></button><button id="pitchScatter" title="Redistribute the selected voices across a wider register without changing the harmony or enabling gravity">↕ Scatter <kbd>P</kbd></button><button id="quickThinCluster" title="Randomly thin all clusters, removing about half the voices from each">◌ Thin Cluster</button><button class="danger release-everything" id="releaseAll" title="Fade out every voice with current release time">↘ Release All</button></div><div class="selection-spread" id="selectionSpreadWrap"><div class="selection-spread-heading"><span>SPREAD SELECTED</span><output id="selectionSpreadValue">100%</output></div><input aria-label="Tighten or widen selected pitch formation" id="selectionSpread" max="200" min="0" step="1" title="Below 100% brings selected notes closer in pitch; above 100% widens the notes without moving pan positions" type="range" value="100"/><div class="selection-spread-tip">Select voices, then drag to tighten ↔ widen</div></div><label class="release-field" for="quickReleaseTime"><span>RELEASE TIME <output id="quickReleaseReadout">12.0 s</output></span><input aria-label="Voice release time in seconds" id="quickReleaseTime" max="30" min="0.2" step="0.1" type="range" value="12"/></label></div><div class="rail-group rail-perform"><div class="rail-title">LIVE KEYBOARD</div><button aria-pressed="false" id="quickKeyboard" title="Toggle computer keyboard chord performance" type="button">⌨ Enable keys</button><div aria-label="Keyboard voice scope" class="keyboard-scope" role="group"><button aria-pressed="true" data-kb-scope="all" type="button">ALL VOICES</button><button aria-pressed="false" data-kb-scope="selected" type="button">SELECTED</button></div><div class="tiny scope-hint" id="scopeHint">Keyboard plays all active voices</div><div aria-label="Live keyboard performance input" class="live-input-modes" role="group"><div class="live-input-heading">PERFORMANCE INPUT</div><div class="live-input-row input-three"><button aria-pressed="true" data-quick-input="chord" type="button">◈ Chords</button><button aria-pressed="false" data-quick-input="single" type="button">● Notes</button><button aria-pressed="false" data-quick-input="adsr" title="Play temporary ADSR synth notes above the constellation" type="button">⌁ ADSR</button></div><div class="live-input-row" data-quick-note-actions="" hidden=""><button aria-pressed="true" data-quick-action="reuse" type="button">Retune existing</button><button aria-pressed="false" data-quick-action="spawn" type="button">Spawn new</button></div><div class="live-adsr-quick" hidden="" id="liveAdsrQuick">
+<div class="inline-step-editor" hidden="" id="inlineStepEditor"><label>Root <select id="editStepRoot"></select></label><label>Quality <select id="editStepQuality"></select></label><label>Length <input aria-label="Step length in beats; drag vertically or scroll to adjust" aria-valuemax="32" aria-valuemin="0.125" aria-valuenow="4" class="step-dial" id="editStepBeats" inputmode="none" readonly="" role="spinbutton" title="Drag up/down · scroll · arrow keys" type="text" value="4"/></label><label>Hold <input aria-label="Chord hold in beats; drag vertically or scroll to adjust" aria-valuemax="32" aria-valuemin="0" aria-valuenow="4" class="step-dial" id="editStepHold" inputmode="none" readonly="" role="spinbutton" title="Drag up/down · scroll · arrow keys" type="text" value="4"/></label><span class="step-time-readout" id="editStepTime">4 beats</span><label title="Changes are heard the next time this step plays"><input type="checkbox" checked id="stepInstant"/> Instant edits</label><button id="stepSave" hidden>Apply</button><button class="danger" id="stepRemove">Remove</button><button id="stepClose" aria-label="Close step editor">×</button></div></div></div><div class="performance-grid"><div class="performance-rail left"><div class="rail-group"><div class="rail-title">OSCILLATORS<label class="osc-random-toggle" title="Give each new voice its own random oscillator, including every voice in a cluster"><input aria-label="Random oscillator for new voices" id="randomOsc" type="checkbox" checked="checked"/> <span>✦ RANDOM</span></label></div><div aria-label="Choose oscillator for next voices" class="wave-console" role="group"><span class="label">NEW VOICES</span><button aria-pressed="true" data-main-wave="pulse" style="--wave-color:#71e4d8" type="button">▮ Pulse</button><button aria-pressed="false" data-main-wave="sawtooth" style="--wave-color:#f2b6cb" type="button">▰ Saw</button><button aria-pressed="false" data-main-wave="triangle" style="--wave-color:#b199ff" type="button">△ Triangle</button><button aria-pressed="false" data-main-wave="sine" style="--wave-color:#70cfff" type="button">◯ Sine</button><button aria-pressed="false" data-main-wave="square" style="--wave-color:#e398eb" type="button">▣ Square</button><button aria-pressed="false" data-main-wave="softsaw" style="--wave-color:#e5d4ac" type="button">▱ Soft Saw</button><button aria-pressed="false" data-main-wave="organ" style="--wave-color:#a4b4ff" type="button">♮ Organ</button><button aria-pressed="false" data-main-wave="pwm" style="--wave-color:#98e4bd" type="button">≋ PWM</button><button aria-pressed="false" data-main-wave="fm" style="--wave-color:#d1a7ff" type="button">◈ FM</button><span class="hint">Click waveform · drag vertically for character (new voices)</span></div></div><div class="rail-group"><div class="rail-title">SPAWN SETTINGS<small>Click to place</small></div><div aria-label="Click to place voices" class="spawn-console" role="group"><span class="tiny">CLICK TO PLACE</span><button aria-pressed="false" id="clickOne" title="Click empty space to place one voice exactly" type="button">● One voice</button><button aria-pressed="false" id="clickCluster" title="Click to select Cluster. Drag up/down to adjust the voice count." type="button"><span class="cluster-count-fill" id="clusterCountFill"></span><span class="cluster-button-label">✦ Cluster <b id="clusterCountValue">5</b><span class="cluster-drag-arrow">↕</span></span></button><button type="button" id="clickConstellation" class="constellation-spawn-button active" aria-pressed="true" title="Place a connected constellation of voices">✧ Constellation <span id="constellationCurrent">Lyra</span> ▾</button><div class="constellation-shape-chooser" id="constellationChooser" hidden><span class="tiny">SHAPE · scroll over name to cycle</span><div class="constellation-shapes" id="constellationShapes"></div><label class="constellation-hold-row" for="constellationHold"><span>FORMATION HOLD</span><span class="constellation-hold-control"><input id="constellationHold" type="text" inputmode="none" readonly role="spinbutton" aria-label="Formation hold in seconds; scroll or drag from 1 to 30 then infinity" aria-valuemin="1" aria-valuemax="31" aria-valuenow="10" value="10 s" title="Scroll / drag: 1–30 s → ∞ · pencil to type"><button type="button" class="hold-edit-button" id="constellationHoldEdit" title="Type a hold duration in seconds (1–30), or infinity">✎</button></span></label><span class="tiny">Stars stay linked, then glide into gravity · individual edits work anytime.</span></div><span class="tiny" id="clickModeHelp">Place Lyra · connected stars move as one until edited</span><label class="spread-field" for="spawnSpread" id="spawnSpreadField"><span>SPREAD / EARLY DRIFT <output id="spawnSpreadReadout">35%</output></span><input id="spawnSpread" max="100" min="0" step="1" title="One voice: position variation and first seconds of drift; normal drift smoothly returns. Cluster: spacing. Constellation: formation scale." type="range" value="35"/></label><label class="spread-field" for="jamDensity"><span>DENSITY <output id="densityRead">Hold</output></span><input id="jamDensity" min="-100" max="100" type="range" value="0" title="Scatter ← Sustain → Pulse"/></label><label class="spread-field spawn-attack" for="spawnAttack"><span>ATTACK <output id="spawnAttackReadout">10.00 s</output></span><input id="spawnAttack" max="12" min="0.01" step="0.01" title="Fade-in duration for newly spawned voices; existing voices keep their attack" type="range" value="10"/></label></div></div><div class="rail-group"><div class="rail-title">GLOBAL GRAVITY<small>Harmonic pull</small></div><div aria-label="Live harmonic gravity controls" class="gravity-console" role="group"><span class="gravity-title">HARMONIC GRAVITY</span><button aria-pressed="true" class="gravity-enable" id="quickGravityToggle" title="Enable or disable gravity without losing the previous amount" type="button">◉ ON</button><div class="gravity-range"><div aria-label="Gravity amount" class="gravity-gauge" id="quickGravityGauge"><span id="quickGravityGaugeText">65%</span></div><input aria-label="Gravity strength" id="quickGravityAmount" max="100" min="0" title="Drag to change attraction strength" type="range" value="65"/></div><button id="quickAttract" title="Retarget active voices to the selected chord" type="button">↗ Attract to Chord</button><button id="quickRetune" title="Reset each free voice pitch center to nearest valid note in current chord">◎ Retune Centers</button><span class="gravity-hint">Gravity pulls toward chord notes · Retune Centers resets the underlying pitches</span></div></div><div class="rail-group rail-release"><div class="rail-title">RELEASE / VARIATION<small>Quick actions</small></div><div class="quick-release"><button id="release" title="Release selected voices · R">↘ Release Voice <kbd>R</kbd></button><button id="releaseCluster" title="Release clusters containing selected voices">✦ Release Cluster</button><button id="reshuffle" title="Reshuffle constellation · Q">⤨ Reshuffle <kbd>Q</kbd></button><button id="pitchScatter" title="Redistribute the selected voices across a wider register without changing the harmony or enabling gravity">↕ Scatter <kbd>P</kbd></button><button id="quickThinCluster" title="Randomly thin all clusters, removing about half the voices from each">◌ Thin Cluster</button><button class="danger release-everything" id="releaseAll" title="Fade out every voice with current release time">↘ Release All</button></div><div class="selection-spread" id="selectionSpreadWrap"><div class="selection-spread-heading"><span>SPREAD SELECTED</span><output id="selectionSpreadValue">100%</output></div><input aria-label="Tighten or widen selected pitch formation" id="selectionSpread" max="200" min="0" step="1" title="Below 100% brings selected notes closer in pitch; above 100% widens the notes without moving pan positions" type="range" value="100"/><div class="selection-spread-tip">Select voices, then drag to tighten ↔ widen</div></div><label class="release-field" for="quickReleaseTime"><span>RELEASE TIME <output id="quickReleaseReadout">12.0 s</output></span><input aria-label="Voice release time in seconds" id="quickReleaseTime" max="30" min="0.2" step="0.1" type="range" value="12"/></label></div><div class="rail-group rail-perform"><div class="rail-title">LIVE KEYBOARD</div><button aria-pressed="false" id="quickKeyboard" title="Toggle computer keyboard chord performance" type="button">⌨ Enable keys</button><div aria-label="Keyboard voice scope" class="keyboard-scope" role="group"><button aria-pressed="true" data-kb-scope="all" type="button">ALL VOICES</button><button aria-pressed="false" data-kb-scope="selected" type="button">SELECTED</button></div><div class="tiny scope-hint" id="scopeHint">Keyboard plays all active voices</div><div aria-label="Live keyboard performance input" class="live-input-modes" role="group"><div class="live-input-heading">PERFORMANCE INPUT</div><div class="live-input-row input-three"><button aria-pressed="true" data-quick-input="chord" type="button">◈ Chords</button><button aria-pressed="false" data-quick-input="single" type="button">● Notes</button><button aria-pressed="false" data-quick-input="adsr" title="Play temporary ADSR synth notes above the constellation" type="button">⌁ ADSR</button></div><div class="live-input-row" data-quick-note-actions="" hidden=""><button aria-pressed="true" data-quick-action="reuse" type="button">Retune existing</button><button aria-pressed="false" data-quick-action="spawn" type="button">Spawn new</button></div><div class="live-adsr-quick" hidden="" id="liveAdsrQuick">
 <div class="live-input-row"><button aria-pressed="true" data-adsr-voices="notes" type="button">● Notes</button><button aria-pressed="false" data-adsr-voices="chord" type="button">◈ Chord shape</button></div>
 <div aria-label="Drag ADSR envelope handles to edit attack, decay, sustain and release" class="adsr-sculpture" id="adsrSculpture"><div class="adsr-sculpture-top"><span>ENVELOPE <b class="adsr-sculpture-sub">↔ DRAG</b></span><span class="adsr-sculpture-time" id="adsrQuickTime">A .15 · R 2.5s</span></div><svg aria-label="Interactive attack decay sustain release shape" id="adsrShape" preserveaspectratio="none" role="img" viewbox="0 0 320 116"><path class="adsr-grid" d="M8 16H312 M8 54H312 M8 96H312"></path><path class="adsr-fill" id="adsrShapeFill"></path><path class="adsr-curve" id="adsrShapeLine"></path><g id="adsrHandles"></g><text class="adsr-svg-label" x="8" y="112">START</text><text class="adsr-svg-label" x="285" y="112">END</text></svg><div aria-live="off" class="adsr-sculpture-values" id="adsrShapeValues">A 0.15s · D 0.65s · S 80% · R 2.5s</div></div>
 </div><div class="tiny live-input-tip" id="liveInputHelp">Chords: transpose or reharmonize the chosen voices.</div></div><div class="live-chord-shift"><label for="mainChordGlide">CHORD SHIFT</label><input aria-label="Chord change speed and duration: shorter left, slower right" id="mainChordGlide" max="500" min="0" step="1" title="Drag left for fast chord changes, right for slow glides" type="range" value="52"/><output for="mainChordGlide" id="mainChordGlideO">0.52 s</output></div><div class="chord-bloom"><label for="mainChordBloom">CHORD BLOOM</label><input id="mainChordBloom" max="100" min="0" step="1" title="0 = pure pitch transition. Higher = gentler, longer volume and low-pass fade-in on chord changes." type="range" value="52"/><output id="mainChordBloomO">52%</output></div><div class="chord-bloom-hint">Softens pitch jumps · opens volume + filter</div><div aria-label="Keyboard harmonic playing mode" class="quick-harmony-modes" role="group"><button data-quick-harmony="shape" title="Transpose captured note intervals; hold to tune, release to drift" type="button">SHAPE · DRIFT</button><button data-quick-harmony="smart" title="Smart diatonic or fixed-quality chords" type="button">SMART · TUNED</button></div><details class="minor-help"><summary>Keyboard tips</summary><div class="mini-caption">A–K play · Z/X octaves · Chords follow current harmony · ADSR overlays temporary voices.</div></details></div></div><div class="stage-center"><div aria-label="Selected voice quick edit" class="voice-mini-edit" hidden="" id="voiceMiniEdit"><header><strong id="voiceMiniTitle">VOICE EDIT</strong><span class="voice-mini-actions"><button aria-label="Minimize or expand voice editor" id="voiceMiniMinimize" title="Minimize / Expand" type="button">−</button><button id="voiceMiniClose" title="Clear voice selection" type="button">×</button></span></header><label for="voiceMiniMotion">MOVEMENT <span id="voiceMiniMotionValue">100%</span></label><input id="voiceMiniMotion" max="200" min="0" step="1" type="range" value="100"/><div id="voiceMiniSpreadWrap" hidden><label for="voiceMiniSpread">SPREAD <span id="voiceMiniSpreadValue">100%</span></label><input id="voiceMiniSpread" type="range" min="0" max="200" step="1" value="100" aria-label="Spread selected voices" title="Tighten or widen the pitch intervals of 3 or more selected voices · 100% = original spacing"></div><label for="voiceMiniGravity">GRAVITY <span id="voiceMiniGravityValue">100%</span></label><input id="voiceMiniGravity" max="200" min="0" step="1" title="Local gravity pull, multiplied by global gravity (100% = global, 0% = free, 200% = double pull)" type="range" value="100"/><label for="voiceMiniDensity">DENSITY <span id="voiceMiniDensityValue">0%</span></label><input id="voiceMiniDensity" type="range" min="-100" max="100" value="0" title="Scatter ← Sustain → Pulse"/><label for="voiceMiniLevel">LEVEL <span id="voiceMiniLevelValue">100%</span></label><input id="voiceMiniLevel" max="200" min="0" step="1" type="range" value="100"/><label for="voiceMiniSend">FX SEND <span id="voiceMiniSendValue">50%</span></label><input id="voiceMiniSend" max="100" min="0" step="1" type="range" value="50"/><p class="voice-mini-note" title="Local Gravity multiplies Global Gravity. FX Send controls shimmer and grain.">Gravity × global · FX shimmer / grain</p></div><div aria-label="Mobile performance controls" class="mobile-performance">
@@ -2680,71 +2680,91 @@ function additiveWave(a,kind){
 // Shuffle-bag randomizer: each new voice in a cluster receives its own waveform,
 // cycling through all nine types before repeating. The manual selection is retained.
 // Original small-scale 3D studies inspired by polytwisters.com (Nathan Ho).
-// Cached solid silhouettes with a curved shadow and pose-matched selection outline.
+// Windings on a Clifford torus in S³, stereographically projected to 3D.
+// Precompute centre lines once. Rasterize rounded strands with a tiny depth
+// buffer, so crossings, lighting and the selection edge follow the same pose.
 window.MottaTwist=(()=>{
- const TAU=2*Math.PI;
- const still=matchMedia('(prefers-reduced-motion: reduce)'),tiles=new WeakMap();
- // Two staggered latitudes and polar caps. Project once per cached pose.
- const bodies=[4,3,3,12,4,6,8,5,7].map((n,k)=>{
-  const pts=[],h=k===3?.34:k===6?.63:.48;
-  for(let side of [-1,1])for(let i=0;i<n;i++){
-   const a=TAU*(i+(side>0?[.5,.3,.5,.5,0,.4,.5,.2,.5][k]:0))/n;
-   pts.push([Math.cos(a),side*h,Math.sin(a)])
+ const size=64,mid=size/2,N=size*size,TAU=2*Math.PI;
+ const specs=[[2,3,.46],[2,5,.49],[1,3,.61],[1,1,.5],[1,4,.57],[1,5,.51],[3,4,.44],[1,2,.65],[3,5,.48]];
+ const curves=specs.map(([p,q,b],k)=>{
+  const a=Math.sqrt(1-b*b),n=64+q*24,pts=new Float32Array(n*3);
+  for(let i=0;i<n;i++){
+   const t=i*TAU/n,u=p*t,v=q*t+.3,d=1/(1-.63*b*Math.sin(v));
+   pts[3*i]=a*d*Math.cos(u);pts[3*i+1]=a*d*Math.sin(u);
+   pts[3*i+2]=b*d*Math.cos(v);
+   if(k===3){pts[3*i]=Math.cos(t)*.91;pts[3*i+1]=Math.sin(t)*.8;pts[3*i+2]=.38*Math.sin(2*t)}
   }
-  pts.push([0,-1.08,0],[0,1.08,0]);return pts
+  let extent=0;
+  for(let i=0;i<pts.length;i+=3)extent=Math.max(extent,Math.hypot(pts[i],pts[i+1],pts[i+2]));
+  for(let i=0;i<pts.length;i++)pts[i]/=extent;
+  return pts;
  });
- const turn=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
- function planet(tile,k,color,yaw,pitch,highlight,size){
-  const c=tile.ctx,m=size/2,r=size*.335,ca=Math.cos(yaw),sa=Math.sin(yaw),cb=Math.cos(pitch),sb=Math.sin(pitch);
-  const pts=bodies[k].map(([x,y,z])=>{
-   const d=z*ca-x*sa;
-   return {x:m+r*(x*ca+z*sa),y:m+r*(y*cb+d*sb),z:d*cb-y*sb}
-  }).sort((a,b)=>a.x-b.x||a.y-b.y);
-  const hull=[];
-  for(let dir of [1,-1]){
-   const start=hull.length;
-   for(let j=0;j<pts.length;j++){
-    const p=pts[dir===1?j:pts.length-1-j];
-    while(hull.length>=start+2&&turn(hull[hull.length-2],hull[hull.length-1],p)<=0)hull.pop();
-    hull.push(p)
-   }
-   hull.pop()
-  }
-  c.clearRect(0,0,size,size);
-  c.beginPath();for(const p of hull)c.lineTo(p.x,p.y);c.closePath();
-  c.lineJoin='round';c.lineWidth=size*.085;c.strokeStyle=color;c.stroke();c.fillStyle=color;c.fill();
-  if(highlight){c.save();c.translate(m,m);c.scale(1.24,1.24);c.translate(-m,-m);
-   c.beginPath();for(const p of hull)c.lineTo(p.x,p.y);c.closePath();
-   c.strokeStyle=highlight===2?'#ffeac0':'#ffedd4aa';c.lineWidth=size*.033;c.stroke();c.restore()}
-  c.beginPath();for(const p of hull)c.lineTo(p.x,p.y);c.closePath();
-  c.save();c.clip();
-  const light=c.createLinearGradient(m-r*.7,m-r,m+r*.55,m+r);
-  light.addColorStop(0,'#f1ffffaa');light.addColorStop(.38,'#ffffff08');light.addColorStop(1,'#051c35d9');
-  c.fillStyle=light;c.fillRect(0,0,size,size);
-  // A single curved terminator follows the same yaw and tilt as the silhouette.
-  c.translate(m,m);c.rotate(.42+.7*sb);c.beginPath();c.moveTo(0,-1.4*r);
-  c.quadraticCurveTo(1.45*r*sa,0,0,1.4*r);c.lineTo(1.5*r,1.4*r);c.lineTo(1.5*r,-1.4*r);
-  c.fillStyle='#06193644';c.fill();c.restore()
- }
+ const zbuf=new Float32Array(N),edge=new Uint8Array(N),still=matchMedia('(prefers-reduced-motion: reduce)');
+ const tiles=new WeakMap();
  function draw(g,k,color,x,y,r,yaw,pitch,highlight,key,interval=0){
-  const size=g===cx?40:64;
+  const size=g===cx?40:64,mid=size/2,N=size*size,factor=size/64;
   let tile=tiles.get(key);
   if(!tile){
    const canvas=document.createElement('canvas');canvas.width=canvas.height=size;
    const ctx=canvas.getContext('2d');
-   tile={canvas,ctx,last:-Infinity};tiles.set(key,tile);
+   tile={canvas,ctx,im:ctx.createImageData(size,size),last:-Infinity};tiles.set(key,tile);
   }
   if(g===cx&&voiceDisplay.dots&&tile.k!=null){g.drawImage(tile.canvas,x-r,y-r,2*r,2*r);return}
   if(still.matches){yaw=.24;pitch=-.31}
   const now=performance.now(),slot=interval?Math.floor(now/interval+(Number(key.id)||0)*.618):0;
   if(tile.h!==highlight||tile.k!==k||((tile.a!==yaw||tile.b!==pitch)&&(!interval||slot!==tile.last))){
    tile.last=slot;tile.a=yaw;tile.b=pitch;tile.h=highlight;tile.k=k;
-   planet(tile,k,color,yaw,pitch,highlight,size);
+   const pts=curves[k],ca=Math.cos(yaw),sa=Math.sin(yaw),cb=Math.cos(pitch),sb=Math.sin(pitch);
+   const rgb=parseInt(color.slice(1),16),R=rgb>>16,G=rgb>>8&255,B=rgb&255;
+   const data=tile.im.data;data.fill(0);zbuf.fill(-100);if(highlight)edge.fill(0);
+   const width=factor*(k===3?4.7:k===6||k===8?3.35:3.95),w2=width*width;
+   const halo=highlight?width+4*factor:width,outer=halo*halo;
+   for(let j=0;j<pts.length;j+=3){
+    const X=pts[j],Y=pts[j+1],Z=pts[j+2],z=Z*ca-X*sa;
+    const depth=z*cb-Y*sb,scale=22.6*factor/(1-.13*depth);
+    const px=mid+(X*ca+Z*sa)*scale,py=mid+(Y*cb+z*sb)*scale;
+    const right=Math.min(size-1,px+halo),bottom=Math.min(size-1,py+halo);
+    for(let v=Math.max(0,(py-halo)|0);v<=bottom;v++){
+     const dy=v-py;
+     for(let u=Math.max(0,(px-halo)|0);u<=right;u++){
+      const dx=u-px,d2=dx*dx+dy*dy,i=v*size+u;
+      if(highlight&&d2<outer)edge[i]=d2<(width+1.7*factor)**2?2:edge[i]||1;
+      if(d2>w2)continue;
+      const nz=Math.sqrt(w2-d2),h=depth*22*factor+nz;
+      if(h<=zbuf[i])continue;
+      zbuf[i]=h;
+      const dot=Math.max(0,(nz*.76-dy*.53-dx*.37)/width);
+      // Violet transmitted light behind the fold, pale edges on the near side.
+      const surface=nz/width,rim=1-surface;
+      const violet=Math.max(0,.35-.46*depth-.18*dot);
+      const white=52*dot*dot*dot+76*rim*rim;
+      const light=(.77+.27*dot+.09*depth)*(1-violet);
+      const m=i*4;
+      data[m]=R*light+143*violet+white;data[m+1]=G*light+100*violet+white;
+      data[m+2]=B*light+252*violet+white;
+      data[m+3]=(174+58*depth+36*dot+24*rim)*Math.min(1,surface*2.7);
+     }
+    }
+   }
+   if(highlight)for(let i=0;i<N;i++)if(edge[i]===1&&zbuf[i]===-100){
+    const m=i*4;data[m]=255;data[m+1]=244;data[m+2]=255;data[m+3]=highlight===2?230:138;
+   }
+   tile.ctx.putImageData(tile.im,0,0);
   }
   g.drawImage(tile.canvas,x-r,y-r,2*r,2*r);
  }
  return {draw};
 })();
+// Shared soft light per oscillator. No per-voice gradient allocations on the field.
+const voiceVeils20=new Map();
+function voiceVeil20(color){
+ let c=voiceVeils20.get(color);
+ if(c)return c;
+ c=document.createElement('canvas');c.width=c.height=72;
+ const g=c.getContext('2d'),v=g.createRadialGradient(36,36,0,36,36,36);
+ v.addColorStop(0,color);v.addColorStop(.28,color+'aa');v.addColorStop(.54,'#9472fc4a');v.addColorStop(1,'#8156ff00');
+ g.fillStyle=v;g.fillRect(0,0,72,72);voiceVeils20.set(color,c);return c
+}
 const twistMotion=new WeakMap();
 function drawTwistedVoice(v,x,y,r,t,color,luminance,release,selected,motion){
  let a=twistMotion.get(v);
@@ -2761,16 +2781,15 @@ function drawTwistedVoice(v,x,y,r,t,color,luminance,release,selected,motion){
  a.t=t;a.x=x;a.y=y;a.age+=dt;
  const light=window.speakerLight645?.(v)||0;
  const grow=still||state.freeze?1:1-(1-Math.min(1,(v.liveAdsr?Math.max(a.age,state.audio.currentTime-v.liveAdsr.startedAt)/.045:a.age/.32)))**3;
- const radius=(r+6.65+1.6*luminance)*grow*(phone18.matches?.67:.82);
+ const radius=(r+6.65+1.6*luminance)*grow*(phone18.matches?.75:.91);
  // Fold the projected meridians slowly, using the existing tile refresh cadence.
  const fold=still?0:Math.sin(a.yaw*1.6+(Number(v.id)||0)*.7);
  cx.save();cx.translate(x,y);cx.scale(1+.045*fold,1-.045*fold);cx.translate(-x,-y);
  cx.save();cx.globalAlpha*=release*Math.min(1,.75+.32*luminance+.35*light);
  const busy=state.voices.length>28,active=selected||Math.abs(a.dx)+Math.abs(a.dy)>.018;
  MottaTwist.draw(cx,Math.max(0,SPAWN_WAVES.indexOf(v.wave)),color,x,y,radius,a.yaw-.65*(1-grow),a.pitch+.29*fold,selected?2:v.liveAdsr?1:0,v,grow<1?0:active?(busy?40:state.voices.length>12?28:0):busy?83:32);
- cx.restore();
  if(light>0){cx.globalAlpha*=Math.min(1,light);cx.fillStyle='white';cx.beginPath();cx.arc(x,y,2.6,0,6.29);cx.fill()}
- cx.restore();
+ cx.restore();cx.restore();
 }
 const SPAWN_WAVES=['pulse','sawtooth','triangle','sine','square','softsaw','organ','pwm','fm'];
 let waveBag=[],spawnMix=[];
@@ -4013,19 +4032,24 @@ function drawFieldLabels(t){
  // Played notes can use spare label space but cannot change the persistent layout.
  const persistentCount=state.voices.reduce((n,v)=>n+(!v.liveAdsr),0);
  pendingLabels.sort((a,b)=>Number(!!a.v.liveAdsr)-Number(!!b.v.liveAdsr)||b.priority-a.priority);
- for(const q of pendingLabels)planetTelemetry(q.v,q.x,q.y,t,q.priority>0,q.v.liveAdsr?state.voices.length:persistentCount,q.alpha);
+ const play=document.body.classList.contains('living-preview');
+ for(const q of pendingLabels){
+  const focus=q.priority===2||q.selected&&(!play||state.selected.size<=3);
+  planetTelemetry(q.v,q.x,q.y,t,focus,q.v.liveAdsr?state.voices.length:persistentCount,q.alpha,play);
+ }
  pendingLabels.length=0;
 }
 
 const waveCodes12={pulse:'PLS',sawtooth:'SAW',triangle:'TRI',sine:'SIN',square:'SQR',softsaw:'SSW',organ:'ORG',pwm:'PWM',fm:'FM'};
-function planetTelemetry(v,x,y,t,selected,count,visibility=1){
+function planetTelemetry(v,x,y,t,selected,count,visibility=1,play=false){
  if(!visualDetail.on||visibility<.014)return;
  // A compact readout follows the actual fractional pitch, not the nearest fixed chord tone.
- const note=midiName(v.midi),hz=midiHz(v.midi),cents=Math.round((v.midi-Math.round(v.midi))*100);
+ const brief=play&&!selected;
+ const note=midiName(v.midi),hz=brief?0:midiHz(v.midi),cents=Math.round((v.midi-Math.round(v.midi))*100);
  const centsText=(cents>=0?'+':'')+cents.toString()+'c';
  const compact=count>18&&!selected;
  const tag=waveCodes12[v.wave]||'';
- const text=note+' '+tag+(compact?' '+hz.toFixed(1):' '+centsText+' · '+hz.toFixed(1)+'Hz');
+ const text=note+' '+tag+(brief?'':compact?' '+hz.toFixed(1):' '+centsText+' · '+hz.toFixed(1)+'Hz');
  cx.save();cx.textAlign='center';cx.font=(selected?'10':'9')+'px ui-monospace,SFMono-Regular,Consolas,monospace';
  const side=((Number(v.id)||0)%2===0)?-1:1;
  const alpha=(selected?.90:count>22?.34:.62)*visibility;
@@ -4191,7 +4215,7 @@ for(let i=0;i<lensPlanets.length;i++){
 }
 const lensStrength=Math.max(0,Math.min(1,state.gravity||0));
 const introGrid=state.introBirth==null?(document.body.classList.contains("constil-started")?1:0):clamp((t-state.introBirth)/4200,0,1);
-cx.save();cx.globalAlpha=introGrid*introGrid*(3-2*introGrid);
+cx.save();cx.globalAlpha=introGrid*introGrid*(3-2*introGrid)*(document.body.classList.contains("living-preview")?.76:1);
 const frameChordNotes=new Set(chordNotes());
 // The vignette is static between resizes.
 let haze=paintScene.haze12;
@@ -4370,7 +4394,7 @@ const response=stillSky.matches||window.quietMotion64?0:(luminance-.76);
 const r=(selected?7.2:v.liveAdsr?6:state.keyboard.playing?4.6:5.7)+response*(v.liveAdsr?2.3:1.55);
 if(state.keyboard.playing&&!selected&&!v.liveAdsr)cx.globalAlpha*=.78;
 const chordGlow=clamp(1-(t-state.visualChordAt)/1150,0,1);if(chordGlow>0&&!v.releaseAt){cx.beginPath();cx.arc(x,y,r+8+12*(1-chordGlow),0,Math.PI*2);cx.strokeStyle='rgba(163,221,202,'+(chordGlow*chordGlow*.35).toFixed(3)+')';cx.lineWidth=1.2;cx.stroke()}// Soft planetary atmosphere: wider/brighter for more motion, quiet at zero drift.
-if(dotMix<1&&!selected&&motionVisual>.015){const ringR=r+4+motionVisual*9,oscillation=.85+.15*Math.sin(t*.0011+v.phase);cx.beginPath();cx.arc(x,y,ringR,0,2*Math.PI);cx.strokeStyle='rgba(134,191,195,'+(clamp((1-dotMix)*(.035+motionVisual*.08),0,.24)*oscillation*releaseVisual).toFixed(3)+')';cx.lineWidth=1+motionVisual*1.6;cx.stroke();}
+if(dotMix<1&&!selected&&motionVisual>.015){const ringR=r+4+motionVisual*9,oscillation=.85+.15*Math.sin(t*.0011+v.phase);cx.beginPath();cx.arc(x,y,ringR,0,2*Math.PI);cx.strokeStyle='rgba(134,191,195,'+(clamp((1-dotMix)*(.016+motionVisual*.045),0,.24)*oscillation*releaseVisual).toFixed(3)+')';cx.lineWidth=1+motionVisual*1.6;cx.stroke();}
 const planetColor=WAVE_COLORS[v.wave]||WAVE_COLORS.pulse
 const mix=voiceDisplay.dots&&!twistMotion.has(v)?1:dotMix;
 if(links18&&v.density&&visualFade>.025&&!v.releaseAt&&lines18<7){
@@ -4401,9 +4425,10 @@ if(mix<1){
 cx.save();cx.globalAlpha*=1-mix;
 // The oscillator hue survives even at modest voice levels; the atmospheric halo stays gentle.
 cx.save()
-const veil=cx.createRadialGradient(x,y,r*.25,x,y,r+11)
-veil.addColorStop(0,planetColor);veil.addColorStop(.52,planetColor);veil.addColorStop(1,'transparent')
-cx.globalAlpha*=releaseVisual*(.12+.19*luminance);cx.fillStyle=veil;cx.fillRect(x-r-11,y-r-11,r*2+22,r*2+22);cx.restore()
+const drift20=stillSky.matches||window.quietMotion64||state.freeze?0:Math.sin(t*.00135+v.phase);
+const span20=(r+14+drift20*1.6)*(phone18.matches?.83:1);
+cx.globalAlpha*=releaseVisual*(.15+.19*luminance+.027*drift20);
+cx.drawImage(voiceVeil20(planetColor),x-span20,y-span20,2*span20,2*span20);cx.restore()
 drawTwistedVoice(v,x,y,r,t,planetColor,luminance,releaseVisual,selected,motionVisual);cx.restore();
 }
 if(strike>.035){
@@ -5045,7 +5070,7 @@ document.querySelectorAll('[data-quick-harmony]').forEach(b=>b.setAttribute('ari
 $('xMapping').onchange=e=>{state.xMapping=e.target.value;updateWorkstation()};$('yMapping').onchange=e=>{state.yMapping=e.target.value;$('yMappingStatus').textContent=e.target.options[e.target.selectedIndex].text;updateWorkstation()};
 for(const axis of ['x','y']){$(axis+'Depth').oninput=e=>{state[axis+'Depth']=Number(e.target.value)/100;$(axis+'DepthO').textContent=e.target.value+'%'}};
 
-const WAVE_COLORS={pulse:'#61f2ce',sawtooth:'#ffb875',triangle:'#b4a0ff',sine:'#55bfff',square:'#ff8197',softsaw:'#e6df94',organ:'#a3e5fa',pwm:'#9aea85',fm:'#ee98dc'};
+const WAVE_COLORS={pulse:'#71e4d8',sawtooth:'#f2b6cb',triangle:'#b199ff',sine:'#70cfff',square:'#e398eb',softsaw:'#e5d4ac',organ:'#a4b4ff',pwm:'#98e4bd',fm:'#d1a7ff'};
 const QUALITY_NAMES={minor:'Minor',major:'Major',penta:'Pentatonic',fifths:'Fifths',maj7:'Major 7',min7:'Minor 7',sus2:'Sus2',sus4:'Sus4',dim:'Diminished'};
 for(let m=0;m<12;m++){const o=document.createElement('option');o.value=String(m);o.textContent=NOTES[m];$('editStepRoot').append(o)}
 for(const key of Object.keys(QUALITY_NAMES)){const o=document.createElement('option');o.value=key;o.textContent=QUALITY_NAMES[key];$('editStepQuality').append(o)}
@@ -6443,6 +6468,7 @@ window.addEventListener('blur',()=>{shapePhysicalKeys.clear();for(const key of [
  const ns='http://www.w3.org/2000/svg';
  for(const button of document.querySelectorAll('.wave-console button[data-main-wave]')){
   const type=button.dataset.mainWave;if(!paths[type])continue;
+  button.style.setProperty('--voice-ink',WAVE_COLORS[type]);
   const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 80 36');svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('class','osc-glyph');svg.setAttribute('aria-hidden','true');
   const track=document.createElementNS(ns,'g');track.setAttribute('class','osc-wave-track');track.setAttribute('transform','translate(0 0)');
   for(let i=-1;i<=2;i++){
@@ -18499,4 +18525,13 @@ html body #adsrSculpture .stage15 small{font:11px system-ui;color:#95d7c2;width:
  html body.living-preview.constil-started #livingNav button:not(:disabled):not([aria-disabled=true]){opacity:1!important}
  html body.living-preview #playTools button:not(:disabled){min-height:36px}
 }
+</style><style>
+/* Reserve full colour for choices the player is using or inspecting. */
+html body .wave-console button[data-main-wave]:not([aria-pressed=true]):not(:hover,:focus-visible,.char-dragging,.show-twist,.wave-live){
+ --wave-color:#94b1b8!important;
+ --wave-color:color-mix(in srgb,var(--voice-ink) 32%,#94b1b8)!important;
+ box-shadow:none!important
+}
+html body .wave-console button[data-main-wave] .osc-glyph{filter:none}
+html body .wave-console button[data-main-wave][aria-pressed=true]{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--wave-color) 45%,transparent)}
 </style></body></html>
