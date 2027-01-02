@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="description" content="Play constil8t0R, a spatial synthesizer by Motta Space. Shape chords, build grooves and record loops in your browser."><meta property="og:title" content="constil8t0R · Spatial Harmonic Synthesizer"><meta property="og:type" content="website"><meta property="og:description" content="Draw constellations of sound, play chords and record loops. Open beta by Motta Space."><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.7.24 beta"><title>constil8t0R v6.7.24 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.7.24', donationURL:''});
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="description" content="Play constil8t0R, a spatial synthesizer by Motta Space. Shape chords, build grooves and record loops in your browser."><meta property="og:title" content="constil8t0R · Spatial Harmonic Synthesizer"><meta property="og:type" content="website"><meta property="og:description" content="Draw constellations of sound, play chords and record loops. Open beta by Motta Space."><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.7.25 beta"><title>constil8t0R v6.7.25 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.7.25', donationURL:''});
 </script>
 <script id="v6161-platform-gate">
 (()=>{
@@ -2707,6 +2707,13 @@ function bank22(a){
    if(kind==='ramp')mag=Math.pow(.984,n-1)/n;
    if(kind==='softsaw'){mag=Math.pow(.77,n-1)/n;phase=n===1?0:.68*Math.sin(n*2.7)}
    if(kind==='organ'){mag=({1:1,2:.37,3:.17,4:.13,5:.045,6:.068,8:.072,12:.026})[n]||0;phase=n===1?0:n*.72}
+   // Mild upper partial dispersion, with the fundamental and pure sine left intact.
+   // Bake the spectral contour once. Keep the existing per-family energy budget.
+   if(n>1&&kind!=='triangle'){
+    const air=n/(n+7),smooth=n/(n+30);
+    mag*=1+(kind==='softsaw'?.46:kind==='organ'?.24:.19)*air-.30*smooth*smooth;
+    phase+=air*(kind==='organ'?.21:.51)*Math.sin(1.63*n+.11*n*n)
+   }
    energy+=mag*mag;re[n]=mag*Math.sin(phase);im[n]=mag*Math.cos(phase)
   }
   const trim=(kind==='ramp'?.59:.84)/Math.sqrt(energy);
@@ -3167,7 +3174,12 @@ function soundVoice(v,dt,cloudVoices){if(v.dead)return;if(!state.polyphony.lastA
  const now=state.audio.currentTime,t=performance.now();
  motionPitch(v,dt,t);
  const baseHz=schedulePitch(v,now);
- if(v.fmOsc){v.fmGain.gain.setTargetAtTime(baseHz*(.08+v.character*1.35)*(.85+.15*Math.sin(t*.0008+v.phase)),now,.12)}
+ if(v.fmOsc){
+  const depth=baseHz*(.08+v.character*1.35)*(.85+.15*Math.sin(t*.0008+v.phase));
+  if(!(Math.abs(depth-v.fmDepth25)<depth*.002)){
+   v.fmGain.gain.setTargetAtTime(depth,now,.12);v.fmDepth25=depth
+  }
+ }
  if(state.fx.subAmount>0&&!v.subOsc)attachSub22(v);
  if(v.widthTime)width22(v,now);
  const edgeWet=state.edgeEchoOn?Math.pow(Math.abs(v.pan),1.45)*state.edgeEchoAmount:0;
@@ -3192,7 +3204,9 @@ function soundVoice(v,dt,cloudVoices){if(v.dead)return;if(!state.polyphony.lastA
  }
  const color21=v.wave==='organ'||v.wave==='softsaw'||v.wave==='triangle';
  const detail21=color21?1+.24*Math.exp(-Math.max(0,now-v.createdAt)/.32)+.085*Math.sin(now*.91+v.phase2):1;
- const cutoff23=brightness*detail21*v.tone*bloomFilter*(1+(.05+v.character*.65)*Math.sin(t*.00015+v.phase));
+ // Partial key tracking leaves space under low chords and opens the top octave.
+ const track25=clamp(.97+.011*(v.midi-55),.85,1.34);
+ const cutoff23=brightness*track25*detail21*v.tone*bloomFilter*(1+(.05+v.character*.65)*Math.sin(t*.00015+v.phase));
  const high=clamp((v.midi-60)/30,0,1),attack=clamp((now-v.createdAt)/Math.max(.005,v.attackDuration??state.envelope.attack),0,1);
  let articulation=1;
  if(v.triggerAt!=null){const elapsed=now-v.triggerAt;
@@ -4477,11 +4491,20 @@ const ampVisual=clamp(Math.sqrt(Math.max(0,v.level)*linkedAudioEnvelope*releaseV
 const luminance=clamp(.08+.76*ampVisual,0,1);
 const motionVisual=clamp((v.driftDepth||0)*(.25+.75*state.motion),0,2.2);
 const response=stillSky.matches||window.quietMotion64?0:(luminance-.76);
-const r=(selected?7.2:v.liveAdsr?6:state.keyboard.playing?4.6:5.7)+response*(v.liveAdsr?2.3:1.55);
+// Pointer feedback begins on the first frame and settles on the audio-independent UI clock.
+const on25=selected&&v.releaseAt==null;
+const reduced25=stillSky.matches||window.quietMotion64;
+let focus25=0;
+if(on25||v.focus25){
+ const elapsed=Math.max(0,t-(v.focusAt25??t));
+ focus25=reduced25?+on25:on25?1-(1-Math.max(.52,v.focus25||0))*Math.exp(-elapsed/39):(v.focus25||0)*Math.exp(-elapsed/60);
+ v.focusAt25=t;v.focus25=focus25<.025?0:focus25
+}else v.focusAt25=t;
+const r=(v.liveAdsr?6:state.keyboard.playing?4.6:5.7)+response*(v.liveAdsr?2.3:1.55);
 if(state.keyboard.playing&&!selected&&!v.liveAdsr)cx.globalAlpha*=.78;
 const chordGlow=clamp(1-(t-state.visualChordAt)/1150,0,1);if(chordGlow>0&&!v.releaseAt){cx.beginPath();cx.arc(x,y,r+8+12*(1-chordGlow),0,Math.PI*2);cx.strokeStyle='rgba(163,221,202,'+(chordGlow*chordGlow*.35).toFixed(3)+')';cx.lineWidth=1.2;cx.stroke()}// Soft planetary atmosphere: wider/brighter for more motion, quiet at zero drift.
 if(voiceDisplay.mode==="3D"&&dotMix<1&&!selected&&motionVisual>.015){const ringR=r+4+motionVisual*9,oscillation=.85+.15*Math.sin(t*.0011+v.phase);cx.beginPath();cx.arc(x,y,ringR,0,2*Math.PI);cx.strokeStyle='rgba(134,191,195,'+(clamp((1-dotMix)*(.016+motionVisual*.045),0,.24)*oscillation*releaseVisual).toFixed(3)+')';cx.lineWidth=1+motionVisual*1.6;cx.stroke();}
-const focused22=selected;
+const focused22=focus25>.02;
 const planetColor=focused22?(WAVE_COLORS[v.wave]||WAVE_COLORS.pulse):'#bad1d2'
 const mix=voiceDisplay.mode==='Auto'||(voiceDisplay.dots&&!twistMotion.has(v))?1:dotMix;
 if(links18&&v.density&&visualFade>.025&&!v.releaseAt&&lines18<7){
@@ -4506,7 +4529,15 @@ if(links18&&v.density&&visualFade>.025&&!v.releaseAt&&lines18<7){
 }
 if(visualFade>.01)contacts.push({x,y,color:planetColor,alpha:visualFade*releaseVisual});
 if(mix>0){
- drawDot681(cx,planetColor,x,y,(focused22?2*r:r+6),false,false,mix*releaseVisual*(.54+.46*luminance))
+ const size25=r+6+.8*focus25;
+ drawDot681(cx,planetColor,x,y,size25,false,false,mix*releaseVisual*(.54+.46*luminance));
+ // A single glint travels around the lit face. No extra canvas layers or blur.
+ if(!reduced25&&visualFade>.1&&state.voices.length<=32){
+  if(!state.freeze)v.spin25=t*.0011+v.phase+v.pan*4;
+  const a=v.spin25??v.phase;
+  cx.save();cx.globalAlpha*=mix*visualFade*releaseVisual*(.23+.16*Math.cos(a));
+  cx.fillStyle='#edffff';cx.beginPath();cx.arc(x+size25*.23*Math.sin(a),y+size25*(.075*Math.cos(a)-.11),.88,0,Math.PI*2);cx.fill();cx.restore()
+ }
 }
 if(mix<1){
 cx.save();cx.globalAlpha*=1-mix;
@@ -4518,7 +4549,7 @@ cx.globalAlpha*=releaseVisual*(.15+.19*luminance+.027*drift20);
 cx.drawImage(voiceVeil20(planetColor),x-span20,y-span20,2*span20,2*span20);cx.restore()
 drawTwistedVoice(v,x,y,r,t,planetColor,luminance,releaseVisual,selected,motionVisual);cx.restore();
 }
-if(selected&&!v.releaseAt)rings24.push({x,y,color:planetColor,r:10.5+(1-mix)*4});
+if(focused22)rings24.push({x,y,color:planetColor,alpha:focus25,r:mix*((r+6+.8*focus25)*.43+2.35)+(1-mix)*(r+7.8)*(phone18.matches?.79:.96)+.8*(1-focus25)});
 if(strike>.035){
  const extent=5+13*strike;
  cx.save();cx.globalAlpha*=Math.min(.85,strike);cx.strokeStyle='#fff2da';cx.lineWidth=1;
@@ -4566,9 +4597,9 @@ if(rings24.length){
  cx.save();cx.globalAlpha=1;
  for(const p of rings24){
   cx.beginPath();cx.arc(p.x,p.y,p.r,0,Math.PI*2);
-  cx.lineWidth=3.5;cx.strokeStyle='rgba(4,14,22,.86)';cx.stroke();
-  cx.lineWidth=1.5;cx.strokeStyle='#c2f5eb';cx.stroke();
-  cx.beginPath();cx.arc(p.x,p.y,3.7,0,Math.PI*2);cx.fillStyle=p.color;cx.fill()
+  cx.globalAlpha=p.alpha;cx.lineWidth=2.3;cx.strokeStyle='rgba(4,14,22,.62)';cx.stroke();
+  cx.lineWidth=1.1;cx.strokeStyle='rgba(201,243,235,.88)';cx.stroke();
+  cx.globalAlpha*=.54;cx.beginPath();cx.arc(p.x,p.y,3,0,Math.PI*2);cx.fillStyle=p.color;cx.fill()
  }
  cx.restore()
 }
@@ -4659,7 +4690,7 @@ function drawDot681(g,color,x,y,r,selected,live,alpha){
  let tile=dotSprites.get(key);
  if(!tile){
   tile=document.createElement('canvas');tile.width=tile.height=64;
-  const c=tile.getContext('2d'),grad=c.createRadialGradient(28,26,1,32,32,30);
+  const c=tile.getContext('2d'),grad=c.createRadialGradient(32,32,1,32,32,30);
   grad.addColorStop(0,'white');grad.addColorStop(.22,color);grad.addColorStop(.39,color+'bb');
   grad.addColorStop(.45,color+'42');grad.addColorStop(1,color+'00');
   c.fillStyle=grad;c.fillRect(0,0,64,64);
@@ -7553,6 +7584,10 @@ function jamCountGesture(button){
 
   surface.addEventListener('pointerdown',e=>{
    if(e.button!==0)return;e.preventDefault();e.stopPropagation();
+   // The touch rail is transparent. Even over the handle, Select can recover a voice.
+   if(e.pointerType==='touch'&&state.xyTool==='select'&&hit(canvasPt(e))){
+    sky.dispatchEvent(new PointerEvent('pointerdown',e));return
+   }
    if(gesture)return;target=Number(source.value);gesture={id:e.pointerId,y:e.clientY,x:e.clientX,tap:surface!==wheel};
    wheel.focus({preventScroll:true});wheel.classList.add('engaged');surface.setPointerCapture(e.pointerId);
   });
@@ -10965,7 +11000,15 @@ body.living-preview #capacityRow{display:flex;align-items:center;gap:12px;font:5
   back.hidden=!detail||detail==="Grain field"||isEdge(open);
   inspector.querySelector('strong').textContent=detail||open[0].toUpperCase()+open.slice(1);
   if(detail==='Grain field')borrow('.proximity-panel');
-  else if(isEdge(open)){borrow('.performance-rail.'+(open==='edgeFX'?'right':'left'));setupEdgeSections();}
+  else if(isEdge(open)){
+   borrow('.performance-rail.'+(open==='edgeFX'?'right':'left'));
+   if(open==='edgeTone'&&matchMedia('(pointer:coarse)').matches){
+    const rail=content.querySelector('.performance-rail.left');
+    borrow('#touchPalette .rail-group:has(.wave-console)',rail);
+    rail.querySelector('.rail-pages button')?.click()
+   }
+   setupEdgeSections()
+  }
   else if(detail)borrow('#panel-'+detail.toLowerCase());
   else if(open==='perform'){dockPerformance(true);borrow('#livingPerformance')}
   else if(open==='harmony')harmony();
@@ -10993,6 +11036,8 @@ body.living-preview #capacityRow{display:flex;align-items:center;gap:12px;font:5
   if(key==='edgeFX'||open==='edgeFX')inspector.querySelector('header').title=key==='edgeFX'?'Studio effects':'Drag to move · Double-click to dock';
   inspector.classList.toggle('edgeFX',key==='edgeFX');
   inspector.classList.toggle('edgeTone',key==='edgeTone');
+  quick25.firstChild.setAttribute('aria-expanded',String(key==='edgeTone'));
+  quick25.lastChild.setAttribute('aria-expanded',String(key==='edgeFX'));
   for(const trigger of [fxEdge,fxTouch])trigger.setAttribute('aria-expanded',String(key==='edgeFX'));
   if(changed&&detail==='Grain field')grain.hidden=true;
   open=key;detail=sub;setPin(!!key&&pin);
@@ -11182,6 +11227,17 @@ body.living-preview #capacityRow{display:flex;align-items:center;gap:12px;font:5
   };
   return b;
  }
+ const quick25=document.createElement('div');
+ quick25.id='touchMix25';quick25.setAttribute('role','group');quick25.setAttribute('aria-label','Instrument panels');
+ for(const [name,key,title] of [['OSC','edgeTone','Voice & performance'],['FX','edgeFX','Sound & routing']]){
+  const b=document.createElement('button');b.type='button';b.textContent=name;b.title=title;b.setAttribute('aria-label',name+' · '+title);
+  b.setAttribute('aria-controls',inspector.id);b.setAttribute('aria-expanded','false');
+  b.onclick=()=>{dismissMenu();leaveEdge();cancelClose();edgeAuto=false;previousFX=null;
+   if(open===key)closeInspector(true);else choose(key,true,title)
+  };
+  quick25.append(b)
+ }
+ body.append(quick25);
  function isEdge(key){return key==='edgeFX'||key==='edgeTone'}
  let previousFX=null,edgeTimer=0,edgeY=0,edgeAuto=false,edgeDrag=false,edgeClose=0,edgeFade=0,edgePending=null,edgeAnimation=null;
  const fxEdge=fxTrigger('fxEdge',body),fxTouch=fxTrigger('fxTouch',document.createDocumentFragment());
@@ -18732,4 +18788,19 @@ html body.constil-started #voiceMiniEdit.voice-mini-edit.context149-open:not([hi
 #voiceMiniEdit #voiceMiniTitle{color:#c2f5eb!important;font-weight:650;letter-spacing:.07em}
 html body.constil-started #playTools button[data-quick="select"].active,html body.constil-started #playTools button[data-play=select][aria-pressed=true]{background-color:#376760!important;box-shadow:inset 0 0 0 1px #83bfb4!important;color:#ecfffa!important}
 #steps650 button.changing24{box-shadow:inset 0 -2px #a4e8d8!important}
+</style><style>
+#touchMix25{display:none}
+@media(pointer:coarse){
+ html body.constil-started .stage-center .gravity-wheel.stellar[role=slider],html body.constil-started .stage-center .gravity-wheel.stellar[role=slider] *{pointer-events:none!important}
+ body.living-preview.constil-started:not(.panels-muted):not(.constil-await-cluster) #touchMix25{
+ display:flex;position:fixed;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:90;gap:4px}
+ html body #touchMix25 button{width:53px;height:40px;padding:0;border:1px solid #385051;border-radius:7px;color:#c5dedc;background:#142326;font:600 11px system-ui;letter-spacing:.1em;touch-action:manipulation}
+ html body #touchMix25 button[aria-expanded=true]{background:#29514e;border-color:#82c3b9;color:#effffc}
+ html body.living-preview #livingInspector:is(.edgeTone,.edgeFX) #inspectContent{overflow-y:auto!important;min-height:0}
+ html body.living-preview #livingInspector.edgeTone .wave-console button[data-main-wave]{min-height:44px!important}
+ html body.living-preview #livingInspector:is(.edgeTone,.edgeFX) .rail-pages button{min-height:36px!important}
+ @media(max-height:500px){
+ html body.living-preview #livingInspector:is(.edgeTone,.edgeFX){top:54px!important;max-height:calc(100dvh - 112px)!important}
+ }
+}
 </style></body></html>
