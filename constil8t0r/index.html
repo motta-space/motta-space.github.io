@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="description" content="Play constil8t0R, a spatial synthesizer by Motta Space. Shape chords, build grooves and record loops in your browser."><meta property="og:title" content="constil8t0R · Spatial Harmonic Synthesizer"><meta property="og:type" content="website"><meta property="og:description" content="Draw constellations of sound, play chords and record loops. Open beta by Motta Space."><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.7.22 beta"><title>constil8t0R v6.7.22 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.7.22', donationURL:''});
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="description" content="Play constil8t0R, a spatial synthesizer by Motta Space. Shape chords, build grooves and record loops in your browser."><meta property="og:title" content="constil8t0R · Spatial Harmonic Synthesizer"><meta property="og:type" content="website"><meta property="og:description" content="Draw constellations of sound, play chords and record loops. Open beta by Motta Space."><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.7.23 beta"><title>constil8t0R v6.7.23 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.7.23', donationURL:''});
 </script>
 <script id="v6161-platform-gate">
 (()=>{
@@ -1752,7 +1752,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  function reflect681(){
   const v=voiceDisplay
   for(const b of q('#forms681').children)b.setAttribute('aria-pressed',String(b.textContent===v.mode))
-  q('#status681').textContent=v.mode==='Auto'?'Auto highlights individual selections. '+(v.dots?'Dots under load.':'Quiet points at rest.'):'Dots reduce drawing work. Voice sound stays the same.'
+  q('#status681').textContent=v.mode==='Auto'?'Auto · Quiet points with selection marks.':'Dots reduce drawing work. Voice sound stays the same.'
   const limit=activeVoiceLimit()
   caps681.replaceChildren()
   for(const n of [16,24,40,48,64,76,128])if(n<=deviceLimit681()||n===76&&supportsHighPolyphony()||n===limit)caps681.add(new Option(n+(n>64?' · Extended':''),n))
@@ -2217,6 +2217,10 @@ class ConstellationCloud extends AudioWorkletProcessor {
    if(d.type==='activity')this.activity=Math.max(.15,Math.min(1,+d.value||0));
    if(d.type==='spread')this.spread=Math.max(0,Math.min(1,+d.value||0));
    if(d.type==='hold'){this.holdPending=!!d.on;if(this.holdPending!==this.freeze)this.fadeMode=1;else if(this.fadeMode===1)this.fadeMode=2;}
+   if(d.type==='field23'){
+    this.sizeSec=d.grainSec;this.rate=d.rate;this.density=d.density;this.jitter=d.jitter;
+    this.activity=Math.max(.15,d.activity);this.spread=d.spread
+   }
    if(d.type==='fx2mode')this.fx2Mode=!!d.on;
   };
  }
@@ -2230,9 +2234,12 @@ class ConstellationCloud extends AudioWorkletProcessor {
   if(this.grains.length>=10)return;
   const distance=this.random(),flavor=this.fx2Mode?this.random():1;
   const reverse=flavor<.105;
-  const ratio=reverse?.75:flavor<.195?1.5:flavor<.26?2:1;
+  // Small opposing offsets on alternating captured fragments; the source pitch stays fixed.
+  let satin=1;
+  if(this.fx2Mode&&flavor>=.26){this.detune23=!this.detune23;satin=this.detune23?1.00347:.99654}
+  const ratio=reverse?.75:flavor<.195?1.5:flavor<.26?2:satin;
   const speed=this.rate*ratio*(1+(this.random()-.5)*this.jitter*.012);
-  if(ratio!==1)len=Math.max(128,Math.round(len*(reverse?.67:.48)));
+  if(flavor<.26)len=Math.max(128,Math.round(len*(reverse?.67:.48)));
   // Bound the entire read span, including the moving write head during reverse.
   len=Math.min(len,Math.floor((this.recorded-256)/Math.max(1.3,speed*1.4,reverse?speed+1:0)));
   if(len<128)return;
@@ -2582,7 +2589,7 @@ function startAudio(){
    window.prepareSpatial647?.(a).catch(()=>{});
    if(!a.createStereoPanner)throw Error('Stereo panning unavailable');
    state.fx={...previous.fx};
-   bank22(a);buildAudioGraph(a);
+   bank22(a);buildAudioGraph(a);window.warmCapture23?.(a);
    a.addEventListener('statechange',()=>{
     if(state.audio!==a||unlockedContext!==a)return;
     if(a.state==='running')recover17();else markPause17();
@@ -3077,7 +3084,7 @@ function liveAdsrEnvelope(v,now){
 }
 // An unchanged target continues its exponential ramp in Web Audio.
 function sendLevel(send,value,now,seconds){
- if(!send||send.lastLevel===value||value!==0&&Math.abs(send.lastLevel-value)<.00002)return;
+ if(!send||send.lastLevel===value||value!==0&&Math.abs(send.lastLevel-value)<Math.max(.00002,Math.abs(value)*.003))return;
  send.gain.setTargetAtTime(value,now,seconds);
  send.lastLevel=value;
 }
@@ -3185,7 +3192,7 @@ function soundVoice(v,dt,cloudVoices){if(v.dead)return;if(!state.polyphony.lastA
  }
  const color21=v.wave==='organ'||v.wave==='softsaw'||v.wave==='triangle';
  const detail21=color21?1+.24*Math.exp(-Math.max(0,now-v.createdAt)/.32)+.085*Math.sin(now*.91+v.phase2):1;
- v.filter.frequency.setTargetAtTime(clamp(brightness*detail21*v.tone*bloomFilter*(1+(.05+v.character*.65)*Math.sin(t*.00015+v.phase)),100,15000),now,.035);
+ const cutoff23=brightness*detail21*v.tone*bloomFilter*(1+(.05+v.character*.65)*Math.sin(t*.00015+v.phase));
  const high=clamp((v.midi-60)/30,0,1),attack=clamp((now-v.createdAt)/Math.max(.005,v.attackDuration??state.envelope.attack),0,1);
  let articulation=1;
  if(v.triggerAt!=null){const elapsed=now-v.triggerAt;
@@ -3208,7 +3215,7 @@ function soundVoice(v,dt,cloudVoices){if(v.dead)return;if(!state.polyphony.lastA
  // The audio-rate gate already applies attack. Keep the slower controls independent.
  v.baseLevel=.072*v.level*(1-.45*high)*(v.liveAdsr?articulation*bloomGain*historyGain:v.baseVisual)*state.polyphony.gain;
  const shaped=pulseLevel663(v,waveAmp);const level=v.baseLevel*noteAmp*(scheduled?1:v.liveAdsr?.18+.82*shaped:shaped);
- if(!v.releaseAt)v.gain.gain.setTargetAtTime(level,now,v.liveAdsr&&now-v.liveAdsr.startedAt<Math.max(.06,v.liveAdsr.attack+.025)? .003 : v.density?.012:.045);
+ if(!v.releaseAt&&(level===0?v.prevGain23!==0:!(Math.abs(level-v.prevGain23)<.00001))){v.prevGain23=level;v.gain.gain.setTargetAtTime(level,now,v.liveAdsr&&now-v.liveAdsr.startedAt<Math.max(.06,v.liveAdsr.attack+.025)? .003 : v.density?.012:.045);}
  if(v.subGain)v.subGain.gain.setTargetAtTime(level*state.fx.subAmount*.65,now,v.liveAdsr&&now-v.liveAdsr.startedAt<Math.max(.06,v.liveAdsr.attack+.025)? .006 : .12);
  // Local proximity influence, with a smoothing clock per voice. All voices can respond,
  // including overlapping constellations or scenes imported from the old A/B format.
@@ -3244,16 +3251,20 @@ function soundVoice(v,dt,cloudVoices){if(v.dead)return;if(!state.polyphony.lastA
  sendLevel(v.proximitySend,influence*sendTrim,now,.18);
  // Small temporary stereo push; never changes base pan, pitch or constellation geometry.
  const push=clamp(dx*influence*.075,-.035,.035);
- const pan681=clamp(v.pan+push,-1,1);if(v.lastPan681!==pan681){v.panner.pan.setTargetAtTime(pan681,now,.11);v.lastPan681=pan681}
+ const pan681=clamp(v.pan+push,-1,1);if(!(Math.abs(v.lastPan681-pan681)<.00025)){v.panner.pan.setTargetAtTime(pan681,now,.11);v.lastPan681=pan681}
  // Existing FX stay available; high orbit increases three layers sequentially.
  const rise=(from,to)=>{const a=clamp((wetness-from)/(to-from),0,1);return a*a*(3-2*a)};
  sendLevel(v.shimmerSend,(state.fx.shimmer?state.fx.shimmerAmount:0)*v.shimmer*.72*dryOut*(1+influence*1.35*rise(.34,.75)),now,.18);
  sendLevel(v.grainSend,(state.fx.grain?state.fx.grainAmount:0)*v.grain*.72*dryOut*(1+influence*1.05*rise(.65,1)),now,.18);
  sendLevel(v.reverbSend,state.fx.reverbAmount*dryOut*(.60+(1-Math.abs(v.pan))*.20)*(1+influence*1.6*rise(.10,.51)),now,.18);
  // FX + Color uses mild filter movement, never changes pitch/gravity.
- if(m.mode==='color'&&influence>.001){
-  const hue=1+influence*(.12+.27*rise(.25,.85))*Math.sin(now*.47+v.phase*.7);
-  v.filter.frequency.setTargetAtTime(clamp(brightness*v.tone*bloomFilter*(1+(.05+v.character*.65)*Math.sin(t*.00015+v.phase))*hue,100,15000),now,.10);
+ const color=m.mode==='color'&&influence>.001;
+ const hue=color?1+influence*(.12+.27*rise(.25,.85))*Math.sin(now*.47+v.phase*.7):1;
+ const targetHz=clamp(cutoff23*hue,100,15000);
+ // Avoid duplicate filter ramps and tiny per-frame coefficient changes on large chords.
+ const tolerance=cloudVoices>=48?.012:.002;
+ if(!(Math.abs(targetHz-v.lastCutoff23)<targetHz*tolerance)){
+  v.lastCutoff23=targetHz;v.filter.frequency.setTargetAtTime(targetHz,now,color?.1:.035)
  }
 }
 function releaseVoice(v){if(v.dead||v.releaseAt)return;const now=state.audio.currentTime;v.releaseAt=now;v.releaseDuration=state.release;v.releaseLevel=v.visualEnvelope??1;v.gain.gain.cancelScheduledValues(now);v.gain.gain.setTargetAtTime(0,now,Math.max(.15,state.release/5));const duration=state.release;v.osc.stop(now+duration+1);if(v.fmOsc)v.fmOsc.stop(now+duration+1);if(v.subOsc){v.subGain.gain.setTargetAtTime(0,now,Math.max(.15,state.release/5));v.subOsc.stop(now+duration+1)}v.osc.onended=()=>{v.dead=true;state.selected.delete(v.id);state.voices=state.voices.filter(x=>x!==v);if(!state.voices.some(x=>x.group===v.group)){constellationGroups.delete(v.group);morphGroupByCluster.delete(v.group)}updateCount()}}
@@ -3948,7 +3959,7 @@ sky.addEventListener('pointerdown',e=>{
     state.drag=null;updateCount();return;
   }
   if(h){if(e.shiftKey){if(state.selected.has(h.id))state.selected.delete(h.id);else state.selected.add(h.id)}else if(!state.selected.has(h.id)){state.selected.clear();state.selected.add(h.id)}
-    state.drag=e.shiftKey?null:{id:h.id,last:p,ptr:e.pointerId,group:[...state.selected]};
+    state.drag=e.shiftKey?null:{id:h.id,last:p,ptr:e.pointerId,group:[...state.selected],origin:p,soloTap:state.selected.size>1};
   }else if(!selecting){
    // Resize and placement are mutually exclusive, including on touch and pen.
    const anchor=spawnPreview.offset&&spawnPreview.p&&e.pointerType==='mouse'?spawnPreview.p:p;
@@ -3984,6 +3995,10 @@ sky.addEventListener('pointermove',e=>{
  }
  if(state.marquee&&state.marquee.ptr===e.pointerId){state.marquee.end=p;return}
  if(!state.drag||state.drag.ptr!==e.pointerId)return;
+ if(state.drag.soloTap){
+  if(Math.hypot(p.x-state.drag.origin.x,p.y-state.drag.origin.y)<5)return;
+  state.drag.soloTap=false
+ }
  const old=state.drag.last,dx=xPan(p.x)-xPan(old.x),dy=yMidi(p.y)-yMidi(old.y);
  const xNorm=clamp((p.x-30)/Math.max(1,sky.width-60),0,1);
  const yNorm=clamp(1-(p.y-25)/Math.max(1,sky.height-50),0,1);
@@ -4020,6 +4035,9 @@ function applyGesture(v,mode,amount){
  else if(mode==='grain')v.grain=amount;
 }
 function endPointer(e){
+  if(e.type==='pointerup'&&state.drag?.ptr===e.pointerId&&state.drag.soloTap){
+   state.selected.clear();state.selected.add(state.drag.id);updateCount()
+  }
   if(state.marquee&&state.marquee.ptr===e.pointerId){const a=state.marquee.start,b=state.marquee.end,left=Math.min(a.x,b.x),right=Math.max(a.x,b.x),top=Math.min(a.y,b.y),bottom=Math.max(a.y,b.y);
     if(!state.marquee.additive)state.selected.clear();for(const v of state.voices){if(v.dead||v.releaseAt)continue;const x=panX(v.pan),y=midiY(v.midi);if(x>=left&&x<=right&&y>=top&&y<=bottom)state.selected.add(v.id)}
     window.grainSelection662?.box(left,top,right,bottom,state.marquee.additive);
@@ -4407,7 +4425,7 @@ const strike=v.liveAdsr&&!stillSky.matches&&!window.quietMotion64?
  Math.min(1,playedAge/v.liveAdsr.attack)*Math.exp(-Math.max(0,playedAge-v.liveAdsr.attack)/.065)*v.level:0;
 const linkedAudioEnvelope=clamp(v.liveAdsr?Math.max(strike,liveAdsrEnvelope(v,state.audio.currentTime)*v.level*(.18+.82*densityAmp(v,state.audio.currentTime))):v.visualEnvelope??attackVisible,0,1);
 const visualFade=clamp(Math.min(attackVisible,linkedAudioEnvelope),0,1);
-if(!window.quietMotion64&&visualFade>.015){
+if(!window.quietMotion64&&visualFade>.015&&(!voiceDisplay.dots||state.voices.length<48||state.selected.has(v.id)&&state.selected.size<=3)){
  const q=v.dustTrail??=[];
  if(!q.length||t-q.at(-1).t>36){
   if(q.length&&Math.hypot(x-q.at(-1).x,y-q.at(-1).y)>130)q.length=0;
@@ -4459,9 +4477,9 @@ const r=(selected?7.2:v.liveAdsr?6:state.keyboard.playing?4.6:5.7)+response*(v.l
 if(state.keyboard.playing&&!selected&&!v.liveAdsr)cx.globalAlpha*=.78;
 const chordGlow=clamp(1-(t-state.visualChordAt)/1150,0,1);if(chordGlow>0&&!v.releaseAt){cx.beginPath();cx.arc(x,y,r+8+12*(1-chordGlow),0,Math.PI*2);cx.strokeStyle='rgba(163,221,202,'+(chordGlow*chordGlow*.35).toFixed(3)+')';cx.lineWidth=1.2;cx.stroke()}// Soft planetary atmosphere: wider/brighter for more motion, quiet at zero drift.
 if(voiceDisplay.mode==="3D"&&dotMix<1&&!selected&&motionVisual>.015){const ringR=r+4+motionVisual*9,oscillation=.85+.15*Math.sin(t*.0011+v.phase);cx.beginPath();cx.arc(x,y,ringR,0,2*Math.PI);cx.strokeStyle='rgba(134,191,195,'+(clamp((1-dotMix)*(.016+motionVisual*.045),0,.24)*oscillation*releaseVisual).toFixed(3)+')';cx.lineWidth=1+motionVisual*1.6;cx.stroke();}
-const focused22=selected&&(state.selected.size<=3||state.marquee!=null);
+const focused22=selected&&state.selected.size<=3;
 const planetColor=focused22?(WAVE_COLORS[v.wave]||WAVE_COLORS.pulse):'#bad1d2'
-const mix=(voiceDisplay.mode==='Auto'&&!focused22)||(voiceDisplay.dots&&!twistMotion.has(v))?1:dotMix;
+const mix=voiceDisplay.mode==='Auto'||(voiceDisplay.dots&&!twistMotion.has(v))?1:dotMix;
 if(links18&&v.density&&visualFade>.025&&!v.releaseAt&&lines18<7){
  const a=links18.get(v.density);
  links18.set(v.density,{x,y,alpha:visualFade});
@@ -4484,7 +4502,7 @@ if(links18&&v.density&&visualFade>.025&&!v.releaseAt&&lines18<7){
 }
 if(visualFade>.01)contacts.push({x,y,color:planetColor,alpha:visualFade*releaseVisual});
 if(mix>0){
- drawDot681(cx,planetColor,x,y,(focused22?2*r+3:r+6),focused22,v.liveAdsr,mix*releaseVisual*(.54+.46*luminance))
+ drawDot681(cx,planetColor,x,y,(focused22?2*r:r+6),false,false,mix*releaseVisual*(.54+.46*luminance))
 }
 if(mix<1){
 cx.save();cx.globalAlpha*=1-mix;
@@ -4495,6 +4513,14 @@ const span20=(r+14+drift20*1.6)*(phone18.matches?.83:1);
 cx.globalAlpha*=releaseVisual*(.15+.19*luminance+.027*drift20);
 cx.drawImage(voiceVeil20(planetColor),x-span20,y-span20,2*span20,2*span20);cx.restore()
 drawTwistedVoice(v,x,y,r,t,planetColor,luminance,releaseVisual,selected,motionVisual);cx.restore();
+}
+// A selection is input feedback. It must remain visible through slow attacks and density rests.
+if(selected&&!v.releaseAt&&mix>0){
+ cx.save();cx.globalAlpha=.95*mix;cx.strokeStyle=focused22?planetColor:'#c6ebe6';cx.lineWidth=1.35;
+ const d=focused22?8:6;
+ cx.beginPath();cx.moveTo(x-d,y+1);cx.lineTo(x-d,y-3);cx.lineTo(x-d+4,y-3);
+ cx.moveTo(x+d,y-1);cx.lineTo(x+d,y+3);cx.lineTo(x+d-4,y+3);cx.stroke();
+ cx.fillStyle=cx.strokeStyle;cx.fillRect(x-1.25,y-1.25,2.5,2.5);cx.restore()
 }
 if(strike>.035){
  const extent=5+13*strike;
@@ -4678,6 +4704,11 @@ const skyQuality671=(()=>{
   drops=count
   effective=mode==='Auto'?Math.min(tier,mc?(route.speakers>4?0:1):2):tier
   if(mode==='Auto'&&voiceDisplay.dots)effective=Math.min(effective,1)
+  if(mode==='Auto'&&state.voices.length>=48&&state.morph.enabled){
+   effective=0;
+   // Keep the audio controls running. Thin only background paints between gestures.
+   if(t-lastGesture>200&&t-painted<46&&!state.drag&&!state.marquee)return false
+  }
   if(t-painted<(idle?120:effective===0&&t-lastGesture>250&&paintCost>20?48:0))return false
   painted=t;return true
  }
@@ -9240,7 +9271,7 @@ body:not(.compact-view) #xyFullscreenFloat{top:12px!important;right:132px!import
     try{state.fx.proximityGrain.port?.postMessage({type:'hold',on:freezeState});window.beatPod650?.cloudPort?.()?.postMessage({type:'hold',on:freezeState})}catch(_){}
    }
    for(const post of [state.fx.proximityGrain.port,window.beatPod650?.cloudPort?.()])
-   try{post?.postMessage({type:'grain',sec:grainSec});post?.postMessage({type:'rate',rate});post?.postMessage({type:'density',value:density});post?.postMessage({type:'jitter',value:jitter});post?.postMessage({type:'activity',value:activity});post?.postMessage({type:'spread',value:.27+visual.x*.47})}catch(_){}
+   try{post?.postMessage({type:'field23',grainSec,rate,density,jitter,activity,spread:.27+visual.x*.47})}catch(_){}
    const mix=clamp(m.mix||0,0,1);
    // Audibly present at half Mix; compensate sparse grains a little without
    // permitting the upper end to overpower the master. Compressor follows this.
@@ -11695,7 +11726,7 @@ body[data-instrument-style=monograph] #livingLoopPanel{background:#242424;color:
  function beatRecorder649(){
   class BeatCapture extends AudioWorkletProcessor{
    constructor({processorOptions:o}){
-    super();this.start=o.start;this.step=o.step;this.limit=o.limit;this.chunk=4096
+    super();this.free=o.free;this.start=o.start;this.step=o.step;this.limit=o.limit;this.chunk=4096
     this.head=[new Float32Array(sampleRate),new Float32Array(sampleRate)]
     this.data=[new Float32Array(this.chunk),new Float32Array(this.chunk)]
     this.port.onmessage=({data})=>{
@@ -11703,7 +11734,7 @@ body[data-instrument-style=monograph] #livingLoopPanel{background:#242424;color:
      else if(!this.done){
       // A late finish message must still yield a whole number of grid units.
       const earliest=currentFrame-this.start+128
-      const end=data.frames>=earliest?data.frames:Math.round(Math.ceil(earliest/this.step)*this.step)
+      const end=this.free?earliest:data.frames>=earliest?data.frames:Math.round(Math.ceil(earliest/this.step)*this.step)
       this.limit=Math.min(this.limit,end)
      }
     }
@@ -11711,13 +11742,17 @@ body[data-instrument-style=monograph] #livingLoopPanel{background:#242424;color:
    process(inputs,outputs){
     if(this.quit)return false
     const input=inputs[0],out=outputs[0]
+    if(this.free&&this.start===null){this.start=currentFrame;this.port.postMessage({started:this.start})}
     for(let n=0;n<out[0].length;n++){
      const j=currentFrame+n-this.start
      if(j<0)continue
      if(j>=this.limit){
       if(j-this.limit>=sampleRate)return false
       const k=(j-this.limit)%this.limit
-      for(let c=0;c<2;c++)out[c][n]=this.head[c][k]*Math.min(1,k/(sampleRate*.003))
+      const edge=Math.min(Math.round(sampleRate*.012),this.limit>>2)
+      const u=Math.min(1,k/edge,(this.limit-1-k)/edge,(sampleRate-1-j+this.limit)/edge)
+      const gain=u*u*(3-2*u)
+      for(let c=0;c<2;c++)out[c][n]=this.head[c][k]*gain
       continue
      }
      for(let c=0;c<2;c++){
@@ -11836,6 +11871,7 @@ body[data-instrument-style=monograph] #livingLoopPanel{background:#242424;color:
   })()
   registered={ctx:a,promise};return promise
  }
+ window.warmCapture23=a=>{if(a.audioWorklet)loadRecorder(a).catch(()=>{if(registered?.ctx===a)registered=null})}
  function gridTime(a,unit){
   const sec=60/state.transport.bpm
   const beat=sharedBeat651(a.currentTime)
@@ -11844,29 +11880,37 @@ body[data-instrument-style=monograph] #livingLoopPanel{background:#242424;color:
  function position649(s,now){
   return Math.max(0,now-s.started)*(s.speed649||1)%s.source.loopEnd
  }
+ function smoothWrap23(buffer,frames){
+  const edge=Math.min(Math.round(buffer.sampleRate*.012),frames>>2);
+  for(let c=0;c<2;c++){
+   const pcm=buffer.getChannelData(c);
+   for(let j=0;j<edge;j++){
+    const u=j/edge,g=u*u*(3-2*u);
+    pcm[j]*=g;pcm[frames-1-j]*=g
+   }
+  }
+  return frames
+ }
  function queueRecord(i,a,unit){
-  const item={index:i,ctx:a,frames:0,max:frameLimit(a.sampleRate),buffer:a.createBuffer(2,frameLimit(a.sampleRate),a.sampleRate),unit,armed:true}
+  const item={index:i,ctx:a,frames:0,max:frameLimit(a.sampleRate),buffer:a.createBuffer(2,frameLimit(a.sampleRate),a.sampleRate),unit,worklet:true,armed:true}
   capture=item;refresh()
   loadRecorder(a).then(()=>{
    if(capture!==item)return
-   const start=Math.round(gridTime(a,unit)*a.sampleRate)
-   item.step=unit*60*a.sampleRate/state.transport.bpm
+   const start=unit?Math.round(gridTime(a,unit)*a.sampleRate):null
+   item.step=unit?unit*60*a.sampleRate/state.transport.bpm:128
    item.max=Math.round(Math.floor(item.max/item.step+1e-8)*item.step)
    if(!item.max)throw Error('Choose a shorter grid for this tempo')
-   item.start=start/a.sampleRate;item.armed=false
-   const node=item.processor=new AudioWorkletNode(a,'beat-capture649',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2],processorOptions:{start,limit:item.max,step:item.step}})
+   item.start=unit?start/a.sampleRate:a.currentTime;item.armed=false
+   const node=item.processor=new AudioWorkletNode(a,'beat-capture649',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2],processorOptions:{start,free:!unit,limit:item.max,step:item.step}})
    captureMode();item.output=state.performance.capture651
    const bridge=item.bridge=a.createGain();bridge.gain.value=slots[i].level
    node.port.onmessage=({data:d})=>{
     if(capture!==item)return
+    if(d.started!=null){item.start=d.started/a.sampleRate;return}
     for(let c=0;c<2;c++)item.buffer.getChannelData(c).set(d.pcm[c].subarray(0,d.size),d.at)
     item.frames=d.at+d.size
-    if(!d.done){if(d.at===0||d.at%16384===0)refresh();return}
-    const s=slots[i],frames=item.frames,edge=Math.round(a.sampleRate*.003)
-    for(let c=0;c<2;c++){
-     const arr=item.buffer.getChannelData(c)
-     for(let n=0;n<edge;n++){arr[n]*=n/edge;arr[frames-1-n]*=n/edge}
-    }
+    if(!d.done){if(d.at===0)refresh();return}
+    const s=slots[i],frames=smoothWrap23(item.buffer,item.frames)
     capture=null;item.output.disconnect(node)
     const beats=Math.round(frames/item.step)*unit
     Object.assign(s,{buffer:item.buffer,frames,beats649:beats})
@@ -11877,13 +11921,14 @@ body[data-instrument-style=monograph] #livingLoopPanel{background:#242424;color:
     setTimeout(cleanup,160)
     coachTake(i,'finish');if(+amount.value)applyTexture();refresh()
    }
-   node.onprocessorerror=()=>{if(capture===item){finish(false);announce('Quantized capture stopped')}}
+   node.onprocessorerror=()=>{if(capture===item){finish(false);announce('Loop capture stopped')}}
    item.output.connect(node);node.connect(bridge);bridge.connect(state.performance.loopReturn)
-   announce('Record queued · tap again to finish');refresh()
-  }).catch(err=>{if(capture===item){finish(false);announce(err.message)}})
+   if(!unit)coachTake(i,'record')
+   announce(unit?'Record queued · tap again to finish':'Recording · tap again to finish');refresh()
+  }).catch(err=>{if(capture===item){finish(false);if(!unit&&a.createScriptProcessor)record(i,a);else announce(err.message)}})
  }
  function queueFinish(item){
-  if(item.armed||item.ctx.currentTime<item.start){finish(false);return}
+  if(item.armed||item.ctx.currentTime<item.start||(!item.unit&&item.ctx.currentTime-item.start<.25)){finish(false);return}
   if(item.ending)return
   item.ending=true
   const elapsed=(item.ctx.currentTime-item.start+.045)*item.ctx.sampleRate
@@ -11959,19 +12004,6 @@ body[data-instrument-style=monograph] #livingLoopPanel{background:#242424;color:
 
  // Fold the first 30 ms into the tail, then begin at the next contiguous
  // sample. Raised cosine weights sum to unity even for correlated material.
- function joinPhrase(buffer,frames){
-  const n=Math.min(Math.round(buffer.sampleRate*.030),Math.floor(frames/4));
-  for(let ch=0;ch<buffer.numberOfChannels;ch++){
-   const data=buffer.getChannelData(ch);
-   for(let i=0;i<n;i++){
-    const t=.5-.5*Math.cos(Math.PI*i/(n-1));
-    data[frames-n+i]=data[frames-n+i]*(1-t)+data[i]*t;
-   }
-   data.copyWithin(0,n,frames);
-   data.fill(0,frames-n,frames);
-  }
-  return frames-n;
- }
  function applyLevel(s){
   if(s.gain&&!s.clearing&&!s.stop649)s.gain.gain.setTargetAtTime(s.level,s.gain.context.currentTime,.012);
  }
@@ -12512,7 +12544,7 @@ body[data-instrument-style=monograph] #livingLoopPanel{background:#242424;color:
   if(perform){perform.setAttribute('aria-label',active?'Perform controls · '+active:'Perform');perform.dataset.loopActive=String(!!active);}
  }
  function disconnectCapture(item){
-  if(item.unit){try{item.processor?.port.postMessage({quit:true});item.output?.disconnect(item.processor);item.processor?.disconnect();item.bridge?.disconnect()}catch{}return}
+  if(item.worklet){try{item.processor?.port.postMessage({quit:true});item.output?.disconnect(item.processor);item.processor?.disconnect();item.bridge?.disconnect()}catch{}return}
   item.processor.onaudioprocess=null;
   try{item.output.disconnect(item.processor)}catch(_){}
   try{item.processor.disconnect();item.mute.disconnect()}catch(_){}
@@ -12584,7 +12616,7 @@ window.instrumentLoops=(i,action)=>{
  if(action){
   const expected={record:'empty',finish:'recording',play:'stopped',stop:'playing'}[action];
   if(status()[i]!==expected||(action==='record'&&capture))throw Error('Check loop state');
-  if(action==='finish'&&!capture.unit&&capture.frames<capture.ctx.sampleRate*.25)throw Error('Take too short');
+  if(action==='finish'&&!capture.unit&&(capture.worklet?capture.armed||capture.ctx.currentTime-capture.start<.25:capture.frames<capture.ctx.sampleRate*.25))throw Error('Take too short');
   activate(i);
   if(status()[i]===expected&&!capture?.ending&&!slots[i].stop649)throw Error('Loop did not change');
  }
@@ -12595,7 +12627,7 @@ window.instrumentLoops=(i,action)=>{
  function finish(keep=true){
   if(!capture)return;const item=capture;capture=null;disconnectCapture(item);
   if(keep&&item.frames>=Math.ceil(item.ctx.sampleRate*.25)){
-   item.frames=joinPhrase(item.buffer,item.frames);
+   item.frames=smoothWrap23(item.buffer,item.frames);
    Object.assign(slots[item.index],{buffer:item.buffer,frames:item.frames});
    play(item.index,item.ctx);coachTake(item.index,"finish");if(+amount.value)applyTexture();
   }else announce(keep?'Loop too short; record at least 0.25 s.':'Recording cancelled.');
@@ -12836,17 +12868,18 @@ function renderClipTexture(channels,rate,amount){
    source.playbackRate.value=s.speed649
    s.started=at-offset/s.speed649;s.wait649=at>a.currentTime+.035?at:0;s.stop649=0
    if(offset){s.reader.gain.setValueAtTime(0,at);s.reader.gain.linearRampToValueAtTime(1,at+.022)}
+   else {s.reader.gain.setValueAtTime(0,at);s.reader.gain.linearRampToValueAtTime(1,at+.008)}
    source.start(at,offset);
    s.source=source;s.gain=gain;s.nodes=nodes;applyLevel(s);announce('Playing slot '+(i+1)+'.');refresh();
   }catch(err){try{source?.stop()}catch(_){}try{source?.disconnect();gain?.disconnect()}catch(_){}announce('Loop playback failed.');console.warn('Loop playback',err);}
  }
  function activate(i){
-  delete monitor.dataset.dismissed;if(panel.hidden)revealMonitor();const a=state.audio,s=slots[i];if(s.clearing)return;if(capture?.index===i){if(capture.unit)queueFinish(capture);else finish();return}
+  delete monitor.dataset.dismissed;if(panel.hidden)revealMonitor();const a=state.audio,s=slots[i];if(s.clearing)return;if(capture?.index===i){if(capture.worklet)queueFinish(capture);else finish();return}
   if(s.source){if(+quant.value&&!s.wait649)queueStop(s);else{stop(i);refresh()}return}
   if(!a||a.state!=='running'||!state.running){announce('Start or resume instrument audio first.');return;}
   watch(a)
   const unit=+quant.value
-  if(!unit){if(s.buffer)play(i,a);else record(i,a);return}
+  if(!unit){if(s.buffer)play(i,a);else if(!capture){if(a.audioWorklet)queueRecord(i,a,0);else record(i,a)}else announce('Finish the current take before recording another.');return}
   if(s.buffer){
    const beats=s.beats649||Math.max(1,Math.round(s.frames/s.buffer.sampleRate*state.transport.bpm/60))
    play(i,a,gridTime(a,unit),0,beats)
@@ -18598,9 +18631,10 @@ html body #adsrSculpture .stage15 small{font:11px system-ui;color:#95d7c2;width:
 /* Reserve full colour for choices the player is using or inspecting. */
 html body .wave-console button[data-main-wave]:not([aria-pressed=true]):not(:hover,:focus-visible,.char-dragging,.show-twist,.wave-live){
  --wave-color:#94b1b8!important;
- --wave-color:color-mix(in srgb,var(--voice-ink) 32%,#94b1b8)!important;
+ --wave-color:color-mix(in srgb,var(--voice-ink) 44%,#a7c3c6)!important;
  box-shadow:none!important
 }
 html body .wave-console button[data-main-wave] .osc-glyph{filter:none}
+html body .wave-console button[data-main-wave]:not(.show-twist):not([aria-pressed=true]) .osc-glyph{opacity:.79}
 html body .wave-console button[data-main-wave][aria-pressed=true]{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--wave-color) 45%,transparent)}
 </style></body></html>
