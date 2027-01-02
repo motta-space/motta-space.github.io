@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="description" content="Play constil8t0R, a spatial synthesizer by Motta Space. Shape chords, build grooves and record loops in your browser."><meta property="og:title" content="constil8t0R · Spatial Harmonic Synthesizer"><meta property="og:type" content="website"><meta property="og:description" content="Draw constellations of sound, play chords and record loops. Open beta by Motta Space."><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.7.21 beta"><title>constil8t0R v6.7.21 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.7.21', donationURL:''});
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta name="referrer" content="no-referrer"><meta name="description" content="Play constil8t0R, a spatial synthesizer by Motta Space. Shape chords, build grooves and record loops in your browser."><meta property="og:title" content="constil8t0R · Spatial Harmonic Synthesizer"><meta property="og:type" content="website"><meta property="og:description" content="Draw constellations of sound, play chords and record loops. Open beta by Motta Space."><meta name="author" content="Motta Space"><meta name="copyright" content="© 2026 Motta Space · constil8t0R 6.7.22 beta"><title>constil8t0R v6.7.22 β</title><script>window.CONSTIL_RELEASE = Object.freeze({version:'6.7.22', donationURL:''});
 </script>
 <script id="v6161-platform-gate">
 (()=>{
@@ -1752,7 +1752,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  function reflect681(){
   const v=voiceDisplay
   for(const b of q('#forms681').children)b.setAttribute('aria-pressed',String(b.textContent===v.mode))
-  q('#status681').textContent=v.mode==='Auto'?'Auto uses dots under load. Now showing '+(v.dots?'dots.':'3D shapes.'):'Dots reduce drawing work. Voice sound stays the same.'
+  q('#status681').textContent=v.mode==='Auto'?'Auto highlights individual selections. '+(v.dots?'Dots under load.':'Quiet points at rest.'):'Dots reduce drawing work. Voice sound stays the same.'
   const limit=activeVoiceLimit()
   caps681.replaceChildren()
   for(const n of [16,24,40,48,64,76,128])if(n<=deviceLimit681()||n===76&&supportsHighPolyphony()||n===limit)caps681.add(new Option(n+(n>64?' · Extended':''),n))
@@ -2207,7 +2207,7 @@ registerProcessor('noisey-grain',NoiseyGrain);
 // starts and ends at zero via a Hann window; no square splices.
 class ConstellationCloud extends AudioWorkletProcessor {
  constructor(){super();this.size=Math.ceil(sampleRate*4);this.ring=[new Float32Array(this.size),new Float32Array(this.size)];
-  this.write=0;this.recorded=0;this.grains=[];this.clock=0;this.sizeSec=.23;this.rate=1;
+  this.empty22=true;this.write=0;this.recorded=0;this.grains=[];this.clock=0;this.sizeSec=.23;this.rate=1;
   this.density=3;this.jitter=.26;this.activity=1;this.freeze=false;this.frozenWrite=0;this.spread=.35;
   this.resumeLeft=0;this.resumeFrom=[0,0];this.randState=4711;this.normLevel=1;this.outputFade=1;this.fadeMode=0;this.holdPending=null;this.fx2Mode=false;this.dcPrevIn=[0,0];this.dcPrevOut=[0,0];this.port.onmessage=e=>{const d=e.data||{};
    if(d.type==='grain')this.sizeSec=Math.max(.035,Math.min(1.7,+d.sec||.23));
@@ -2247,6 +2247,16 @@ class ConstellationCloud extends AudioWorkletProcessor {
   this.grains.push({base,rate,len,age:0,pan,wl:Math.sqrt(Math.max(0,1-pan)),wr:Math.sqrt(Math.max(0,1+pan))});
  }
  process(inputs,outputs){const input=inputs[0]||[],out=outputs[0];if(!out)return true;
+  // Until the first nonzero input, the capture ring contains only zeros.
+  // Advance its timeline without spawning and processing silent grains.
+  if(this.empty22&&!this.freeze&&!this.fadeMode){
+   const n=out[0].length,L=input[0],R=input[1];
+   for(let i=0;i<n;i++)if(L?.[i]||R?.[i]){this.empty22=false;break}
+   if(this.empty22){
+    this.write=(this.write+n)%this.size;this.recorded=Math.min(this.size,this.recorded+n);
+    out[0].fill(0);if(out[1])out[1].fill(0);return true
+   }
+  }else this.empty22=false;
   for(let i=0;i<out[0].length;i++){
    if(this.fadeMode===1){this.outputFade=Math.max(0,this.outputFade-1/(sampleRate*.014));
     if(this.outputFade<=0){this.grains.length=0;this.clock=0;this.freeze=this.holdPending;if(this.freeze)this.frozenWrite=this.write;else{const last=(this.write+this.size-1)%this.size;this.resumeFrom=[this.ring[0][last],this.ring[1][last]];this.resumeLeft=Math.max(1,Math.round(sampleRate*.014));}this.fadeMode=2;}
@@ -2297,7 +2307,7 @@ const NOTES=['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
 for(let i=0;i<12;i++){const o=document.createElement('option');o.value=i;o.textContent=NOTES[i];$('root').append(o)}
 $('root').value='0';
 const oscCharacters={pulse:.35,sawtooth:.35,triangle:.35,sine:.35,square:.35,softsaw:.35,organ:.35,pwm:.50,fm:.38};
-const state={visualChordAt:-5000,chordLife:.18,audio:null,master:null,voices:[],selected:new Set(),freeze:false,gravity:.65,motion:.45,wander:.19,bright:.48,volume:.35,release:12,edgeEchoOn:true,edgeEchoAmount:.18,root:0,quality:'minor',nextId:1,drag:null,ripples:[],running:false,lastTime:0,keyboard:{enabled:true,active:false,shape:[],transposition:0,octave:4,lastKey:null,playedChord:null,glide:.52,bloom:.52,autoShuffle:true,heldKeys:new Set(),shuffleRange:1,sequence:[],record:false,recordLastAt:null,recordHeld:new Map(),playing:false,reverseVisual:false,loopHoldKey:null,loopGateDone:false,timer:null,stepIndex:0,seconds:3,mode:'shape',scope:'all'}, marquee:null, morph:{enabled:false,x:.5,y:.34,mix:.56,nextGroup:1}, spawnMode:'constellation', spawnSpread:.35, xMapping:'pan', yMapping:'pitch',xDepth:1,yDepth:1, performance:{filter:0,delayMix:.24,delayFeedback:.42,division:.5,sweepTailAmount:.58,sweepTailFeedback:.76}, fx:{shimmer:true,grain:true,shimmerAmount:.10,grainAmount:.08,grainLength:.30,shimmerPitch:1,reverbAmount:.16,reverbDecay:11,shimmerCutoff:1350,grainCutoff:1450,delayCutoff:1350,feedback:.40,preDelay:.08,subAmount:.18,rootSubAmount:0,ready:false,hold:false},envelope:{attack:10,triggerOn:false,gap:0.06,triggerAttack:.28},transport:{bpm:90,beats:4,selected:-1,stepStarted:0,nextAt:0,raf:0,editor:-1,dragged:-1}};
+const state={visualChordAt:-5000,chordLife:.18,audio:null,master:null,voices:[],selected:new Set(),freeze:false,gravity:.65,motion:.45,wander:.19,bright:.48,volume:.35,release:12,edgeEchoOn:true,edgeEchoAmount:.18,root:0,quality:'minor',nextId:1,drag:null,ripples:[],running:false,lastTime:0,keyboard:{enabled:true,active:false,shape:[],transposition:0,octave:4,lastKey:null,playedChord:null,glide:.52,bloom:.52,autoShuffle:true,heldKeys:new Set(),shuffleRange:1,sequence:[],record:false,recordLastAt:null,recordHeld:new Map(),playing:false,reverseVisual:false,loopHoldKey:null,loopGateDone:false,timer:null,stepIndex:0,seconds:3,mode:'shape',scope:'all'}, marquee:null, morph:{enabled:false,x:.5,y:.34,mix:.56,nextGroup:1}, spawnMode:'constellation', spawnSpread:.35, xMapping:'pan', yMapping:'pitch',xDepth:1,yDepth:1, performance:{filter:0,delayMix:.24,delayFeedback:.42,division:.5,sweepTailAmount:.58,sweepTailFeedback:.76}, fx:{shimmer:true,grain:true,shimmerAmount:.10,grainAmount:.08,grainLength:.30,shimmerPitch:1,reverbAmount:.16,reverbDecay:11,shimmerCutoff:1350,grainCutoff:1450,delayCutoff:1350,feedback:.40,preDelay:.08,subAmount:0,rootSubAmount:0,ready:false,hold:false},envelope:{attack:10,triggerOn:false,gap:0.06,triggerAttack:.28},transport:{bpm:90,beats:4,selected:-1,stepStarted:0,nextAt:0,raf:0,editor:-1,dragged:-1}};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)); const midiHz=m=>440*Math.pow(2,(m-69)/12); const hzMidi=f=>69+12*Math.log2(f/440);
 const midiName=m=>NOTES[((Math.round(m)%12)+12)%12]+(Math.floor(Math.round(m)/12)-1);
 const minMidi=36,maxMidi=96;
@@ -2313,8 +2323,12 @@ function xPan(x){return clamp((x-30)/(sky.width-60)*2-1,-1,1)}
 const toneTable={major:[0,4,7],minor:[0,3,7],penta:[0,2,4,7,9],fifths:[0,7],maj7:[0,4,7,11],min7:[0,3,7,10],sus2:[0,2,7],sus4:[0,5,7],dim:[0,3,6]};
 const KEYBOARD={a:0,w:1,s:2,e:3,d:4,f:5,t:6,g:7,y:8,h:9,u:10,j:11,k:12,l:13};
 const KEY_LABELS={a:'C',w:'C♯',s:'D',e:'E♭',d:'E',f:'F',t:'F♯',g:'G',y:'A♭',h:'A',u:'B♭',j:'B',k:'C+',l:'C♯+'};
-function chordNotes(){const pcs=toneTable[state.quality].map(i=>(i+state.root)%12);const arr=[];for(let m=minMidi;m<=maxMidi;m++){if(pcs.includes(m%12))arr.push(m)}return arr}
-function nearestNote(m){return chordNotes().reduce((a,b)=>Math.abs(b-m)<Math.abs(a-m)?b:a,chordNotes()[0])}
+let chordCache22;
+function chordNotes(){
+ const key=state.root+'|'+state.quality+'|'+minMidi+'|'+maxMidi;
+ if(chordCache22?.key===key)return chordCache22.notes;
+ const pcs=toneTable[state.quality].map(i=>(i+state.root)%12);const arr=[];for(let m=minMidi;m<=maxMidi;m++){if(pcs.includes(m%12))arr.push(m)}chordCache22={key,notes:arr};return arr}
+function nearestNote(m){const notes=chordNotes();return notes.reduce((a,b)=>Math.abs(b-m)<Math.abs(a-m)?b:a,notes[0])}
 function randomChord(){state.root=Math.floor(Math.random()*12);state.quality=Math.random()<.5?'minor':'major';$('root').value=state.root;$('quality').value=state.quality;if(state.keyboard.record&&state.voices.some(v=>!v.dead&&!v.releaseAt)){playSmartChord(state.root,state.quality,false)}else applyHarmony()}
 const GRAIN_PROCESSOR='('+defineGrains.toString()+')(AudioWorkletProcessor,registerProcessor,sampleRate);';
 function compatibilityGrain(ctx,name,processorOptions={}){
@@ -2391,11 +2405,11 @@ function connectProximity(v){
 }
 function connectVoiceFx(v){if(!state.audio)return;
  const a=state.audio;
- if(!v.shimmerSend){v.shimmerSend=a.createGain();v.shimmerSend.gain.value=0;v.gain.connect(v.shimmerSend)}
- if(!v.grainSend){v.grainSend=a.createGain();v.grainSend.gain.value=0;v.gain.connect(v.grainSend)}
+ if(state.fx.ready&&!v.shimmerSend){v.shimmerSend=a.createGain();v.shimmerSend.gain.value=0;v.gain.connect(v.shimmerSend)}
+ if(state.fx.ready&&!v.grainSend){v.grainSend=a.createGain();v.grainSend.gain.value=0;v.gain.connect(v.grainSend)}
  if(!v.reverbSend){v.reverbSend=a.createGain();v.reverbSend.gain.value=0;v.gain.connect(v.reverbSend);if(state.fx.reverbSend)v.reverbSend.connect(state.fx.reverbSend)}
  if(state.morph.enabled||v.proximitySend)connectProximity(v);
- if(state.fx.ready){try{v.shimmerSend.connect(state.fx.shimmerNode);v.grainSend.connect(state.fx.grainNode)}catch(e){console.warn('FX send',e)}}
+ if(state.fx.ready&&!v.fxConnected22){try{v.shimmerSend.connect(state.fx.shimmerNode);v.grainSend.connect(state.fx.grainNode);v.fxConnected22=true}catch(e){console.warn('FX send',e)}}
 }
 function setGranularHold(held){if(state.fx.grainNode){state.fx.grainNode.port.postMessage({type:'hold',on:held})}
  if(state.fx.grainWet&&state.audio){state.fx.grainWet.gain.setTargetAtTime(held?1.0:.75,state.audio.currentTime,.22)}
@@ -2568,7 +2582,7 @@ function startAudio(){
    window.prepareSpatial647?.(a).catch(()=>{});
    if(!a.createStereoPanner)throw Error('Stereo panning unavailable');
    state.fx={...previous.fx};
-   buildAudioGraph(a);
+   bank22(a);buildAudioGraph(a);
    a.addEventListener('statechange',()=>{
     if(state.audio!==a||unlockedContext!==a)return;
     if(a.state==='running')recover17();else markPause17();
@@ -2669,27 +2683,58 @@ state.fx.cloudTap=a.createGain();initGranularAudio(a,fxReturn).catch(err=>{
 });
 }
 function setStatus(s){$('status').textContent=s;if($('nowChord'))updateWorkstation()}
-const pulseWaveCache=new WeakMap();
-function periodicPulse(a,width=.39){let cache=pulseWaveCache.get(a);if(!cache){cache=new Map();pulseWaveCache.set(a,cache)}const rounded=Math.round(clamp(width,.04,.96)*28)/28;if(cache.has(rounded))return cache.get(rounded);width=rounded;let real=new Float32Array(49),imag=new Float32Array(49);for(let n=1;n<49;n++){real[n]=2/(Math.PI*n)*Math.sin(Math.PI*n*width)*Math.cos(Math.PI*n*width);imag[n]=2/(Math.PI*n)*Math.sin(Math.PI*n*width)*Math.sin(Math.PI*n*width)}const wave=a.createPeriodicWave(real,imag,{disableNormalization:false});cache.set(rounded,wave);return wave}
-const additiveWaveCache=new WeakMap();
-function additiveWave(a,kind){
- // Small, intentionally band-limited additive palettes for ambient clusters.
- // A PeriodicWave is immutable and belongs to its AudioContext. Reuse only
- // these two fixed coefficient tables; never share waves across contexts.
- let cache=additiveWaveCache.get(a);
- if(!cache){cache=new Map();additiveWaveCache.set(a,cache);}
- if(cache.has(kind))return cache.get(kind);
- const real=new Float32Array(33),imag=new Float32Array(33);
- if(kind==='softsaw'){
-  for(let n=1;n<33;n++){
-   const mag=Math.pow(.76,n-1)/n,phase=n===1?0:.46*Math.sin(n*2.4);
-   imag[n]=mag*Math.cos(phase);real[n]=mag*Math.sin(phase)
+// Engine 2.0: one immutable, phase-shaped spectrum per family and context.
+// The browser selects band-limited mip levels as the voice changes pitch.
+const banks22=new WeakMap();
+function bank22(a){
+ if(banks22.has(a))return banks22.get(a);
+ const bank={};
+ for(const kind of ['triangle','square','sawtooth','softsaw','organ','ramp']){
+  const re=new Float32Array(97),im=new Float32Array(97);
+  let energy=0;
+  for(let n=1;n<97;n++){
+   let mag=0,phase=0;
+   if(kind==='triangle')mag=n%2?(n%4===1?1:-1)/(n*n):0;
+   if(kind==='square')mag=n%2?Math.pow(.98,n-1)/n:0;
+   if(kind==='sawtooth')mag=(n%2?1:-1)*Math.pow(.974,n-1)/n;
+   if(kind==='ramp')mag=Math.pow(.984,n-1)/n;
+   if(kind==='softsaw'){mag=Math.pow(.77,n-1)/n;phase=n===1?0:.68*Math.sin(n*2.7)}
+   if(kind==='organ'){mag=({1:1,2:.37,3:.17,4:.13,5:.045,6:.068,8:.072,12:.026})[n]||0;phase=n===1?0:n*.72}
+   energy+=mag*mag;re[n]=mag*Math.sin(phase);im[n]=mag*Math.cos(phase)
   }
+  const trim=(kind==='ramp'?.59:.84)/Math.sqrt(energy);
+  for(let n=1;n<97;n++){re[n]*=trim;im[n]*=trim}
+  bank[kind]=a.createPeriodicWave(re,im,{disableNormalization:true})
  }
- else if(kind==='organ'){for(const [n,g] of [[1,1],[2,.39],[3,.19],[4,.16],[5,.058],[6,.072],[8,.082],[12,.026]])imag[n]=g;}
- const wave=a.createPeriodicWave(real,imag,{disableNormalization:false});
- if(kind==='softsaw'||kind==='organ')cache.set(kind,wave);
- return wave;
+ banks22.set(a,bank);return bank
+}
+function source22(a,osc,filter,wave,hz,width){
+ osc.frequency.value=hz;
+ const pulse=wave==='pulse'||wave==='pwm';
+ if(wave==='fm'||wave==='sine')osc.type='sine';
+ else osc.setPeriodicWave(bank22(a)[pulse?'ramp':wave]);
+ osc.connect(filter);
+ if(!pulse)return null;
+ // Subtract a continuously delayed copy of one ramp. No live waveform swaps.
+ const delay=a.createDelay(.04),invert=a.createGain();
+ invert.gain.value=-1;delay.delayTime.value=Math.min(.039,width/hz);
+ osc.connect(delay).connect(invert).connect(filter);
+ return delay.delayTime
+}
+function width22(v,now){
+ if(!v.widthTime)return;
+ const width=v.wave==='pwm'?clamp(.5+(.04+.40*v.character)*Math.sin(now*1.1*v.driftSpeed+v.phase),.06,.94):v.width;
+ const target=Math.min(.039,width/(v.scheduledHz||midiHz(v.midi)));
+ if(Math.abs(target-(v.widthTarget??-1))<.0000003)return;
+ v.widthTarget=target;v.widthTime.setTargetAtTime(target,now,.046)
+}
+function attachSub22(v){
+ if(v.subOsc||v.releaseAt!=null||v.liveAdsr?.releasedAt!=null||v.dead)return;
+ const a=v.gain.context,o=a.createOscillator(),f=a.createBiquadFilter(),g=a.createGain();
+ o.frequency.value=midiHz(clamp(v.midi-12,23,88));f.frequency.value=165;g.gain.value=0;
+ o.connect(f);const low=v.lowPulse=a.createGain();
+ if(v.gates)f.connect(v.gates[1]).connect(low);else f.connect(low);
+ low.connect(g).connect(v.panner);v.subGain=g;v.subOsc=o;o.start()
 }
 // Shuffle-bag randomizer: each new voice in a cluster receives its own waveform,
 // cycling through all nine types before repeating. The manual selection is retained.
@@ -2726,8 +2771,8 @@ window.MottaTwist=(()=>{
   if(g===cx&&voiceDisplay.dots&&tile.k!=null){g.drawImage(tile.canvas,x-r,y-r,2*r,2*r);return}
   if(still.matches){yaw=.24;pitch=-.31}
   const now=performance.now(),slot=interval?Math.floor(now/interval+(Number(key.id)||0)*.618):0;
-  if(tile.h!==highlight||tile.k!==k||((tile.a!==yaw||tile.b!==pitch)&&(!interval||slot!==tile.last))){
-   tile.last=slot;tile.a=yaw;tile.b=pitch;tile.h=highlight;tile.k=k;
+  if(tile.tint!==color||tile.h!==highlight||tile.k!==k||((tile.a!==yaw||tile.b!==pitch)&&(!interval||slot!==tile.last))){
+   tile.tint=color;tile.last=slot;tile.a=yaw;tile.b=pitch;tile.h=highlight;tile.k=k;
    const pts=curves[k],ca=Math.cos(yaw),sa=Math.sin(yaw),cb=Math.cos(pitch),sb=Math.sin(pitch);
    const rgb=parseInt(color.slice(1),16),R=rgb>>16,G=rgb>>8&255,B=rgb&255;
    const data=tile.im.data;data.fill(0);zbuf.fill(-100);if(highlight)edge.fill(0);
@@ -2750,7 +2795,7 @@ window.MottaTwist=(()=>{
       const dot=Math.max(0,(nz*.76-dy*.53-dx*.37)/width);
       // Violet transmitted light behind the fold, pale edges on the near side.
       const surface=nz/width,rim=1-surface;
-      const violet=Math.max(0,.35-.46*depth-.18*dot);
+      const violet=color==='#bad1d2'?0:Math.max(0,.35-.46*depth-.18*dot);
       const white=52*dot*dot*dot+76*rim*rim;
       const light=(.77+.27*dot+.09*depth)*(1-violet);
       const m=i*4;
@@ -2776,7 +2821,7 @@ function voiceVeil20(color){
  if(c)return c;
  c=document.createElement('canvas');c.width=c.height=72;
  const g=c.getContext('2d'),v=g.createRadialGradient(36,36,0,36,36,36);
- v.addColorStop(0,color);v.addColorStop(.28,color+'aa');v.addColorStop(.54,'#9472fc4a');v.addColorStop(1,'#8156ff00');
+ v.addColorStop(0,color);v.addColorStop(.28,color+'aa');v.addColorStop(.54,color==='#bad1d2'?'#bad1d22a':'#9472fc4a');v.addColorStop(1,'#8156ff00');
  g.fillStyle=v;g.fillRect(0,0,72,72);voiceVeils20.set(color,c);return c
 }
 const twistMotion=new WeakMap();
@@ -2859,52 +2904,21 @@ function availableVoiceSlots(){
  const live=state.voices.reduce((n,v)=>n+(!v.dead&&!v.releaseAt?1:0),0);
  return Math.max(0,Math.min(limit-live,limit+reserve-allocated));
 }
-// Only pulse-family voices need two phase-locked readers. Retable the silent
-// reader, then crossfade at audio rate. Collapse faster edits into the next fade.
-function pulsePair21(a,osc,filter,width){
- const twin=a.createOscillator(),g=[a.createGain(),a.createGain()];
- twin.frequency.value=osc.frequency.value;
- const table=periodicPulse(a,width);
- twin.setPeriodicWave(table);
- g[1].gain.value=0;
- osc.connect(g[0]).connect(filter);twin.connect(g[1]).connect(filter);
- return {twin,g,osc:[osc,twin],active:0,ready:0,table,pending:null}
-}
-function changePulse21(v,table){
- const pair=v.pair21;if(!pair||v.dead)return;
- const now=pair.twin.context.currentTime;
- pair.pending=null;
- if(table===pair.table)return;
- if(now<pair.ready){pair.pending=table;return}
- const i=pair.active,j=1-i,end=now+(v.wave==='pwm'?.055:.014);
- pair.osc[j].setPeriodicWave(table);
- for(let n=0;n<2;n++){
-  const p=pair.g[n].gain;
-  p.setValueAtTime(n===i?1:0,now);
-  p.linearRampToValueAtTime(n===j?1:0,end)
- }
- pair.active=j;pair.table=table;pair.ready=end+.004
-}
 function voice(midi,pan,group=0,restoredWave=null,batch677=false,played=false){if(!state.running)startAudio();if(!state.audio)return null;const limit=activeVoiceLimit();if(!availableVoiceSlots()){setStatus(limit+' voice limit reached');window.__voiceLimitNotice166?.(limit);return null}const a=state.audio,now=a.currentTime,osc=a.createOscillator(),filter=a.createBiquadFilter(),gain=a.createGain(),panner=a.createStereoPanner();let wave=restoredWave&&SPAWN_WAVES.includes(restoredWave)?restoredWave:chooseSpawnWave();
-if(wave==='pulse'||wave==='pwm'){osc.setPeriodicWave(periodicPulse(a,wave==='pulse'?.14+oscCharacters.pulse*.68:.5))}else if(wave==='fm'){osc.type='sine'}else if(wave==='softsaw'||wave==='organ'){osc.setPeriodicWave(additiveWave(a,wave))}else osc.type=wave;
-osc.frequency.value=midiHz(midi);filter.type='lowpass';filter.frequency.value=2400;filter.Q.value=.3;gain.gain.setValueAtTime(0,now);panner.pan.value=pan;
 const initialWidth=wave==='pulse'?.14+oscCharacters.pulse*.68:.5;
-const pair21=wave==='pulse'||wave==='pwm'?pulsePair21(a,osc,filter,initialWidth):null;
-if(!pair21)osc.connect(filter);
-const pulse=a.createGain(),lowPulse=a.createGain();// Played notes have dedicated gates upstream of every dry, lead and effects send.
+const widthTime=source22(a,osc,filter,wave,midiHz(midi),initialWidth);
+filter.type='lowpass';filter.frequency.value=2400;filter.Q.value=-2;
+gain.gain.value=0;panner.pan.value=pan;
+const pulse=a.createGain();
 const gates=played?[a.createGain(),a.createGain()]:null;
 if(gates){for(const gate of gates)gate.gain.value=0;filter.connect(gates[0]).connect(pulse)}
 else filter.connect(pulse);
-pulse.connect(gain);gain.connect(panner);const dryGate=a.createGain();dryGate.gain.value=1;panner.connect(dryGate);dryGate.connect(state.master);const onset=a.currentTime;osc.start(onset);pair21?.twin.start(onset);
+pulse.connect(gain);gain.connect(panner);const dryGate=a.createGain();dryGate.gain.value=1;panner.connect(dryGate);dryGate.connect(state.master);osc.start(a.currentTime);
 // Frequency modulation is a separate audio-rate oscillator, not a detuned duplicate voice.
 let fmOsc=null,fmGain=null;if(wave==='fm'){fmOsc=a.createOscillator();fmGain=a.createGain();fmOsc.type='sine';fmOsc.frequency.value=midiHz(midi)*1.5;fmGain.gain.value=midiHz(midi)*(.08+oscCharacters.fm*1.35);fmOsc.connect(fmGain);fmGain.connect(osc.frequency);fmOsc.start(now)}
-// Optional soft sub: a dedicated octave-down sine follows each voice's audible pitch.
-const subOsc=a.createOscillator(),subFilter=a.createBiquadFilter(),subGain=a.createGain();
-subOsc.type='sine';subOsc.frequency.value=midiHz(midi-12);subFilter.type='lowpass';subFilter.frequency.value=165;
-subGain.gain.value=0;subOsc.connect(subFilter);if(gates)subFilter.connect(gates[1]).connect(lowPulse);else subFilter.connect(lowPulse);
-lowPulse.connect(subGain);subGain.connect(panner);subOsc.start(now);
 const echoSend=a.createGain();echoSend.gain.value=0;gain.connect(echoSend);echoSend.connect(state.echo.input);
-const v={pair21,gates,pulse,lowPulse,density:+$('jamDensity').value,dryGate,morphGroup:1,fmOsc,fmGain,character:oscCharacters[wave]??.35,pwmUpdateAt:0,driftDepth:1,localGravity:1,driftSpeed:1,driftPath:'orbit',echoSend,subOsc,subGain,id:state.nextId++,osc,filter,gain,panner,midi,base:midi,pan,basePan:pan,target:nearestNote(midi),keyboardTarget:null,phase:Math.random()*Math.PI*2,phase2:Math.random()*Math.PI*2,spd:.65+Math.random()*.7,group,trail:[],dead:false,releaseAt:null,createdAt:now,visualBornAt:performance.now(),attackDuration:state.envelope.attack,wave,level:1,tone:1,width:wave==="pulse"?initialWidth:.43,shimmer:.5,grain:.5,pitchMode:'free',transition:null,positionMode:'free'};
+const v={widthTime,gates,pulse,lowPulse:null,density:+$('jamDensity').value,dryGate,morphGroup:1,fmOsc,fmGain,character:oscCharacters[wave]??.35,driftDepth:1,localGravity:1,driftSpeed:1,driftPath:'orbit',echoSend,subOsc:null,subGain:null,id:state.nextId++,osc,filter,gain,panner,midi,base:midi,pan,basePan:pan,target:nearestNote(midi),keyboardTarget:null,phase:Math.random()*Math.PI*2,phase2:Math.random()*Math.PI*2,spd:.65+Math.random()*.7,group,trail:[],dead:false,releaseAt:null,createdAt:now,visualBornAt:performance.now(),attackDuration:state.envelope.attack,wave,level:1,tone:1,width:wave==="pulse"?initialWidth:.43,shimmer:.5,grain:.5,pitchMode:'free',transition:null,positionMode:'free'};
+if(state.fx.subAmount>0)attachSub22(v);
 state.voices.push(v);$('launchMessage').classList.add('hidden');connectVoiceFx(v);if(!batch677)updateCount();return v}
 // Exactly one per-voice visual attack clock. AudioContext time is authoritative
 // while running; performance time is a fallback for a temporarily suspended context.
@@ -3109,7 +3123,7 @@ function schedulePitch(v,now){
   v.scheduledMidi=note;
   v.scheduledHz=midiHz(clamp(note,35,100));
   v.osc.frequency.setTargetAtTime(v.scheduledHz,now,.045);
-  v.pair21?.twin.frequency.setTargetAtTime(v.scheduledHz,now,.045);
+
   if(v.fmOsc)v.fmOsc.frequency.setTargetAtTime(v.scheduledHz*1.5,now,.075);
   if(v.subOsc)v.subOsc.frequency.setTargetAtTime(midiHz(clamp(note-12,23,88)),now,.05);
  }
@@ -3129,6 +3143,7 @@ function schedulePulse653(v,now){
  const cache=v.curve676??=new Float64Array(16)
  if(sync)for(let i=0;i<16;i++)cache[i]=pulseLevel663(v,densityAmp(v,now+(i+1)*.006))
  for(const node of [v.pulse,v.lowPulse]){
+  if(!node)continue;
   const a=node.gain
   if(a.cancelAndHoldAtTime)a.cancelAndHoldAtTime(now)
   else {const held=a.value;a.cancelScheduledValues(now);a.setValueAtTime(held,now)}
@@ -3146,9 +3161,8 @@ function soundVoice(v,dt,cloudVoices){if(v.dead)return;if(!state.polyphony.lastA
  motionPitch(v,dt,t);
  const baseHz=schedulePitch(v,now);
  if(v.fmOsc){v.fmGain.gain.setTargetAtTime(baseHz*(.08+v.character*1.35)*(.85+.15*Math.sin(t*.0008+v.phase)),now,.12)}
- if(v.pair21?.pending&&now>=v.pair21.ready)changePulse21(v,v.pair21.pending);
- if(v.wave==='pwm'&&t>=v.pwmUpdateAt){v.pwmUpdateAt=t+185;changePulse21(v,periodicPulse(state.audio,clamp(.5+(.04+.40*v.character)*Math.sin(t*.0011*v.driftSpeed+v.phase),.05,.95)))}
-
+ if(state.fx.subAmount>0&&!v.subOsc)attachSub22(v);
+ if(v.widthTime)width22(v,now);
  const edgeWet=state.edgeEchoOn?Math.pow(Math.abs(v.pan),1.45)*state.edgeEchoAmount:0;
  sendLevel(v.echoSend,edgeWet*.34*Math.cos((state.morphPresence||0)*(state.morph.mix??.5)*Math.PI/2),now,.16);
  const brightness=250*Math.pow(2,state.bright*5.2);
@@ -3242,7 +3256,7 @@ function soundVoice(v,dt,cloudVoices){if(v.dead)return;if(!state.polyphony.lastA
   v.filter.frequency.setTargetAtTime(clamp(brightness*v.tone*bloomFilter*(1+(.05+v.character*.65)*Math.sin(t*.00015+v.phase))*hue,100,15000),now,.10);
  }
 }
-function releaseVoice(v){if(v.dead||v.releaseAt)return;const now=state.audio.currentTime;v.releaseAt=now;v.releaseDuration=state.release;v.releaseLevel=v.visualEnvelope??1;v.gain.gain.cancelScheduledValues(now);v.gain.gain.setTargetAtTime(0,now,Math.max(.15,state.release/5));const duration=state.release;v.osc.stop(now+duration+1);v.pair21?.twin.stop(now+duration+1);if(v.fmOsc)v.fmOsc.stop(now+duration+1);if(v.subOsc){v.subGain.gain.setTargetAtTime(0,now,Math.max(.15,state.release/5));v.subOsc.stop(now+duration+1)}v.osc.onended=()=>{v.dead=true;state.selected.delete(v.id);state.voices=state.voices.filter(x=>x!==v);if(!state.voices.some(x=>x.group===v.group)){constellationGroups.delete(v.group);morphGroupByCluster.delete(v.group)}updateCount()}}
+function releaseVoice(v){if(v.dead||v.releaseAt)return;const now=state.audio.currentTime;v.releaseAt=now;v.releaseDuration=state.release;v.releaseLevel=v.visualEnvelope??1;v.gain.gain.cancelScheduledValues(now);v.gain.gain.setTargetAtTime(0,now,Math.max(.15,state.release/5));const duration=state.release;v.osc.stop(now+duration+1);if(v.fmOsc)v.fmOsc.stop(now+duration+1);if(v.subOsc){v.subGain.gain.setTargetAtTime(0,now,Math.max(.15,state.release/5));v.subOsc.stop(now+duration+1)}v.osc.onended=()=>{v.dead=true;state.selected.delete(v.id);state.voices=state.voices.filter(x=>x!==v);if(!state.voices.some(x=>x.group===v.group)){constellationGroups.delete(v.group);morphGroupByCluster.delete(v.group)}updateCount()}}
 function releaseSelected(){window.grainSelection662?.release();state.voices.filter(v=>state.selected.has(v.id)).forEach(releaseVoice);state.selected.clear();updateCount()}
 function releaseSelectedClusters(){
  const groups=new Set(state.voices.filter(v=>state.selected.has(v.id)&&!v.dead&&!v.releaseAt).map(v=>v.group));
@@ -4001,7 +4015,7 @@ function applyGesture(v,mode,amount){
  if(mode==='filter')v.tone=.14*Math.pow(36,amount);
  else if(mode==='level')v.level=.06+1.6*amount;
  else if(mode==='width'&&v.wave==='pulse'){
-   v.width=.08+.84*amount;changePulse21(v,periodicPulse(state.audio,v.width));
+   v.width=.08+.84*amount;width22(v,state.audio.currentTime);
  }else if(mode==='shimmer')v.shimmer=amount;
  else if(mode==='grain')v.grain=amount;
 }
@@ -4444,9 +4458,10 @@ const response=stillSky.matches||window.quietMotion64?0:(luminance-.76);
 const r=(selected?7.2:v.liveAdsr?6:state.keyboard.playing?4.6:5.7)+response*(v.liveAdsr?2.3:1.55);
 if(state.keyboard.playing&&!selected&&!v.liveAdsr)cx.globalAlpha*=.78;
 const chordGlow=clamp(1-(t-state.visualChordAt)/1150,0,1);if(chordGlow>0&&!v.releaseAt){cx.beginPath();cx.arc(x,y,r+8+12*(1-chordGlow),0,Math.PI*2);cx.strokeStyle='rgba(163,221,202,'+(chordGlow*chordGlow*.35).toFixed(3)+')';cx.lineWidth=1.2;cx.stroke()}// Soft planetary atmosphere: wider/brighter for more motion, quiet at zero drift.
-if(dotMix<1&&!selected&&motionVisual>.015){const ringR=r+4+motionVisual*9,oscillation=.85+.15*Math.sin(t*.0011+v.phase);cx.beginPath();cx.arc(x,y,ringR,0,2*Math.PI);cx.strokeStyle='rgba(134,191,195,'+(clamp((1-dotMix)*(.016+motionVisual*.045),0,.24)*oscillation*releaseVisual).toFixed(3)+')';cx.lineWidth=1+motionVisual*1.6;cx.stroke();}
-const planetColor=WAVE_COLORS[v.wave]||WAVE_COLORS.pulse
-const mix=voiceDisplay.dots&&!twistMotion.has(v)?1:dotMix;
+if(voiceDisplay.mode==="3D"&&dotMix<1&&!selected&&motionVisual>.015){const ringR=r+4+motionVisual*9,oscillation=.85+.15*Math.sin(t*.0011+v.phase);cx.beginPath();cx.arc(x,y,ringR,0,2*Math.PI);cx.strokeStyle='rgba(134,191,195,'+(clamp((1-dotMix)*(.016+motionVisual*.045),0,.24)*oscillation*releaseVisual).toFixed(3)+')';cx.lineWidth=1+motionVisual*1.6;cx.stroke();}
+const focused22=selected&&(state.selected.size<=3||state.marquee!=null);
+const planetColor=focused22?(WAVE_COLORS[v.wave]||WAVE_COLORS.pulse):'#bad1d2'
+const mix=(voiceDisplay.mode==='Auto'&&!focused22)||(voiceDisplay.dots&&!twistMotion.has(v))?1:dotMix;
 if(links18&&v.density&&visualFade>.025&&!v.releaseAt&&lines18<7){
  const a=links18.get(v.density);
  links18.set(v.density,{x,y,alpha:visualFade});
@@ -4469,7 +4484,7 @@ if(links18&&v.density&&visualFade>.025&&!v.releaseAt&&lines18<7){
 }
 if(visualFade>.01)contacts.push({x,y,color:planetColor,alpha:visualFade*releaseVisual});
 if(mix>0){
- drawDot681(cx,planetColor,x,y,2*r+4,selected,v.liveAdsr,mix*releaseVisual*(.54+.46*luminance))
+ drawDot681(cx,planetColor,x,y,(focused22?2*r+3:r+6),focused22,v.liveAdsr,mix*releaseVisual*(.54+.46*luminance))
 }
 if(mix<1){
 cx.save();cx.globalAlpha*=1-mix;
@@ -4614,7 +4629,7 @@ function drawDot681(g,color,x,y,r,selected,live,alpha){
   grad.addColorStop(0,'white');grad.addColorStop(.22,color);grad.addColorStop(.39,color+'bb');
   grad.addColorStop(.45,color+'42');grad.addColorStop(1,color+'00');
   c.fillStyle=grad;c.fillRect(0,0,64,64);
-  if(selected||live){c.strokeStyle=selected?'#ffe8ba':'#ffd6a5aa';c.lineWidth=2.4;c.beginPath();c.arc(32,32,20,0,6.284);c.stroke()}
+  if(selected||live){c.strokeStyle=selected?color:'#d6e5e699';c.lineWidth=2.4;c.beginPath();c.arc(32,32,20,0,6.284);c.stroke()}
   dotSprites.set(key,tile)
  }
  const a=g.globalAlpha;g.globalAlpha*=alpha;g.drawImage(tile,x-r,y-r,r*2,r*2);g.globalAlpha=a
@@ -5563,7 +5578,7 @@ function playLiveAdsr(note,keyId,velocity=1){
    if(pitches.length===1&&liveAdsrSettings.voicing==='notes'&&liveAdsrSettings.attack>=.025&&elapsed>.065&&elapsed<.32&&Math.abs(m-leadLast.note)<=7){
     const from=midiHz(leadLast.note);
     const glideAt=a.currentTime;
-    for(const o of [v.osc,v.pair21?.twin])if(o){o.frequency.setValueAtTime(from,glideAt);o.frequency.setTargetAtTime(midiHz(m),glideAt,.017)}v.scheduledMidi=m;v.scheduledHz=midiHz(m)
+    v.osc.frequency.setValueAtTime(from,glideAt);v.osc.frequency.setTargetAtTime(midiHz(m),glideAt,.017);v.scheduledMidi=m;v.scheduledHz=midiHz(m)
    }
    leadLast=pitches.length===1?{time:a.currentTime,note:m}:null;
    v.level=clamp(velocity*1.08,.12,1.08);v.shimmer*=.62;v.grain*=.68;v.tone=.96;v.base=m;v.target=m;v.midi=m;
@@ -5573,7 +5588,7 @@ function playLiveAdsr(note,keyId,velocity=1){
    const onset=v.liveAdsr.startedAt
    const peak=.072*v.level*(1-.45*clamp((m-60)/30,0,1))*state.polyphony.gain*melodyGain*(state.keyboard.playing?1.19:1.07)
    v.gain.gain.setValueAtTime(peak,onset);
-   v.subGain.gain.setValueAtTime(peak*state.fx.subAmount*.65,onset);
+   v.subGain?.gain.setValueAtTime(peak*state.fx.subAmount*.65,onset);
    openPlayedGates(v);
    v.driftDepth=0; // A played note stays in tune; the surrounding constellation still drifts.
    ids.push(v.id);state.ripples.push({x:panX(v.pan),y:midiY(v.midi),t:performance.now()});
@@ -5592,7 +5607,7 @@ function stopLiveAdsr(keyId){
    const g=v.liveAdsr;
    closePlayedGates(v,now,liveAdsrSettings.release);
    const stopAt=now+g.release+.045;
-   try{v.osc.stop(stopAt);v.pair21?.twin.stop(stopAt);v.fmOsc?.stop(stopAt);v.subOsc?.stop(stopAt)}catch(_){}
+   try{v.osc.stop(stopAt);v.fmOsc?.stop(stopAt);v.subOsc?.stop(stopAt)}catch(_){}
    v.osc.onended=()=>{v.dead=true;state.selected.delete(v.id);state.voices=state.voices.filter(x=>x!==v);updateCount()};
  }
 }
@@ -5972,7 +5987,7 @@ const voicesPanel=document.querySelectorAll('aside.controls>.panel')[2];
 const editSection=[...voicesPanel.querySelectorAll('.section')].find(x=>x.querySelector('h3')?.textContent==='Voice & cluster editing');
 const voiceEdit=document.createElement('div');voiceEdit.className='voice-sculpt';voiceEdit.innerHTML='<h3>Selected voice sculpting</h3><p class="tiny">Select one or several dots, then adjust all selected voices together. Existing releases are preserved.</p>';
 editSection.append(voiceEdit);
-const editSpecs=[['sculptLevel','Voice level',0,200,100,v=>v+'%',(v,n)=>v.level=n/100],['sculptFilter','Filter tone',10,300,100,v=>v+'%',(v,n)=>v.tone=n/100],['sculptWidth','Pulse width',5,95,43,v=>v+'%',(v,n)=>{if(v.wave==='pulse'){v.width=n/100;changePulse21(v,periodicPulse(state.audio,v.width))}}],['sculptShimmer','Shimmer send',0,100,50,v=>v+'%',(v,n)=>v.shimmer=n/100],['sculptGrain','Grain send',0,100,50,v=>v+'%',(v,n)=>v.grain=n/100]];
+const editSpecs=[['sculptLevel','Voice level',0,200,100,v=>v+'%',(v,n)=>v.level=n/100],['sculptFilter','Filter tone',10,300,100,v=>v+'%',(v,n)=>v.tone=n/100],['sculptWidth','Pulse width',5,95,43,v=>v+'%',(v,n)=>{if(v.wave==='pulse'){v.width=n/100;width22(v,state.audio.currentTime)}}],['sculptShimmer','Shimmer send',0,100,50,v=>v+'%',(v,n)=>v.shimmer=n/100],['sculptGrain','Grain send',0,100,50,v=>v+'%',(v,n)=>v.grain=n/100]];
 // Global motion settings remain the source of the base motion; these are per-voice multipliers.
 editSpecs.push(['sculptDensity','Scatter ← Density → Pulse',-100,100,0,densityText,(v,n)=>v.density=n]);
 editSpecs.push(['sculptDriftDepth','Drift range · per voice',0,200,100,n=>n+'%',(v,n)=>{v.driftDepth=n/100;v.constellationLinked=false}]);
@@ -6039,7 +6054,7 @@ function initFloatingDesk(){
  addFx('shimmerCutoff','FX1 shimmer low-pass',250,9500,1350,50,v=>v+' Hz',v=>{state.fx.shimmerCutoff=v;refreshFxParameters()});
  addFx('grainCutoff','FX2 cloud low-pass',150,8000,1200,50,v=>v+' Hz',v=>{state.fx.grainCutoff=v;refreshFxParameters()});
  addFx('delayCutoff','Feedback damping',300,6500,1350,50,v=>v+' Hz',v=>{state.fx.delayCutoff=v;refreshFxParameters()});
- addFx('subAmount','Sub octave support',0,100,18,1,v=>v+'%',v=>{state.fx.subAmount=v/100});
+ addFx('subAmount','Sub octave support',0,100,0,1,v=>v+'%',v=>{state.fx.subAmount=v/100});
  addFx('delayFeedback','Feedback amount',0,75,28,1,v=>v+'%',v=>{state.fx.feedback=v/100;if(state.audio){state.echo.feedback.gain.setTargetAtTime(v/100,state.audio.currentTime,.12);refreshFxParameters()}});
  fxSection.insertAdjacentHTML('beforeend','<p class="tiny">Grain Hold captures the live rolling texture. This is grain freeze, not FFT spectral freeze. Effects work best after a few seconds of accumulated audio.</p>');
  aside.prepend(fxPanel);
@@ -8626,9 +8641,9 @@ body:not(.compact-view) #xyFullscreenFloat{top:12px!important;right:132px!import
   try{v.gain.gain.cancelScheduledValues(now);v.gain.gain.setTargetAtTime(0,now,.075)}catch(_){}
   try{v.subGain?.gain.cancelScheduledValues(now);v.subGain?.gain.setTargetAtTime(0,now,.075)}catch(_){}
   for(const node of [v.echoSend,v.shimmerSend,v.grainSend,v.reverbSend,v.proximitySend])try{node?.gain?.setTargetAtTime(0,now,.06)}catch(_){}
-  for(const osc of [v.osc,v.pair21?.twin,v.fmOsc,v.subOsc])try{osc?.stop(now+HISTORY_FADE+.055)}catch(_){}
+  for(const osc of [v.osc,v.fmOsc,v.subOsc])try{osc?.stop(now+HISTORY_FADE+.055)}catch(_){}
   retiring.push(v);
-  if(retiring.length>64){const old=retiring.shift();for(const osc of [old.osc,old.pair21?.twin,old.fmOsc,old.subOsc])try{osc?.stop()}catch(_){}}
+  if(retiring.length>64){const old=retiring.shift();for(const osc of [old.osc,old.fmOsc,old.subOsc])try{osc?.stop()}catch(_){}}
   setTimeout(()=>{const i=retiring.indexOf(v);if(i>=0)retiring.splice(i,1)},1000);
  }
  function restoreVoiceOnly(project,{silent=false}={}){
@@ -8677,7 +8692,7 @@ body:not(.compact-view) #xyFullscreenFloat{top:12px!important;right:132px!import
    v.visualBornAt=performance.now()-age*1000;
    v.historyArrival={start:state.audio.currentTime,duration:HISTORY_FADE};
    v.transition=null;v.keyboardTarget=null;v.releaseAt=null;v.dead=false;v.trail=[];
-   if(v.wave==='pulse'&&v.width!==undefined)try{changePulse21(v,periodicPulse(state.audio,v.width))}catch(_){}
+   if(v.wave==='pulse'&&v.width!==undefined)try{width22(v,state.audio.currentTime)}catch(_){}
    changed=true;
   }
   // A group topology/hold edit can matter even if its roster did not change.
@@ -8789,7 +8804,7 @@ body:not(.compact-view) #xyFullscreenFloat{top:12px!important;right:132px!import
     for(const key of vFields){if(['wave','group'].includes(key))continue;if(data[key]!==undefined&&typeof data[key]!=='object')v[key]=data[key];}
     v.density=data.density||0;v.createdAt=state.audio.currentTime-Math.max(0,numeric(data.ageSeconds));v.visualBornAt=performance.now()-Math.max(0,numeric(data.ageSeconds))*1000;
     v.transition=null;v.keyboardTarget=null;v.releaseAt=null;v.dead=false;v.trail=[];
-    if(v.wave==='pulse'&&v.width!==undefined)try{changePulse21(v,periodicPulse(state.audio,v.width))}catch(_){}
+    if(v.wave==='pulse'&&v.width!==undefined)try{width22(v,state.audio.currentTime)}catch(_){}
    }
    state.nextId=Math.max(numeric(sf.nextId,1),...state.voices.map(v=>v.id+1),1);
    morphGroupByCluster.clear();for(const v of state.voices)if(v.group>0)morphGroupByCluster.set(v.group,v.morphGroup||1);
@@ -8849,7 +8864,7 @@ body:not(.compact-view) #xyFullscreenFloat{top:12px!important;right:132px!import
   v.dead=true;
   const t=state.audio?.currentTime||0;
   for(const node of [v.gain,v.subGain])try{node?.gain.cancelScheduledValues(t);node?.gain.setTargetAtTime(0,t,.01)}catch(_){/* detached */}
-  for(const osc of [v.osc,v.pair21?.twin,v.fmOsc,v.subOsc])try{if(osc){osc.onended=null;osc.stop(t+.06)}}catch(_){/* already stopped */}
+  for(const osc of [v.osc,v.fmOsc,v.subOsc])try{if(osc){osc.onended=null;osc.stop(t+.06)}}catch(_){/* already stopped */}
 
  }
  function step(direction){
@@ -14989,6 +15004,9 @@ let pickup=0,previousTick=0,fadeUntil=0;function tick(initializing=false){
   if(!slots.has(v)){
    let id=0;while(taken.has(id))id++;if(id>=80)continue
    v.gain.connect(node,0,id);v.subGain?.connect(node,0,id);slots.set(v,id);taken.add(id);reset.push(id)
+   if(v.subGain)v.subGain.routed22=true
+  }else if(v.subGain&&!v.subGain.routed22){
+   v.subGain.connect(node,0,slots.get(v));v.subGain.routed22=true
   }
   const offset=slots.get(v)*8,x=clamp((v.pan+1)/2,0,1),y=clamp((maxMidi-v.midi)/(maxMidi-minMidi),0,1)
   let power=0
@@ -18445,7 +18463,7 @@ function stopLesson(){
  releaseAll()
  const t=state.audio.currentTime
  for(const v of [...state.voices]){
-  try{const g=v.gain.gain;g.cancelScheduledValues(t);g.setTargetAtTime(0,t,.025);for(const osc of [v.osc,v.pair21?.twin,v.fmOsc,v.subOsc])osc?.stop(t+.15)}catch{}
+  try{const g=v.gain.gain;g.cancelScheduledValues(t);g.setTargetAtTime(0,t,.025);for(const osc of [v.osc,v.fmOsc,v.subOsc])osc?.stop(t+.15)}catch{}
  }
  beatPod650.removeNow();beatPod650.restore(initial.pod);if(initial.pod)beatPod650.command('stop')
  if(!$('mcPanel').hidden)$('mcClose').click()
